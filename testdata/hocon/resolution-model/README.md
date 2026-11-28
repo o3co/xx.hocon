@@ -157,3 +157,14 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv136-merged-leaf-alias-include` | lightbend (json) | rv132 with the first layer included |
 | `rv137-merged-leaf-alias-substituted-base` | lightbend (json) | rv132 over a substituted object |
 | `rv138-merged-leaf-alias-reader` | lightbend (json) | rv132 read from another field |
+| `rv139-limit-self-ref-large-acyclic` | lightbend (json) | §10.3: `x = ${?x}`, a real cycle, a 500-level chain and 1000 overridable keys load (a real-world-shaped smoke case; rv143–rv145 are the ones that would fail under wrong arming) |
+| `rv140-limit-dense5` | o3co-limit (`.error`) | §10.3: a dense web of optional cycles fails with the lookup limit |
+| `rv141-limit-budget-41-values` | lightbend (json) | §10.3: 41 document values, B = 410,000; the cycle region builds 405,531 and loads (pins V with rv142) |
+| `rv142-limit-budget-40-values` | o3co-limit (`.error`) | §10.3: rv141 with 40 document values, B = 400,000; fails with the weight limit |
+| `rv143-limit-self-reentry-does-not-arm` | lightbend (json) | §10.3: a self re-entry arms nothing, so the 405,531-unit chain read after it in the same frame is not charged (B = 350,000) |
+| `rv144-limit-own-path-does-not-arm` | lightbend (json) | §10.3: the own-path exception of §4.4 is not a re-entry and arms nothing (B = 360,000) |
+| `rv145-limit-region-ends-with-outermost-frame` | lightbend (json) | §10.3: the region ends with its outermost frame; a later field reads the chain uncharged (B = 360,000) |
+| `rv146-limit-budget-62-values-edge-cases` | lightbend (json) | §10.3: the V edge cases (`+=`, `[]`, `{}`, F5 / F2 / F6, kept whitespace, include) in 62 values, B = 620,000; 614,415 built, loads (pins V with rv147) |
+| `rv147-limit-budget-61-values-edge-cases` | o3co-limit (`.error`) | §10.3: rv146 with 61 values, B = 610,000; fails with the weight limit |
+| `rv148-limit-budget-escaped-surrogates-loads` | lightbend (json) | §10.3: text is weighed after escape decoding (`\uD83D\uDE00` is one 4-byte character); 48 values, 475,163 built, loads |
+| `rv149-limit-budget-escaped-surrogates-fails` | o3co-limit (`.error`) | §10.3: rv148 with 47 values; fails with the weight limit |

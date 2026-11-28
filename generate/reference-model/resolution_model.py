@@ -176,7 +176,9 @@ class Substituted(Obj):
         f = s.base.get_field(k)
         if f is not None:
             single = len(f.stack) == 1 and isinstance(f.stack[0], Obj)
-            if single and (f.stack[0].is_resolved() or carries_stack(f.stack)):
+            if single and isinstance(f.stack[0], Substituted):
+                pass                                # already rewritten: not wrapped again (see lookup)
+            elif single and (f.stack[0].is_resolved() or carries_stack(f.stack)):
                 f = Field(k, [Substituted(f.stack[0], s.S, s.path + (k,))], f.path, f.synth, f.origin)
             elif carries_stack(f.stack):
                 f = Field(k, [Subst(s.path + (k,), s.S.optional, s.S.prefix)], f.path, True)
@@ -204,6 +206,11 @@ class Concat(Val):
 class Partial(Val):
     """A multi-entry merged value produced under a restriction (§3.4)."""
     def __init__(s, stack): s.stack = stack
+class Unres(Val):
+    """§8.2 allowUnresolved: a required substitution left as itself (no pieces), or a concatenation that
+    keeps its pieces because one of them is unresolved. Only with Resolver(allow_unresolved=True)."""
+    def __init__(s, src, pieces): s.src, s.pieces = src, pieces
+    def __repr__(s): return 'U(%r)' % (s.src,)
 
 MISSING = object()
 KEEP = []                                           # values whose ids key a memo
@@ -232,7 +239,7 @@ def fallback(top, existing):
     if ignores_stack(top): return top                                   # F2
     if len(top) > 1: return top + existing                              # F3
     t = top[0]
-    if len(existing) > 1 or isinstance(existing[0], (Subst, Concat)):   # F4
+    if len(existing) > 1 or isinstance(existing[0], (Subst, Concat, Unres)):   # F4
         return [t] + existing
     e = existing[0]
     if isinstance(t, Obj) and isinstance(e, Obj): return [merge_obj(t, e)]   # F5
@@ -247,7 +254,7 @@ def flagged(t):
 def fold_into(st, nxt):
     """fallback(st, nxt) for a private list st: F3/F4 extend it in place (§10.2)."""
     if ignores_stack(st): return st
-    if len(st) > 1 or len(nxt) > 1 or isinstance(nxt[0], (Subst, Concat)) or isinstance(st[0], (Subst, Concat)):
+    if len(st) > 1 or len(nxt) > 1 or isinstance(nxt[0], (Subst, Concat, Unres)) or isinstance(st[0], (Subst, Concat, Unres)):
         st.extend(nxt); return st
     return list(fallback(st, nxt))
 
@@ -344,10 +351,26 @@ class P:
         while s.peek() != '"':
             c = s.peek()
             if c == '' or c == '\n': s.err('unterminated string')
-            if c == '\\': out += {'n': '\n', 't': '\t'}.get(s.peek(1), s.peek(1)); s.i += 2
+            if c == '\\' and s.peek(1) == 'u':
+                out += s.unicode_escape()
+            elif c == '\\': out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
             else: out += c; s.i += 1
         s.i += 1
         return out
+    def unicode_escape(s):
+        """\\uXXXX at s.i, decoded (§10.3 weighs text after escape decoding). A surrogate pair is one
+        character; a lone surrogate stays a lone code unit (weighed as the 3 bytes of U+FFFD)."""
+        def unit(i):
+            h = s.t[i + 2:i + 6]
+            if len(h) != 4 or any(ch not in '0123456789abcdefABCDEF' for ch in h): s.err('bad \\u escape')
+            return int(h, 16)
+        u = unit(s.i); s.i += 6
+        if 0xD800 <= u <= 0xDBFF and s.t.startswith('\\u', s.i):
+            lo = unit(s.i)
+            if 0xDC00 <= lo <= 0xDFFF:
+                s.i += 6
+                return chr(0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00))
+        return chr(u)
     def value(s, path):
         pieces = []
         while True:
@@ -388,7 +411,8 @@ def split_path(expr):
     out = []; cur = ''; i = 0
     while i < len(expr):
         c = expr[i]
-        if c == '"': j = expr.index('"', i + 1); cur += expr[i+1:j]; i = j + 1
+        if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
+            q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
         elif c == '.': out.append(cur.strip()); cur = ''; i += 1
         else: cur += c; i += 1
     out.append(cur.strip())
@@ -409,7 +433,53 @@ def to_string(v):
 
 class HardError(Exception): pass      # aborts the whole resolve (§6.3)
 class ReEntry(Exception):              # caught by the innermost active substitution frame (§6.3)
-    def __init__(s, kind): s.kind = kind   # 'marker' (an active substitution again) or 'empty' (EMPTY in a view)
+    def __init__(s, kind, marker=None):
+        s.kind = kind                      # 'marker' (an active substitution again) or 'empty' (EMPTY in a view)
+        s.marker = marker                  # case (a): the (Subst, V_slots) that was needed again
+
+# ================================================================ §10.3 [o3co] limits after a cycle break
+LOOKUP_LIMIT = 100000                  # L: lookups started while armed, per resolve
+WEIGHT_PER_VALUE = 10000               # B = WEIGHT_PER_VALUE x document values, per resolve
+LIMIT_ERROR = 'ResolutionLimit: resolution limit exceeded after a cycle break'
+
+def document_values(v):
+    """§10.3: the number of values in the parsed document (after §1.4 and §2), counted once before
+    resolving. A scalar, a substitution, a list and an object count 1 each (an empty list or object
+    too); a list adds its items, an object every entry of every slot's stack (keys count nothing); a
+    concatenation counts only its pieces."""
+    n, todo = 0, [v]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, Concat): todo.extend(x.pieces); continue
+        n += 1
+        if isinstance(x, Lst): todo.extend(x.items)
+        elif isinstance(x, Obj):
+            for f in x.fields.values(): todo.extend(f.stack)
+    return n
+
+def text_weight(t):
+    """§10.3: UTF-8 bytes / 16 of the decoded text. A high surrogate followed by a low one is one
+    character (4 bytes), however they came together; any other surrogate counts 3 bytes, as U+FFFD."""
+    t = t.encode('utf-16-le', 'surrogatepass').decode('utf-16-le', 'replace')
+    return len(t.encode('utf-8')) // 16
+
+def own_weight(v):
+    """§10.3: 1, plus 1 per 16 UTF-8 bytes of a scalar's text. Keys count nothing (renaming a key
+    never changes an outcome, §11)."""
+    if isinstance(v, Scalar): return 1 + text_weight(v.v if v.kind == 'str' else v.text)
+    return 1
+
+def join_weight(pieces):
+    """§10.3: what a join builds: a scalar's own weight, a list's items, 1 for an object; a
+    whitespace piece that §1.3 rule 3 drops (after a list or an object) counts nothing."""
+    w, prev = 0, None
+    for v in pieces:
+        if (isinstance(prev, (Lst, Obj)) and isinstance(v, Scalar) and v.kind == 'str' and not v.quoted
+                and all(is_ws(c) for c in v.v)):
+            continue
+        w += own_weight(v) if isinstance(v, Scalar) else 1 + len(v.items) if isinstance(v, Lst) else 1
+        prev = v
+    return w
 
 def is_ws(c):                                        # [LB ConfigImplUtil.isWhitespace]
     return c in ' \n\u00a0\u2007\u202f\ufeff' or c.isspace()
@@ -534,8 +604,8 @@ class View:
 
 # ================================================================ §3-§6 resolver
 class Resolver:
-    def __init__(s, root, env):
-        s.root, s.env = root, env
+    def __init__(s, root, env, allow_unresolved=False):
+        s.root, s.env, s.allow_unresolved = root, env, allow_unresolved
         s.smemo, s.cmemo, s.stmemo = {}, {}, {}
         s.smemo_view = {}
         s.active = set()
@@ -545,6 +615,34 @@ class Resolver:
         s.intern = {}
         s.subst_cache = {}
         s.journal = []
+        s.weight_limit = WEIGHT_PER_VALUE * document_values(root)   # §10.3 B
+        s.depth = 0                 # active substitution frames (§6.1 step 3)
+        s.armed = False             # §10.3: a cycle broke inside the current outermost frame
+        s.lookups = 0               # §10.3: lookups started while armed
+        s.weight = 0                # §10.3: weight built while armed
+        s.wcache = {}               # §10.3: written-out weight per value instance (saturating)
+
+    def charge(s, w, at):
+        s.weight += w
+        if s.weight > s.weight_limit:
+            raise HardError(LIMIT_ERROR + ': more than %d weight units built (%r)' % (s.weight_limit, at))
+
+    def weigh(s, v):
+        """§10.3: the written-out weight of a resolved value, a shared part counted each time it appears;
+        cached per instance and saturated just above B, so each instance is weighed once."""
+        while isinstance(v, Substituted): v = v.base   # §5.5 only clears flags: same weight, shared base
+        k = id(v)
+        if k in s.wcache: return s.wcache[k][0]
+        w = own_weight(v)
+        parts = (v.items if isinstance(v, Lst) else [x for f in v.fields.values() for x in f.stack] if isinstance(v, Obj)
+                 else v.pieces if isinstance(v, Unres)      # an unresolved value: 1 + the pieces it keeps
+                 else v.stack if isinstance(v, Partial) else ())    # a kept merge stack: 1 + its entries
+        for x in parts:
+            if w > s.weight_limit: break
+            w += s.weigh(x)
+        w = min(w, s.weight_limit + 1)
+        s.wcache[k] = (w, v)
+        return w
 
     def substitute(s, stack, start, synth=False):         # §4.2
         """The substitute below index start-1, as a lazy reference: folded only when a lookup needs it (§10)."""
@@ -613,6 +711,7 @@ class Resolver:
         if isinstance(v, Obj): return s.resolve_obj(v, view, restrict)
         if isinstance(v, Subst): return s.resolve_subst(v, view, restrict)
         if isinstance(v, Concat): return s.resolve_concat(v, view)
+        if isinstance(v, Unres): return v                  # §8.2: an unresolved value read again stays itself
         raise HardError('internal resolve %r' % (v,))
 
     def resolve_concat(s, c, view):                       # §1.3, §5.2
@@ -623,7 +722,19 @@ class Resolver:
             r = s.resolve(p, view, None)
             if r is not MISSING: out.append(r)
         if not out: r = MISSING
+        elif any(isinstance(x, (Unres, Partial)) for x in out):
+            # §8.2: kept, not joined. It weighs 1 + each piece it keeps, each resolved piece on its own
+            # (§10.3). A type error among adjacent resolved pieces is still raised (E12): the runs are
+            # joined only to check that, and the joined values are dropped (not kept, not charged).
+            run = []
+            for x in out + [None]:
+                if x is None or isinstance(x, (Unres, Partial)):
+                    if len(run) > 1: consolidate(run)
+                    run = []
+                else: run.append(x)
+            r = Unres(c, out)
         else:
+            if s.armed: s.charge(join_weight(out), c)      # §10.3: before the join
             j = consolidate(out)
             if len(j) != 1: raise HardError('internal: concatenation did not join')
             r = j[0]
@@ -638,7 +749,7 @@ class Resolver:
                 if isinstance(s.stack_of(F, view), Empty): continue                       # §4.3 absent
                 r = s.value_of(F, view, None)
                 if r is MISSING: continue
-                out[k] = Field(k, [r], F.path)
+                out[k] = Field(k, r.stack if isinstance(r, Partial) else [r], F.path)
             return Obj(out, o.flag)
         k, rest = restrict[0], restrict[1:]
         F = o.get_field(k)
@@ -689,13 +800,19 @@ class Resolver:
             if not (restrict and isinstance(hit, Obj) and not has_path(hit, restrict)): return hit
             view = s.smemo_view[id(S)]
         mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
-        if mk in s.active: raise ReEntry('marker')
+        if mk in s.active: raise ReEntry('marker', mk)
+        if s.armed:                                   # §10.3: a lookup started while armed
+            s.lookups += 1
+            if s.lookups > LOOKUP_LIMIT:
+                raise HardError(LIMIT_ERROR + ': more than %d lookups (%r)' % (LOOKUP_LIMIT, S))
         s.active.add(mk)
+        s.depth += 1
         caught = False
         frame = {'snap': s.snapshot()}
         try:
             try:
                 r = s.lookup(S, view, restrict, frame)
+                if s.armed and restrict is None and isinstance(r, Val): s.charge(s.weigh(r), S)   # §10.3
             except ReEntry as e:
                 snap = frame['snap']                  # §5.4
                 while len(s.journal) > snap:
@@ -703,8 +820,12 @@ class Resolver:
                     memo.pop(k, None)
                 if not S.optional: raise HardError('UnresolvedSubstitution: %r was part of a cycle' % (S,))
                 r = MISSING; caught = e.kind == 'marker'      # §5.1: only a cycle break is remembered
+                # §10.3: an optional break arms the limits, unless the substitution met only itself (x = ${?x})
+                if not (e.kind == 'marker' and e.marker == mk): s.armed = True
         finally:
             s.active.discard(mk)
+            s.depth -= 1
+            if s.depth == 0: s.armed = False          # §10.3: the outermost frame closes the region
         if restrict is None or (isinstance(r, Val) and resolved(r)) or r is MISSING:
             if id(S) in s.smemo and restrict is None: return s.smemo[id(S)]   # first completed result wins
             if id(S) in s.smemo: return r
@@ -731,13 +852,20 @@ class Resolver:
                 if n in s.env: return Scalar('str', s.env[n], None, True)
             if hit: raise ReEntry('empty')                    # §4.4: nothing found anywhere -> re-entry
             if S.optional: return MISSING
+            if s.allow_unresolved: return Unres(S, [])       # §8.2: resolves to itself
             raise HardError('UnresolvedSubstitution: %r' % (S,))
         r = s.value_of(F, view, restrict, need_path=restrict or None)
         if isinstance(r, Obj):                              # §5.5 [LB 1.4.10 ConfigReference.java:113-122]
-            # one rewrite per (value, substitution): a rebuilt merged leaf then has the same entries (§3.5)
-            key = (id(r), id(S))
-            if key not in s.subst_cache: s.subst_cache[key] = (Substituted(r, S, S.path), r)
-            r = s.subst_cache[key][0]
+            # one rewrite per (value, substitution): a rebuilt merged leaf then has the same entries (§3.5);
+            # the rewrite of its own result changes nothing, so that result is returned as it is
+            # A Substituted is not wrapped again: it carries no flag and no child that carries one, so a
+            # second rewrite would change nothing but identity, and a chain of wrappers made every access
+            # O(depth) (cyclic_chain: O(N^3), against the O(N^2) floor of its output; py.hocon#67 departs
+            # the same way)
+            if not isinstance(r, Substituted):
+                key = (id(r), id(S))
+                if key not in s.subst_cache: s.subst_cache[key] = (Substituted(r, S, S.path), r)
+                r = s.subst_cache[key][0]
         if r is MISSING and not S.optional: raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
         return r
 
@@ -747,7 +875,7 @@ def to_json(v):
     if isinstance(v, Obj): return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
     raise HardError('unresolved in output %r' % (v,))
 
-def run_file(fn, env=None):
+def run_file(fn, env=None, allow_unresolved=False):
     sys.setrecursionlimit(20000)
     PHASE[0] = 'parse'
     NOTES.clear(); del KEEP[:]
@@ -755,7 +883,7 @@ def run_file(fn, env=None):
     except SyntaxError as e: return 'ERR parse ' + str(e), set()
     except HardError as e: return 'ERR ' + str(e), set()          # e.g. WrongType in a parse-time join
     PHASE[0] = 'resolve'
-    R = Resolver(root, env or {})
+    R = Resolver(root, env or {}, allow_unresolved)
     R.notes |= NOTES
     try: return to_json(R.resolve_obj(root, View(), None)), R.notes
     except HardError as e: return 'ERR ' + str(e), R.notes

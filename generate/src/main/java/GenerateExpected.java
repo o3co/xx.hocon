@@ -499,6 +499,16 @@ public class GenerateExpected {
         "stack-override/so01-defaults-then-override-object.conf",
         "stack-override/so03-reference-from-outside.conf",
         "stack-override/so04-override-object-written-first.conf",
+        // rv139, rv141, rv143-rv146, rv148: §10.3 limits after a cycle break; Lightbend has no limit
+        // and these load (rv140, rv142, rv147, rv149 fail with the limit: model-generated, see their
+        // .expectation.md)
+        "resolution-model/rv139-limit-self-ref-large-acyclic.conf",
+        "resolution-model/rv141-limit-budget-41-values.conf",
+        "resolution-model/rv143-limit-self-reentry-does-not-arm.conf",
+        "resolution-model/rv144-limit-own-path-does-not-arm.conf",
+        "resolution-model/rv145-limit-region-ends-with-outermost-frame.conf",
+        "resolution-model/rv146-limit-budget-62-values-edge-cases.conf",
+        "resolution-model/rv148-limit-budget-escaped-surrogates-loads.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl

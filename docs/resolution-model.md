@@ -23,7 +23,7 @@ Every rule carries one tag:
 - **[interim → step (b)]**: a temporary rule. Step (b) replaces it with E23 rule 1.
 - **[o3co]**: a decision made in this document where Lightbend gives no deterministic answer. Each one is listed in §11.
 
-"Must" is normative. Anything this document does not cover keeps the implementation's current behaviour. The lexer and token rules, typed getters, rendering, error classes and error messages are out of scope. Only *which* inputs error is in scope.
+"Must" is normative. Anything this document does not cover keeps the implementation's current behaviour. The lexer and token rules, typed getters, rendering, error classes and error messages are out of scope, except the one error of §10.3. Only *which* inputs error is in scope.
 
 ## 1. Values
 
@@ -273,7 +273,7 @@ When §6.3 catches a re-entry at a `Subst` frame [LB ConfigReference.java:71-105
 
 ### 5.5 A substituted object does not carry ignored fallbacks [LB 1.4.10 ConfigReference.java:113-122, SimpleConfigObject.java:75-91, 244-284]
 
-When a `Subst` resolves to a single object (not a partial stack, §3.4), its result is changed before it is returned and memoized:
+When a `Subst` resolves to a single object (not a partial stack, §3.4), its result is changed as follows before it is returned and memoized. A substituted object that a substitution returns again is returned as it is, because the change does nothing to its own result (§10.2):
 
 1. If the object is unresolved (a partial result under a restriction), each child is examined. A child that does not carry ignored fallbacks is kept. A child whose stack is a single object goes through this same rule with the path extended by its key; if it is resolved it is kept unchanged. Any other child that carries ignored fallbacks is replaced by a new `Subst` to the same path (`S.path ++ key`), with the optionality and `prefixLength` of `S`. It resolves later like any other reference.
 2. Then every object in the result has its ignoresFallbacks flag cleared, recursively through object children.
@@ -451,7 +451,154 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
 | **subst_overlay**: the same readers, `p = ${o}`, `o = ${base}` then `o { u = ${?nope} }`, `base` a width-`N` object | `O(N)`: each reader's restricted result is an overlay with an unresolved layer (item 5) | 1000 → 0.07 s, 2000 → 0.15 s, 4000 → 0.34 s (before item 5: 1.14 s, 4.45 s, 19.1 s) |
 | **shared_overlay**: `o_i = ${o_(i-1)}` written twice for `N` levels over `o1 = ${o0}` / `o1 { u = 1 }` with `o0 = { u = ${?nope} }`, read through `t = { w = ${?other}, k { v = 0 } }` / `t = ${o_N}` | `O(N²)`, as without item 5: a resolved layer, or a layer met twice, is not walked again (item 5); walking it again was exponential (×2 per level: N = 20 took 0.5 s) | 100 → 0.01 s, 200 → 0.03 s, 400 → 0.11 s |
 
-A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
+A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". A §5.5 substituted object is not rewritten again when a substitution returns it (it carries no flag and no child that carries one): a chain of such wrappers makes every access O(depth). The model did that until #143, and `cyclic_chain_n2000` (§10.3) took 615 s there, about ×8 per doubling. py.hocon is O(N²) on it (×4, 2.6 s at N = 2000), which is the floor for its N²/2 output, and so is the model now. Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
+
+### 10.3 Limits after a cycle break [o3co, §11 J6, E24]
+
+§10.1 bounds how deep lookups nest. It does not bound how many lookups run, or how large a value they build. Two shapes need a bound:
+- **A dense web of optional cycles.** With `k` keys, each reading all `k` and written twice, the number of look-back views grows faster than exponentially in `k`, and so does the number of lookups.
+- **A doubling ring.** In a ring of optional references written twice, a value can double on every lap: `a_i = ${?a_(i+1)}${?a_(i+1)}x`.
+
+Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and it runs out of memory on the string ring. The limits below make every resolve end in bounded work, either with its result or with the error below. They count only inside the region of a cycle break, so a document without a break is never limited.
+
+**Arming.** A **cycle break** arms the limits. A cycle break is a re-entry (§6.2) caught by an optional `Subst` frame (§6.3), which then gives MISSING.
+- **A self re-entry does not arm.** This is case (a) when the `(S, V_slots)` needed again is the catching frame itself: the substitution's own lookup reached it again with no other substitution in between. Examples: `x = ${?x}`, `a = [${?a}, ${?a}]`, `a = { b = ${?a} }`. Such a cycle has one member. Its result is MISSING, and it can cause no further work.
+- **Case (b) arms** when an optional frame catches it: a lookup that reached EMPTY with nothing found, §4.4.
+- **The own-path exception of §4.4 is not a re-entry and never arms.** For example, `z = ${?z} [1]` / `z = {}` (rv144), or `X = ${X}` / `X = {x: 1}` with `X` set in the environment. An ordinary look-back (`a = 1` / `a = ${a}2`) and an environment override (`port = 8080` / `port = ${?PORT}`) are not re-entries either.
+- **A required catching frame needs no limit.** It is already an error that aborts the resolve (§6.3).
+
+**Region.** A break opens a region. The region runs from the break until the **outermost active substitution frame** finishes, by returning or by raising. That frame is the `Subst` resolution (§6.1 step 3) with no active enclosing one: the one that a field's walk started.
+- Nothing is counted outside a region. A later break opens a new region.
+- The region must reach the outermost frame. Ending it when the frame the cycle re-entered finishes loses the bound: a ring grows in the enclosing frames, as they join the results of the frames below them. With that narrower region, the 16-key string ring ran for 170 s in the model and built the whole string.
+
+**What is counted.** Two counts, kept per resolve and summed over all its regions.
+- **Lookups.** One for each `Subst` resolution that reaches §6.1 step 3 while armed, that is, one that is neither a memo hit nor active. A memo hit that §5.3's presence rule resolves anyway counts too. The limit is **L = 100,000**.
+- **Weight.** A join or a lookup is charged if the limits are armed at the moment it joins or finishes, even if it began before the break. So the frames that enclose the break, up to and including the outermost one, are charged as they finish; that is where a ring grows. While armed, add:
+  - For each concatenation that is resolved (not a §5.2 memo hit) and has at least one piece left after §1.3's omissions of MISSING pieces, before it is joined, the sum over its pieces of the following. A whitespace piece that §1.3 rule 3 drops (one that follows a list or an object) counts nothing, so widening that whitespace never changes an outcome.
+    - for a scalar, its own weight;
+    - for a list, 1 plus its number of items;
+    - for an object, 1.
+  - For each unrestricted lookup that finishes with a value (not MISSING, not an error), the written-out weight of that value. The §5.5 rewrite of an unrestricted result only clears flags, so the value weighs the same before and after it. A restricted lookup's value is not charged (the lookup itself still counts toward L).
+  - The limit is **B = 10,000 × V**. It has no cap.
+
+**Weight of a value.**
+- **Own weight:**
+  - A string, number, boolean or null: 1 + ⌊bytes / 16⌋, where `bytes` is the length in UTF-8 bytes of its text. A string's text is its characters, **after escape decoding**. A high surrogate followed by a low surrogate in the text is the one character they encode (4 bytes), whether they were written as one `\uXXXX\uXXXX` pair or came together through a concatenation. Any other surrogate counts 3 bytes, as U+FFFD would. rv148 and rv149 pin this. A number, boolean or null is counted as written in the source (`1.50`, `true`, `null`). An implementation that normalizes number text keeps the source text for this count.
+  - An object: 1. Its keys count nothing: renaming keys must not change an outcome (§11's principle), and a key's length is the same in the document as in every copy.
+  - A list: 1.
+  - Under `allowUnresolved` (§8.2), an unresolved value is one of three things:
+    - a required substitution left as itself;
+    - a concatenation that keeps its pieces because one of them is unresolved;
+    - a merge stack kept because one of its entries is unresolved.
+
+    It weighs 1 + the written-out weight of each piece or entry it keeps, recursively, the same as its written-out form.
+  - A kept merge stack weighs 1 + **every entry it keeps**: the unresolved top and the lower entries under it. Under `allowUnresolved` those entries are part of the value the resolver returns (§8.2).
+  - A kept concatenation weighs 1 + **each resolved piece, not joined**, + each unresolved piece. An implementation that joins adjacent resolved pieces for its own representation still weighs them one by one. A type error among adjacent resolved pieces is still raised (E12). The concatenation is not joined, so nothing is charged at a join; it is charged when a lookup returns it.
+  - So a ring that also carries an unresolved required reference is charged as it doubles: `ring_str_unresolved10` / `12` / `16` and `ring_arr_unresolved12` stop on weight, while `ring_str_unresolved8` and `ring_arr_unresolved8` load.
+- **Written-out weight:** the own weight, plus the written-out weight of each item (a list) or of each field's value (an object). A value that appears in several places counts once per place. This is the size of the value written out as JSON, not the memory it shares.
+- Not normative: an implementation computes the written-out weight once per value instance and caches it, and may stop counting as soon as the count passes what is left of B.
+- Each level of a nested result is charged in full, so a chain of `n` nested lookups inside one region costs about n²/2. The 2,000-level cyclic chain below charges 2,001,000 of its B = 40,020,000.
+
+**V, the number of document values.** V is counted once, after parsing and before resolving, on the object the resolve starts from (§3.1): the parsed document as §1.4 and §2 build it, including the content of included files where §2.2 puts it. After `withFallback` (§8.3), it is the combined root, counted after that merge, so a value the merge drops does not count. A resolve of a sub-config counts that sub-config. `resolveWith(source)` (E12) counts V(receiver) + V(source), each counted as its own root by the rules below.
+
+| value | counts |
+|---|---|
+| a scalar: string, number, boolean or null | 1. This includes a whitespace piece that §1.4 keeps between two substitutions. |
+| a substitution, `${…}` or `${?…}` | 1 |
+| a list | 1 + its items. `[]` counts 1. |
+| an object, including the root | 1 + every entry of every slot's stack. `{}` counts 1. Keys count nothing. |
+| a concatenation | only its pieces, as §1.4 leaves them. `a = foo bar` is one string: 1. `"x" ${b} "y"` is three pieces: 3. `${a} ${b}` is two substitutions and the whitespace between them: 3. |
+
+The edge cases follow from the §2 desugaring:
+- `k += v` is `k = Concat(${?k}, [v])` (§2.2). It counts 2 + the count of `v`.
+- Dotted keys create objects (§2.2). Each object counts once after the parse-time merges of §2.1, so two objects that F5 merges count 1. `a.b = 1` / `a.c = 2` gives 4: the root, `a`, and the two numbers.
+- A value that F2 or F6 drops at parse time is gone and counts nothing.
+- A missing optional include contributes nothing.
+
+rv141 and rv142 pin V. They are the same document with 41 and 40 values, so a cycle region that builds 405,531 units loads with B = 410,000 and fails with B = 400,000. rv146 and rv147 do the same with each edge case above in the document (an `+=`, `[]`, `{}`, a dotted-key F5 merge, an F2 drop, an F6 drop, a kept whitespace piece, an unquoted string with a space, three concatenation pieces, an include): 62 values load and 61 fail.
+
+The arming and the region are pinned by three cases that each read the same weight-405,531 chain from a small document, where any extra arming would fail them: rv143 (a self re-entry does not arm), rv144 (the own-path exception does not arm), rv145 (the region ends with its outermost frame, so a later field reads the chain uncharged).
+
+**The error.** When a count passes its limit, the resolve fails with the error kind **ResolutionLimit**. What is pinned is the kind. The message must contain `resolution limit exceeded after a cycle break`. An implementation may prefix its usual origin (as its other resolve errors do) and add a detail that names the limit (lookups or weight) and the substitution or concatenation at which it was passed.
+- No optional substitution catches it, unlike a re-entry. It aborts the whole resolve, like a required cycle (§6.3).
+- It must never cut a value short or return a partial result.
+- It must never surface as a crash: a stack overflow, an out-of-memory error or a host recursion error.
+- It maps into each implementation's existing errors as follows. These are the one error class this document names; §0 leaves the others out of scope.
+
+| impl | error |
+|---|---|
+| py | `ResolutionLimitError`, a subclass of `ResolveError`, so `except ResolveError` still catches it |
+| go | `*ResolveError` whose `Cause` is the new sentinel `ErrResolutionLimit`, so `errors.Is(err, hocon.ErrResolutionLimit)` detects it |
+| rs | `HoconError::Resolve(ResolveError)` whose new `kind` is `ResolveErrorKind::ResolutionLimit`. `ResolveErrorKind` is a new `#[non_exhaustive]` enum whose other variant, `Other`, is every other resolve error. `ResolveError` is `#[non_exhaustive]`, so adding the field does not break callers. |
+| ts | `ResolutionLimitError extends ResolveError` |
+
+**Host depth is outside this rule.** A guard that fails cleanly with the implementation's own error on deep nesting is per implementation and is not a §10.3 limit. An example is py's `ParseError`, at roughly 250 levels under Python's default recursion limit; the exact depth depends on the call site. A crash (a stack overflow or a host recursion error) is still not allowed. The limit probes measure with such guards lifted.
+
+**One set of values in all four implementations.** The 1.14.x crash guards each protect the old resolver with their own bounds:
+
+| guard | lookups or work after the first cut | value budget |
+|---|---|---|
+| py.hocon#68 | 100,000 substitution calls | min(10,000 × nodes, 2,000,000) |
+| go.hocon#218 | 2,000,000 calls | min(10,000 × nodes, 2,000,000) |
+| rs.hocon#199 | 5,000,000 work units, and nesting depth 1,000 | min(10,000 × nodes, 2,000,000) |
+| ts.hocon#241 | 200,000 work units, including re-entry snapshots | min(10,000 × nodes, 2,000,000) |
+
+The first cut arms each guard for the rest of the resolve. The window's resolver replaces all four with this section: one arming rule, one region, one set of units, and the values L = 100,000 and B = 10,000 × V. Two changes from the guards matter:
+- **The guards arm the whole resolve.** One harmless break, even `x = ${?x}` in a guard that counts it, then limits everything after it.
+- **The guards cap the value budget at 2,000,000.** Under that cap, a reader of a large template-based object, written before the object and containing a real cycle, fails at 500 services × 2,000 keys (`copy_first_k500` below).
+
+**What the limits do not reject:**
+- a document with no cycle break;
+- `x = ${?x}` and any other self re-entry;
+- `${?ENV}` overrides;
+- the work outside a real cycle's region.
+
+The probes below check large shapes of each kind: 3,000 overrides with 1,000 services over a 2,000-key template, a real cycle inside a large object, a 2,000-level cyclic optional chain, and 60k readers.
+
+**What they reject.**
+
+**L does not grow with the document.** A region that has to start more than 100,000 lookups fails, even when the work after the break is acyclic. An example is `copy = ${app}` written before a large `app` that holds one real cycle and more than 100,000 substitutions. Written after `app`, the same content loads, because the cycle's region then ends before `copy` is read.
+
+**A deliberately tangled web of optional cycles that Lightbend would eventually resolve.**
+- dense5 (five keys each reading all five, written twice) resolves to `{}` in about 3 s of CPU in the model without the limits, but its region runs 424,733 lookups, over L (rv140).
+- The trade is taken because the next size does not finish in practice. dense6 runs for more than 2 minutes in the model, and Lightbend had not finished dense5 after 5 minutes. The work grows faster than exponentially in `k`, so no fixed L admits every size.
+
+**B grows with the document.** B has no cap, so the most a ring can build before it is stopped grows with the document too: up to about 16·B bytes of strings, which is 160 KB per document value. A small object ring next to a 1,000-item list therefore loads with an output of 2.5 million units (`ring_obj16_pad1000` below), where without the list it is stopped (`ring_obj16`). This is the same class as an acyclic document that copies a shared value exponentially often (go.hocon#227): output size is bounded by the document, not by a constant.
+
+**Acyclic growth is outside this rule.** Without a cycle break nothing arms, so a document that grows exponentially without a cycle is not bounded here (go.hocon#227's class). This includes kept stacks under allowUnresolved (§8.2): `a0 = ${U}`, `a0 = {z = 0}`, then `a_i = ${a_(i-1)}` written twice for each `i`, doubles the kept stack at every level. Lightbend 1.4.10 grows the same way: at 22 levels it uses about 71 MB of heap and renders about 210 MB.
+
+**Limit probes** (`generate/reference-model/limit_probes.py`; not fixtures; the reference model in Python; "lookups" and "weight" are the counts while armed):
+
+| shape | V | B | lookups | weight | CPU | outcome |
+|---|---|---|---|---|---|---|
+| **dense4**: 4 keys each reading all 4, written twice | 33 | 330,000 | 6,472 | 0 | 0.05 s | loads |
+| **dense5**: the same with 5 keys (rv140) | 51 | 510,000 | 100,001 | 0 | 0.71 s | limit (lookups) |
+| **dense6**: 6 keys | 73 | 730,000 | 100,001 | 0 | 0.78 s | limit (lookups) |
+| **wide8**: a two-key cycle, each value reading the other 8 times | 33 | 330,000 | 133 | 0 | 0.01 s | loads |
+| **ring_str16**: 16-key string ring `${?next}${?next}x` | 97 | 970,000 | 22 | 1,048,606 | 0.00 s | limit (weight) |
+| **ring_str64**: 64-key string ring | 385 | 3,850,000 | 24 | 4,194,336 | 0.02 s | limit (weight) |
+| **ring_arr16**: 16-key list ring `[${?next}, ${?next}]` | 97 | 970,000 | 15 | 98,271 | 0.07 s | loads |
+| **ring_arr64**: 64-key list ring | 385 | 3,850,000 | 21 | 4,194,260 | 0.52 s | limit (weight) |
+| **ring_obj16**: 16-key object ring `{ x = ${?next}, y = ${?next} }` | 81 | 810,000 | 47 | 851,902 | 1.00 s | limit (weight) |
+| **ring_obj16_keys64**: the same with 64-byte keys (keys carry no weight) | 81 | 810,000 | 47 | 851,902 | 1.24 s | limit (weight) |
+| **ring_obj16_pad1000**: ring_obj16 next to a 1,000-item list | 1,082 | 10,820,000 | 47 | 2,490,250 | 4.93 s | loads |
+| **overrides3000_template1000**: 3,000 services with two `${?ENV}` overrides each + 1,000 copies of a 2,000-key template | 20,002 | 200,020,000 | 0 | 0 | 2.61 s | loads |
+| **overrides3000_template1000_x_cycle**: the same + `x = ${?x}` + a real cycle written twice | 20,007 | 200,070,000 | 0 | 0 | 2.75 s | loads |
+| **copy_first_k500**: `copy = ${app}` written before `app` (3,000 overrides + 500 template copies + a real cycle inside) | 12,508 | 125,080,000 | 505 | 2,010,502 | 2.42 s | loads |
+| **copy_first_k1000**: the same with 1,000 copies | 14,008 | 140,080,000 | 1,005 | 4,013,002 | 5.89 s | loads |
+| **cyclic_chain_n500**: `c0 = ${?c500}`, `c_i = { v = ${?c_(i-1)} }` | 1,002 | 10,020,000 | 0 | 125,250 | 0.22 s | loads |
+| **cyclic_chain_n2000**: the same, 2,000 levels | 4,002 | 40,020,000 | 0 | 2,001,000 | 2.71 s | loads |
+| **lookups101k_in_region**: `copy = ${app}` before an `app` with a real cycle and 101,000 `${?U_i}` | 101,005 | 1,010,050,000 | 100,001 | 0 | 0.32 s | limit (lookups) |
+| **lookups101k_after_region**: the same with `copy` written after `app` | 101,005 | 1,010,050,000 | 0 | 0 | 0.31 s | loads |
+| **ring_str_unresolved8**: allowUnresolved: 8-key ring `${?next}${?next}x${missing}` | 65 | 650,000 | 30 | 300,634 | 0.00 s | loads |
+| **ring_str_unresolved10**: the same with 10 keys | 81 | 810,000 | 34 | 1,185,360 | 0.00 s | limit (weight) |
+| **ring_str_unresolved12**: 12 keys | 97 | 970,000 | 34 | 1,180,456 | 0.00 s | limit (weight) |
+| **ring_str_unresolved16**: 16 keys | 129 | 1,290,000 | 35 | 1,572,775 | 0.00 s | limit (weight) |
+| **ring_arr_unresolved8**: allowUnresolved: 8-key ring `[${?next}, ${?next}, ${missing}]` (a kept merge stack) | 65 | 650,000 | 35 | 63,679 | 0.00 s | loads |
+| **ring_arr_unresolved12**: the same with 12 keys | 97 | 970,000 | 45 | 1,019,403 | 0.00 s | limit (weight) |
+| **readers60k_home_cycle**: `HOME = ${?HOME}` + a real cycle + 60,000 restricted readers | 180,008 | 1,800,080,000 | 0 | 0 | 2.31 s | loads |
+
+The model runs with Python's recursion limit raised, so no host depth guard applies (see "Host depth" above). Without the limits, in the same model: dense5 gives `{}` in about 3 s (Lightbend 1.4.10 had not finished after 5 minutes); dense6 runs for more than 2 minutes; ring_str16 builds the whole doubled string (170 s with the narrower region of the "Region" paragraph); ring_str64 was killed after 60 s; ring_obj16 runs for 63 s and writes 17 MB. Times are CPU seconds of the reference model in Python, not targets for the implementations; the outcomes are.
 
 ## 11. Judgement calls ([o3co])
 
@@ -464,19 +611,22 @@ A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) me
 | J3 | Look-back on a merged (synthesized) leaf (§3.5) | the leaf looks back by path, but a path mapping never makes a cycle marker fresh: zig `plus-equals-field-separator/013` gives Lightbend's `[1, 2]` (rv125/rv126), and rv079/rv080 keep Lightbend's cycle error | (v2 before 1.4.10) No view for a merged leaf: terminates, but gives `[2]` on 013. A path view that also makes markers fresh follows E23's field-history reading (`a.x = {m: 1, n: 2}` on rv080), but diverges from Lightbend and needs another termination argument. |
 | J4 | `withFallback` key order at nested levels (§8.3) | receiver first at every level (an insertion-ordered map) | Lightbend orders object fields by key hash. `deferred-resolution/dr31` (receiver `o { a = [${?o.b}] }`, fallback `o { b = [${?o.a}] }`) gives `o.a = [[]]` in Lightbend and in this document. `dr32` swaps the names: Lightbend still resolves `a` first, so it keeps the nested value in the *fallback's* field, while this document keeps it in the receiver's. Lightbend's answer depends on the names, so it is not order-stable: dr31 is Lightbend-generated, dr32 is `lightbendSkip` with the receiver-first value. |
 | J5 | EMPTY reached by an alias (§4.4) | aligned with Lightbend: absent for the original-path and environment lookups; a re-entry only when nothing is found | Treat it as a cycle at once (no environment lookup): differs from Lightbend whenever an environment variable named like the field is set. Treat it as fully absent (an undefined path): Lightbend-exact, but then E23 rule 1 cannot break such a cycle in step (b), which contradicts E23 rule 0 ("it does not count as an absent field"). Checked on the 248-case window corpus: the chosen rule changes no result except the env-set case (now Lightbend's `b = "bar"`). |
+| J6 | Limits after a cycle break (§10.3) | L = 100,000 lookups and B = 10,000 × V weight units, counted only in the region of an optional cycle break (from the break to the end of the outermost substitution frame; a self re-entry arms nothing); B has no cap; the error ResolutionLimit | Lightbend has no bound: it had not finished dense5 after 5 minutes, and it runs out of memory on a doubling string ring. The 1.14.x guards (py#68, go#218, rs#199, ts#241) arm for the whole resolve on the first cut and cap B at 2,000,000: one harmless break limits everything after it, and `copy_first_k500` fails. A region that ends with the frame the cycle re-entered loses the bound on rings. An uncapped B lets a ring next to a large document build an output that grows with the document (go.hocon#227's class). Object keys carry no weight, so renaming keys keeps the outcome (the principle above). |
 
 ## 12. Acceptance
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv138`)** has 138 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 127 are Lightbend-aligned (1.4.10): 101 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4 (they recursed without bound before it).
-  - 10 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv149`)** has 149 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 134 are Lightbend-aligned (1.4.10): 108 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4 (they recursed without bound before it). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
+  - 14 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
     - `e23-view-reentry`: rv114, rv116, rv131;
     - `o3co-J1`: rv117–rv119;
-    - `o3co-J2`: rv115, rv122 (rv123 is its key-renamed variant, where Lightbend agrees).
+    - `o3co-J2`: rv115, rv122 (rv123 is its key-renamed variant, where Lightbend agrees);
+    - `o3co-limit` (§10.3): rv140 (the lookup limit), rv142 and rv147 (the weight limit; with rv141 and rv146 they pin the value count `V`), rv149 (with rv148 it pins weighing after escape decoding).
   - 1 is `pending-step-b` (rv121).
+- **`generate/reference-model/limit_probes.py`** checks the §10.3 shapes too large or too slow for a fixture (§10.3 table).
 - **`testdata/hocon/deferred-resolution/` dr31 / dr32** pin J4.
 - **zig-hocon conformance rows**, which arrive with the suite vendoring (#132), referenced by ID. Rows where Lightbend 1.4.10 differs from the suite are marked †.
 
