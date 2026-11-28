@@ -411,7 +411,8 @@ def split_path(expr):
     out = []; cur = ''; i = 0
     while i < len(expr):
         c = expr[i]
-        if c == '"': j = expr.index('"', i + 1); cur += expr[i+1:j]; i = j + 1
+        if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
+            q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
         elif c == '.': out.append(cur.strip()); cur = ''; i += 1
         else: cur += c; i += 1
     out.append(cur.strip())
@@ -456,7 +457,11 @@ def document_values(v):
             for f in x.fields.values(): todo.extend(f.stack)
     return n
 
-def text_weight(t): return len(t.encode('utf-8', 'surrogatepass')) // 16   # a lone surrogate: 3 bytes, as U+FFFD
+def text_weight(t):
+    """§10.3: UTF-8 bytes / 16 of the decoded text. A high surrogate followed by a low one is one
+    character (4 bytes), however they came together; any other surrogate counts 3 bytes, as U+FFFD."""
+    t = t.encode('utf-16-le', 'surrogatepass').decode('utf-16-le', 'replace')
+    return len(t.encode('utf-8')) // 16
 
 def own_weight(v):
     """§10.3: 1, plus 1 per 16 UTF-8 bytes of a scalar's text. Keys count nothing (renaming a key
@@ -630,7 +635,8 @@ class Resolver:
         if k in s.wcache: return s.wcache[k][0]
         w = own_weight(v)
         parts = (v.items if isinstance(v, Lst) else [x for f in v.fields.values() for x in f.stack] if isinstance(v, Obj)
-                 else v.pieces if isinstance(v, Unres) else ())     # an unresolved value: 1 + the pieces it keeps
+                 else v.pieces if isinstance(v, Unres)      # an unresolved value: 1 + the pieces it keeps
+                 else v.stack if isinstance(v, Partial) else ())    # a kept merge stack: 1 + its entries
         for x in parts:
             if w > s.weight_limit: break
             w += s.weigh(x)
@@ -705,6 +711,7 @@ class Resolver:
         if isinstance(v, Obj): return s.resolve_obj(v, view, restrict)
         if isinstance(v, Subst): return s.resolve_subst(v, view, restrict)
         if isinstance(v, Concat): return s.resolve_concat(v, view)
+        if isinstance(v, Unres): return v                  # §8.2: an unresolved value read again stays itself
         raise HardError('internal resolve %r' % (v,))
 
     def resolve_concat(s, c, view):                       # §1.3, §5.2
@@ -715,8 +722,17 @@ class Resolver:
             r = s.resolve(p, view, None)
             if r is not MISSING: out.append(r)
         if not out: r = MISSING
-        elif any(isinstance(x, Unres) for x in out):
-            r = Unres(c, out)                              # §8.2: kept, not joined (weighed when read, §10.3)
+        elif any(isinstance(x, (Unres, Partial)) for x in out):
+            # §8.2: kept, not joined. It weighs 1 + each piece it keeps, each resolved piece on its own
+            # (§10.3). A type error among adjacent resolved pieces is still raised (E12): the runs are
+            # joined only to check that, and the joined values are dropped (not kept, not charged).
+            run = []
+            for x in out + [None]:
+                if x is None or isinstance(x, (Unres, Partial)):
+                    if len(run) > 1: consolidate(run)
+                    run = []
+                else: run.append(x)
+            r = Unres(c, out)
         else:
             if s.armed: s.charge(join_weight(out), c)      # §10.3: before the join
             j = consolidate(out)
@@ -733,7 +749,7 @@ class Resolver:
                 if isinstance(s.stack_of(F, view), Empty): continue                       # §4.3 absent
                 r = s.value_of(F, view, None)
                 if r is MISSING: continue
-                out[k] = Field(k, [r], F.path)
+                out[k] = Field(k, r.stack if isinstance(r, Partial) else [r], F.path)
             return Obj(out, o.flag)
         k, rest = restrict[0], restrict[1:]
         F = o.get_field(k)
@@ -840,7 +856,8 @@ class Resolver:
             raise HardError('UnresolvedSubstitution: %r' % (S,))
         r = s.value_of(F, view, restrict, need_path=restrict or None)
         if isinstance(r, Obj):                              # §5.5 [LB 1.4.10 ConfigReference.java:113-122]
-            # one rewrite per (value, substitution): a rebuilt merged leaf then has the same entries (§3.5)
+            # one rewrite per (value, substitution): a rebuilt merged leaf then has the same entries (§3.5);
+            # the rewrite of its own result changes nothing, so that result is returned as it is
             # A Substituted is not wrapped again: it carries no flag and no child that carries one, so a
             # second rewrite would change nothing but identity, and a chain of wrappers made every access
             # O(depth) (cyclic_chain: O(N^3), against the O(N^2) floor of its output; py.hocon#67 departs
@@ -856,7 +873,6 @@ def to_json(v):
     if isinstance(v, Scalar): return v.v
     if isinstance(v, Lst): return [to_json(i) for i in v.items]
     if isinstance(v, Obj): return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
-    if isinstance(v, Unres): return '${%s}' % '.'.join(v.src.path) if isinstance(v.src, Subst) else [to_json(x) for x in v.pieces]
     raise HardError('unresolved in output %r' % (v,))
 
 def run_file(fn, env=None, allow_unresolved=False):

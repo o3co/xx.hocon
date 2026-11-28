@@ -19,7 +19,7 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 
 ## What it models
 
-It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment. Its parser decodes the escapes of quoted strings, `\uXXXX` and surrogate pairs included. It also models the limits after a cycle break of §10.3, so it writes the `.error` of the `o3co-limit` cases.
+It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment. Its parser decodes the escapes of quoted strings and of quoted substitution-path segments, `\uXXXX` and surrogate pairs included. It also models the limits after a cycle break of §10.3, so it writes the `.error` of the `o3co-limit` cases.
 
 It does not model:
 - §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3 needs it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py`): an undefined required substitution stays itself, and a concatenation with such a piece keeps its pieces. Its results are not written out.

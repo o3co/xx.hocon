@@ -273,7 +273,7 @@ When §6.3 catches a re-entry at a `Subst` frame [LB ConfigReference.java:71-105
 
 ### 5.5 A substituted object does not carry ignored fallbacks [LB 1.4.10 ConfigReference.java:113-122, SimpleConfigObject.java:75-91, 244-284]
 
-When a `Subst` resolves to a single object (not a partial stack, §3.4), its result is changed before it is returned and memoized:
+When a `Subst` resolves to a single object (not a partial stack, §3.4), its result is changed as follows before it is returned and memoized. A substituted object that a substitution returns again is returned as it is, because the change does nothing to its own result (§10.2):
 
 1. If the object is unresolved (a partial result under a restriction), each child is examined. A child that does not carry ignored fallbacks is kept. A child whose stack is a single object goes through this same rule with the path extended by its key; if it is resolved it is kept unchanged. Any other child that carries ignored fallbacks is replaced by a new `Subst` to the same path (`S.path ++ key`), with the optionality and `prefixLength` of `S`. It resolves later like any other reference.
 2. Then every object in the result has its ignoresFallbacks flag cleared, recursively through object children.
@@ -483,10 +483,18 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
 
 **Weight of a value.**
 - **Own weight:**
-  - A string, number, boolean or null: 1 + ⌊bytes / 16⌋, where `bytes` is the length in UTF-8 bytes of its text. A string's text is its characters, **after escape decoding**. A `\uXXXX` surrogate pair is the one character it encodes (4 bytes), and a lone surrogate counts 3 bytes, as U+FFFD would (rv148 / rv149). A number, boolean or null is counted as written in the source (`1.50`, `true`, `null`). An implementation that normalizes number text keeps the source text for this count.
+  - A string, number, boolean or null: 1 + ⌊bytes / 16⌋, where `bytes` is the length in UTF-8 bytes of its text. A string's text is its characters, **after escape decoding**. A high surrogate followed by a low surrogate in the text is the one character they encode (4 bytes), whether they were written as one `\uXXXX\uXXXX` pair or came together through a concatenation. Any other surrogate counts 3 bytes, as U+FFFD would. rv148 and rv149 pin this. A number, boolean or null is counted as written in the source (`1.50`, `true`, `null`). An implementation that normalizes number text keeps the source text for this count.
   - An object: 1. Its keys count nothing: renaming keys must not change an outcome (§11's principle), and a key's length is the same in the document as in every copy.
   - A list: 1.
-  - Under `allowUnresolved` (§8.2), an unresolved value is either a required substitution left as itself, or a concatenation that keeps its pieces because one of them is unresolved. It weighs 1 + the written-out weight of each piece it keeps, recursively: the same as its written-out form. So a ring that also carries an unresolved required reference is charged as it doubles (`ring_str_unresolved20`). Such a concatenation is not joined, so it is charged when a lookup returns it, not at a join.
+  - Under `allowUnresolved` (§8.2), an unresolved value is one of three things:
+    - a required substitution left as itself;
+    - a concatenation that keeps its pieces because one of them is unresolved;
+    - a merge stack kept because one of its entries is unresolved.
+
+    It weighs 1 + the written-out weight of each piece or entry it keeps, recursively, the same as its written-out form.
+  - A kept merge stack weighs 1 + **every entry it keeps**: the unresolved top and the lower entries under it. Under `allowUnresolved` those entries are part of the value the resolver returns (§8.2).
+  - A kept concatenation weighs 1 + **each resolved piece, not joined**, + each unresolved piece. An implementation that joins adjacent resolved pieces for its own representation still weighs them one by one. A type error among adjacent resolved pieces is still raised (E12). The concatenation is not joined, so nothing is charged at a join; it is charged when a lookup returns it.
+  - So a ring that also carries an unresolved required reference is charged as it doubles: `ring_str_unresolved10` / `12` / `16` and `ring_arr_unresolved12` stop on weight, while `ring_str_unresolved8` and `ring_arr_unresolved8` load.
 - **Written-out weight:** the own weight, plus the written-out weight of each item (a list) or of each field's value (an object). A value that appears in several places counts once per place. This is the size of the value written out as JSON, not the memory it shares.
 - Not normative: an implementation computes the written-out weight once per value instance and caches it, and may stop counting as soon as the count passes what is left of B.
 - Each level of a nested result is charged in full, so a chain of `n` nested lookups inside one region costs about n²/2. The 2,000-level cyclic chain below charges 2,001,000 of its B = 40,020,000.
@@ -524,7 +532,7 @@ The arming and the region are pinned by three cases that each read the same weig
 | rs | `HoconError::Resolve(ResolveError)` whose new `kind` is `ResolveErrorKind::ResolutionLimit`. `ResolveErrorKind` is a new `#[non_exhaustive]` enum whose other variant, `Other`, is every other resolve error. `ResolveError` is `#[non_exhaustive]`, so adding the field does not break callers. |
 | ts | `ResolutionLimitError extends ResolveError` |
 
-**Host depth is outside this rule.** A nesting-depth guard of the host or of an implementation (for example py's `ParseError` at about 250 levels under Python's default recursion limit) is per implementation and is not a §10.3 limit. The limit probes measure with such guards lifted.
+**Host depth is outside this rule.** A guard that fails cleanly with the implementation's own error on deep nesting is per implementation and is not a §10.3 limit. An example is py's `ParseError`, at roughly 250 levels under Python's default recursion limit; the exact depth depends on the call site. A crash (a stack overflow or a host recursion error) is still not allowed. The limit probes measure with such guards lifted.
 
 **One set of values in all four implementations.** The 1.14.x crash guards each protect the old resolver with their own bounds:
 
@@ -561,28 +569,32 @@ The probes below check large shapes of each kind: 3,000 overrides with 1,000 ser
 
 | shape | V | B | lookups | weight | CPU | outcome |
 |---|---|---|---|---|---|---|
-| **dense4**: 4 keys each reading all 4, written twice | 33 | 330,000 | 6,472 | 0 | 0.08 s | loads |
-| **dense5**: the same with 5 keys (rv140) | 51 | 510,000 | 100,001 | 0 | 1.03 s | limit (lookups) |
-| **dense6**: 6 keys | 73 | 730,000 | 100,001 | 0 | 1.13 s | limit (lookups) |
+| **dense4**: 4 keys each reading all 4, written twice | 33 | 330,000 | 6,472 | 0 | 0.05 s | loads |
+| **dense5**: the same with 5 keys (rv140) | 51 | 510,000 | 100,001 | 0 | 0.71 s | limit (lookups) |
+| **dense6**: 6 keys | 73 | 730,000 | 100,001 | 0 | 0.78 s | limit (lookups) |
 | **wide8**: a two-key cycle, each value reading the other 8 times | 33 | 330,000 | 133 | 0 | 0.01 s | loads |
-| **ring_str16**: 16-key string ring `${?next}${?next}x` | 97 | 970,000 | 22 | 1,048,606 | 0.01 s | limit (weight) |
+| **ring_str16**: 16-key string ring `${?next}${?next}x` | 97 | 970,000 | 22 | 1,048,606 | 0.00 s | limit (weight) |
 | **ring_str64**: 64-key string ring | 385 | 3,850,000 | 24 | 4,194,336 | 0.02 s | limit (weight) |
-| **ring_arr16**: 16-key list ring `[${?next}, ${?next}]` | 97 | 970,000 | 15 | 98,271 | 0.08 s | loads |
-| **ring_arr64**: 64-key list ring | 385 | 3,850,000 | 21 | 4,194,260 | 0.61 s | limit (weight) |
-| **ring_obj16**: 16-key object ring `{ x = ${?next}, y = ${?next} }` | 81 | 810,000 | 47 | 851,902 | 1.69 s | limit (weight) |
-| **ring_obj16_keys64**: the same with 64-byte keys (keys carry no weight) | 81 | 810,000 | 47 | 851,902 | 2.21 s | limit (weight) |
-| **ring_obj16_pad1000**: ring_obj16 next to a 1,000-item list | 1,082 | 10,820,000 | 47 | 2,490,250 | 7.30 s | loads |
-| **overrides3000_template1000**: 3,000 services with two `${?ENV}` overrides each + 1,000 copies of a 2,000-key template | 20,002 | 200,020,000 | 0 | 0 | 3.37 s | loads |
-| **overrides3000_template1000_x_cycle**: the same + `x = ${?x}` + a real cycle written twice | 20,007 | 200,070,000 | 0 | 0 | 3.15 s | loads |
-| **copy_first_k500**: `copy = ${app}` written before `app` (3,000 overrides + 500 template copies + a real cycle inside) | 12,508 | 125,080,000 | 505 | 2,010,502 | 7.87 s | loads |
-| **copy_first_k1000**: the same with 1,000 copies | 14,008 | 140,080,000 | 1,005 | 4,013,002 | 5.17 s | loads |
-| **cyclic_chain_n500**: `c0 = ${?c500}`, `c_i = { v = ${?c_(i-1)} }` | 1,002 | 10,020,000 | 0 | 125,250 | 0.12 s | loads |
-| **cyclic_chain_n2000**: the same, 2,000 levels | 4,002 | 40,020,000 | 0 | 2,001,000 | 2.90 s | loads |
-| **lookups101k_in_region**: `copy = ${app}` before an `app` with a real cycle and 101,000 `${?U_i}` | 101,005 | 1,010,050,000 | 100,001 | 0 | 0.34 s | limit (lookups) |
-| **lookups101k_after_region**: the same with `copy` written after `app` | 101,005 | 1,010,050,000 | 0 | 0 | 0.36 s | loads |
-| **ring_str_unresolved12**: allowUnresolved: 12-key ring `${?next}${?next}x${missing}` | 97 | 970,000 | 46 | 49,112 | 0.00 s | loads |
-| **ring_str_unresolved20**: the same with 20 keys | 161 | 1,610,000 | 36 | 2,359,197 | 0.00 s | limit (weight) |
-| **readers60k_home_cycle**: `HOME = ${?HOME}` + a real cycle + 60,000 restricted readers | 180,008 | 1,800,080,000 | 0 | 0 | 2.85 s | loads |
+| **ring_arr16**: 16-key list ring `[${?next}, ${?next}]` | 97 | 970,000 | 15 | 98,271 | 0.07 s | loads |
+| **ring_arr64**: 64-key list ring | 385 | 3,850,000 | 21 | 4,194,260 | 0.52 s | limit (weight) |
+| **ring_obj16**: 16-key object ring `{ x = ${?next}, y = ${?next} }` | 81 | 810,000 | 47 | 851,902 | 1.00 s | limit (weight) |
+| **ring_obj16_keys64**: the same with 64-byte keys (keys carry no weight) | 81 | 810,000 | 47 | 851,902 | 1.24 s | limit (weight) |
+| **ring_obj16_pad1000**: ring_obj16 next to a 1,000-item list | 1,082 | 10,820,000 | 47 | 2,490,250 | 4.93 s | loads |
+| **overrides3000_template1000**: 3,000 services with two `${?ENV}` overrides each + 1,000 copies of a 2,000-key template | 20,002 | 200,020,000 | 0 | 0 | 2.61 s | loads |
+| **overrides3000_template1000_x_cycle**: the same + `x = ${?x}` + a real cycle written twice | 20,007 | 200,070,000 | 0 | 0 | 2.75 s | loads |
+| **copy_first_k500**: `copy = ${app}` written before `app` (3,000 overrides + 500 template copies + a real cycle inside) | 12,508 | 125,080,000 | 505 | 2,010,502 | 2.42 s | loads |
+| **copy_first_k1000**: the same with 1,000 copies | 14,008 | 140,080,000 | 1,005 | 4,013,002 | 5.89 s | loads |
+| **cyclic_chain_n500**: `c0 = ${?c500}`, `c_i = { v = ${?c_(i-1)} }` | 1,002 | 10,020,000 | 0 | 125,250 | 0.22 s | loads |
+| **cyclic_chain_n2000**: the same, 2,000 levels | 4,002 | 40,020,000 | 0 | 2,001,000 | 2.71 s | loads |
+| **lookups101k_in_region**: `copy = ${app}` before an `app` with a real cycle and 101,000 `${?U_i}` | 101,005 | 1,010,050,000 | 100,001 | 0 | 0.32 s | limit (lookups) |
+| **lookups101k_after_region**: the same with `copy` written after `app` | 101,005 | 1,010,050,000 | 0 | 0 | 0.31 s | loads |
+| **ring_str_unresolved8**: allowUnresolved: 8-key ring `${?next}${?next}x${missing}` | 65 | 650,000 | 30 | 300,634 | 0.00 s | loads |
+| **ring_str_unresolved10**: the same with 10 keys | 81 | 810,000 | 34 | 1,185,360 | 0.00 s | limit (weight) |
+| **ring_str_unresolved12**: 12 keys | 97 | 970,000 | 34 | 1,180,456 | 0.00 s | limit (weight) |
+| **ring_str_unresolved16**: 16 keys | 129 | 1,290,000 | 35 | 1,572,775 | 0.00 s | limit (weight) |
+| **ring_arr_unresolved8**: allowUnresolved: 8-key ring `[${?next}, ${?next}, ${missing}]` (a kept merge stack) | 65 | 650,000 | 35 | 63,679 | 0.00 s | loads |
+| **ring_arr_unresolved12**: the same with 12 keys | 97 | 970,000 | 45 | 1,019,403 | 0.00 s | limit (weight) |
+| **readers60k_home_cycle**: `HOME = ${?HOME}` + a real cycle + 60,000 restricted readers | 180,008 | 1,800,080,000 | 0 | 0 | 2.31 s | loads |
 
 The model runs with Python's recursion limit raised, so no host depth guard applies (see "Host depth" above). Without the limits, in the same model: dense5 gives `{}` in about 3 s (Lightbend 1.4.10 had not finished after 5 minutes); dense6 runs for more than 2 minutes; ring_str16 builds the whole doubled string (170 s with the narrower region of the "Region" paragraph); ring_str64 was killed after 60 s; ring_obj16 runs for 63 s and writes 17 MB. Times are CPU seconds of the reference model in Python, not targets for the implementations; the outcomes are.
 

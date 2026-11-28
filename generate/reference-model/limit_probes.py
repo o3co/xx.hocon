@@ -95,8 +95,13 @@ SHAPES = [
     ('lookups101k_after_region', lambda: big_app(101000) + 'copy = ${app}\n', 'loads', False),
     # allowUnresolved (§8.2): an unresolved value weighs 1 + the pieces it keeps, so a ring that also
     # carries an unresolved required reference is charged as it doubles (charged 1 per value, it was not)
-    ('ring_str_unresolved12', lambda: ring(12, '${?a%d}${?a%d}x${missing}'), 'loads', True, True),
-    ('ring_str_unresolved20', lambda: ring(20, '${?a%d}${?a%d}x${missing}'), 'limit', True, True),
+    ('ring_str_unresolved8', lambda: ring(8, '${?a%d}${?a%d}x${missing}'), 'loads', True, True),
+    ('ring_str_unresolved10', lambda: ring(10, '${?a%d}${?a%d}x${missing}'), 'limit', True, True),
+    ('ring_str_unresolved12', lambda: ring(12, '${?a%d}${?a%d}x${missing}'), 'limit', True, True),
+    ('ring_str_unresolved16', lambda: ring(16, '${?a%d}${?a%d}x${missing}'), 'limit', True, True),
+    # ... and a kept merge stack: a list holding an unresolved item does not cut the stack below it
+    ('ring_arr_unresolved8', lambda: ring(8, '[${?a%d}, ${?a%d}, ${missing}]'), 'loads', True, True),
+    ('ring_arr_unresolved12', lambda: ring(12, '[${?a%d}, ${?a%d}, ${missing}]'), 'limit', True, True),
     ('readers60k_home_cycle', lambda: readers(60000, 'HOME = ${?HOME}\n' + CYCLE * 2), 'loads', False),
 ]
 
