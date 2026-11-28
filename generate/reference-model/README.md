@@ -8,7 +8,10 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
   `GenerateExpected` (`make generate`). A case is Lightbend-aligned when `GenerateExpected.java` lists it.
 - **The model only handles cases with a `<name>.expectation.md` sidecar.** The sidecar sits next to
   the case's `.conf` under `testdata/hocon/`, and it names the E23 rule or the resolution-model §11
-  decision behind the expectation.
+  decision behind the expectation. It may also sit next to a `lightbendSkip` deferred-resolution scenario
+  (`<name>.yaml`, dr42–dr44, dr47): the expectation is then the scenario's own `expect:` block, and the model only checks
+  that it gives that outcome (a single `parseString` source, `take` then `resolve` without the system
+  environment; anything else is refused).
 - **Both generators refuse the other's cases.** The model exits non-zero for any case that
   `GenerateExpected.java` lists, or that sits in the root of `testdata/hocon/` (the Lightbend mirror).
   `GenerateExpected` throws for any listed case that has an `.expectation.md`. A case is therefore
@@ -22,7 +25,7 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment. Its parser decodes the escapes of quoted strings and of quoted substitution-path segments, `\uXXXX` and surrogate pairs included. It also models the limits after a cycle break of §10.3, so it writes the `.error` of the `o3co-limit` cases.
 
 It does not model:
-- §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3 needs it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py`): an undefined required substitution stays itself, and a concatenation with such a piece keeps its pieces. Its results are not written out.
+- §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3 and J7 need it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py` and for dr42–dr44 and dr47): an undefined required substitution stays itself, a concatenation with such a piece keeps its pieces, and a lookup through a kept stack fails with NotResolved when it reaches the kept value (§3.4, J7; a path through a kept stack is looked up again from the root with no full result answering, §5.3). Its results are not written out.
 - the numeric-key object-to-list conversion in §1.3;
 - `${X[]}`, `include required(...)` and other include qualifiers;
 - triple-quoted string edge cases.
@@ -60,7 +63,7 @@ The model does not wrap a §5.5 substituted object again when a substitution ret
 
 | field | meaning |
 | --- | --- |
-| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-limit` (§10.3), or `pending-step-b` |
+| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-limit` (§10.3), or `pending-step-b` |
 | `lightbend-1.4.10` | Lightbend's result (for the record; `ERR` for an error) |
 | `e23-final` | `pending-step-b` only: the E23 final value, which becomes the expected file |
 | `interim` | `pending-step-b` only: the value this step produces (`ERR` or JSON). The generator checks the model still gives it. |

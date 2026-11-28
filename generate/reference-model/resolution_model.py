@@ -526,8 +526,9 @@ def relativize(v, prefix):             # §7.1 [LB relativized]
         return Obj({k: Field(k, [relativize(x, prefix) for x in f.stack], prefix + f.path) for k, f in v.fields.items()}, v.flag)
     return v
 
-def parse_file(fname):
-    p = P(open(fname).read(), fname)
+def parse_file(fname, text=None):
+    """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`)."""
+    p = P(open(fname).read() if text is None else text, fname)
     p.skip_ws(nl=True)
     if p.peek() == '{': p.i += 1; return p.body((), '}')
     return p.body((), '')
@@ -539,6 +540,11 @@ def has_path(v, path):
         if f is None or len(f.stack) != 1: return False
         v = f.stack[0]
     return True
+
+def kept(v):
+    """§8.2: a partial stack that keeps an unresolved value below an object entry (a kept stack)."""
+    return (isinstance(v, Partial) and isinstance(v.stack[0], Obj)
+            and any(isinstance(x, Unres) for x in v.stack[1:]))
 
 def carries(v):                                       # [LB 1.4.10 SimpleConfigObject.carriesIgnoredFallback]
     if isinstance(v, Obj): return v.carries()
@@ -621,6 +627,10 @@ class Resolver:
         s.lookups = 0               # §10.3: lookups started while armed
         s.weight = 0                # §10.3: weight built while armed
         s.wcache = {}               # §10.3: written-out weight per value instance (saturating)
+        s.raw = 0                   # J7: > 0 during find's second descent through a kept stack (§5.3)
+        # J7: restricted results computed during such descents, where no full result answered; reused only
+        # by them (a separate memo, journalled like the others, §5.4)
+        s.rawst, s.rawsub = {}, {}
 
     def charge(s, w, at):
         s.weight += w
@@ -660,14 +670,17 @@ class Resolver:
         full = s.stmemo.get((id(F), id(st), vk, None))
         if full is not None:
             if restrict is None: return full
-            # §5.3: a full result satisfies a restricted request, except that presence is judged on the raw value
-            if need_path is None or has_path(full, need_path): return full
+            # §5.3: a full result satisfies a restricted request, except that presence is judged on the raw value;
+            # and never while a kept stack is walked again (J7), so a leaf stays as the restriction leaves it
+            if not s.raw and (need_path is None or has_path(full, need_path)): return full
+        # restricted results: the memo, or during the second descent (J7) that descent's own memo only
+        memo = s.rawst if s.raw and restrict is not None else s.stmemo
         if restrict is not None:
-            r = s.stmemo.get((id(F), id(st), vk, restrict))
+            r = memo.get((id(F), id(st), vk, restrict))
             if r is not None: return r
         r = s.walk(F, st, view, restrict)
         if r is not MISSING:
-            s.remember(s.stmemo, (id(F), id(st), vk, restrict), r)
+            s.remember(memo, (id(F), id(st), vk, restrict), r)
             s.keep.append((F, st))                 # keep the keyed objects alive, so their ids are never reused
         return r
 
@@ -766,14 +779,22 @@ class Resolver:
     def child(s, v, key, path):                           # §3.4 descend one key
         if isinstance(v, Obj): return v.get_field(key)
         if isinstance(v, Partial):
-            parts = []
-            for layer in v.stack:
-                if not isinstance(layer, Obj): break
+            st = None
+            for i, layer in enumerate(v.stack):
+                if not isinstance(layer, Obj):
+                    # §8.2 / J7: a kept unresolved entry below an object may still hold or hide the key,
+                    # unless the key's raw stack collected so far already ignores fallbacks [LB 1.4.10
+                    # ConfigDelayedMergeObject.attemptPeekWithPartialResolve]. A stack whose top entry is
+                    # not an object is not an object: the key is not found (§3.3).
+                    if isinstance(layer, Unres) and i > 0:
+                        raise HardError('NotResolved: %s is not available, because a kept unresolved value '
+                                        'below it may hold or hide it' % '.'.join(path))
+                    break                                     # J1: a resolved non-object ends the objects
                 f = layer.get_field(key)
-                if f is not None: parts.append(f.stack)
-            if not parts: return None
-            st = parts[0]
-            for p in parts[1:]: st = fallback(st, p)
+                if f is None: continue
+                st = f.stack if st is None else fallback(st, f.stack)
+                if ignores_stack(st): break                   # cut (W1): nothing below can contribute
+            if st is None: return None
             return Field(key, st, path, True)
         return None
 
@@ -787,6 +808,13 @@ class Resolver:
                 return None, True                    # §4.4: absent for §7.2 (original path, env), then a re-entry
             if i == len(path) - 1: return F, False
             v = s.value_of(F, view, path[i+1:], need_path=path[i+1:])
+            if not s.raw and kept(v):
+                # J7 (§5.3): a kept stack is judged on the stacks as the restriction leaves them. Descend
+                # again from the root with no full result answering a restricted request at any level, so
+                # what was resolved first does not matter.
+                s.raw += 1
+                try: return s.find(path, view, S)
+                finally: s.raw -= 1
             if v is MISSING: return None, False
             F = s.child(v, path[i+1], F.path + (path[i+1],))
             if F is None: return None, False
@@ -797,8 +825,15 @@ class Resolver:
             hit = s.smemo[id(S)]
             # §5.3: a full result answers a restricted request, except that presence is judged on the raw
             # value -- in the view that produced the memoized result, not in the caller's view.
-            if not (restrict and isinstance(hit, Obj) and not has_path(hit, restrict)): return hit
+            # While find descends again through a kept stack (§8.2, J7), an object, a list or a kept stack
+            # never answers (a resolved list ignores fallbacks, a raw one may not); a scalar or a value kept
+            # unresolved still does.
+            if not (restrict and ((s.raw and isinstance(hit, (Obj, Partial, Lst)))
+                                  or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
+                return hit
             view = s.smemo_view[id(S)]
+        rk = (id(S), view.key, restrict) if s.raw and restrict else None
+        if rk is not None and rk in s.rawsub: return s.rawsub[rk]     # J7: computed within this descent
         mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
         if mk in s.active: raise ReEntry('marker', mk)
         if s.armed:                                   # §10.3: a lookup started while armed
@@ -826,6 +861,7 @@ class Resolver:
             s.active.discard(mk)
             s.depth -= 1
             if s.depth == 0: s.armed = False          # §10.3: the outermost frame closes the region
+        if rk is not None and (r is not MISSING or caught): s.remember(s.rawsub, rk, r)
         if restrict is None or (isinstance(r, Val) and resolved(r)) or r is MISSING:
             if id(S) in s.smemo and restrict is None: return s.smemo[id(S)]   # first completed result wins
             if id(S) in s.smemo: return r
@@ -872,14 +908,17 @@ class Resolver:
 def to_json(v):
     if isinstance(v, Scalar): return v.v
     if isinstance(v, Lst): return [to_json(i) for i in v.items]
-    if isinstance(v, Obj): return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
+    if isinstance(v, Obj):
+        if any(len(f.stack) != 1 for f in v.fields.values()): raise HardError('unresolved in output %r' % (v,))
+        return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
     raise HardError('unresolved in output %r' % (v,))
 
-def run_file(fn, env=None, allow_unresolved=False):
+def run_file(fn, env=None, allow_unresolved=False, text=None):
+    """The result of resolving the file `fn` (or `text`, parsed as if it were `fn`): JSON, or 'ERR ...'."""
     sys.setrecursionlimit(20000)
     PHASE[0] = 'parse'
     NOTES.clear(); del KEEP[:]
-    try: root = parse_file(fn)
+    try: root = parse_file(fn, text)
     except SyntaxError as e: return 'ERR parse ' + str(e), set()
     except HardError as e: return 'ERR ' + str(e), set()          # e.g. WrongType in a parse-time join
     PHASE[0] = 'resolve'
