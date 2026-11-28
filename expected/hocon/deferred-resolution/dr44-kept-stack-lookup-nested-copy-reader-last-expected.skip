@@ -1,0 +1,1 @@
+lightbendSkip=true; description: allowUnresolved; ${?d.c.x} through a copy d.c of a kept merge stack whose object entry is ${t} with t.x = ${r}, reader last, fails with NotResolved (resolution-model J7). Lightbend 1.4.10 gives z = 5 for these key names only (it resolves a before z by key hash), so it is skipped as the oracle.

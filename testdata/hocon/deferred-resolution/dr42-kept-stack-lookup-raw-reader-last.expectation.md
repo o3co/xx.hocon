@@ -1,5 +1,5 @@
 kind: o3co-J7
-lightbend-1.4.10: {"z": 5} for these key names (with the reader named `p`, dr41: NotResolved)
+lightbend-1.4.10: succeeds (isResolved false: `a` and `c` stay kept), with z = 5, for these key names (with the reader named `p`, dr41: NotResolved)
 
 # dr42 — lookup through a kept stack is judged on the raw stack (resolution-model §11 J7)
 

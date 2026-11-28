@@ -526,8 +526,9 @@ def relativize(v, prefix):             # §7.1 [LB relativized]
         return Obj({k: Field(k, [relativize(x, prefix) for x in f.stack], prefix + f.path) for k, f in v.fields.items()}, v.flag)
     return v
 
-def parse_file(fname):
-    p = P(open(fname).read(), fname)
+def parse_file(fname, text=None):
+    """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`)."""
+    p = P(open(fname).read() if text is None else text, fname)
     p.skip_ws(nl=True)
     if p.peek() == '{': p.i += 1; return p.body((), '}')
     return p.body((), '')
@@ -539,6 +540,11 @@ def has_path(v, path):
         if f is None or len(f.stack) != 1: return False
         v = f.stack[0]
     return True
+
+def kept(v):
+    """§8.2: a partial stack that keeps an unresolved value below an object entry (a kept stack)."""
+    return (isinstance(v, Partial) and isinstance(v.stack[0], Obj)
+            and any(isinstance(x, Unres) for x in v.stack[1:]))
 
 def carries(v):                                       # [LB 1.4.10 SimpleConfigObject.carriesIgnoredFallback]
     if isinstance(v, Obj): return v.carries()
@@ -621,6 +627,7 @@ class Resolver:
         s.lookups = 0               # §10.3: lookups started while armed
         s.weight = 0                # §10.3: weight built while armed
         s.wcache = {}               # §10.3: written-out weight per value instance (saturating)
+        s.raw = 0                   # J7: > 0 while a kept stack is walked again on raw stacks (§5.3)
 
     def charge(s, w, at):
         s.weight += w
@@ -660,9 +667,10 @@ class Resolver:
         full = s.stmemo.get((id(F), id(st), vk, None))
         if full is not None:
             if restrict is None: return full
-            # §5.3: a full result satisfies a restricted request, except that presence is judged on the raw value
-            if need_path is None or has_path(full, need_path): return full
-        if restrict is not None:
+            # §5.3: a full result satisfies a restricted request, except that presence is judged on the raw value;
+            # and never while a kept stack is walked again (J7), so a leaf stays as the restriction leaves it
+            if not s.raw and (need_path is None or has_path(full, need_path)): return full
+        if restrict is not None and not s.raw:
             r = s.stmemo.get((id(F), id(st), vk, restrict))
             if r is not None: return r
         r = s.walk(F, st, view, restrict)
@@ -795,6 +803,13 @@ class Resolver:
                 return None, True                    # §4.4: absent for §7.2 (original path, env), then a re-entry
             if i == len(path) - 1: return F, False
             v = s.value_of(F, view, path[i+1:], need_path=path[i+1:])
+            if not s.raw and kept(v):
+                # J7 (§5.3): a kept stack is judged on the stacks as the restriction leaves them. Descend
+                # again from the root with no full result answering a restricted request at any level, so
+                # what was resolved first does not matter.
+                s.raw += 1
+                try: return s.find(path, view, S)
+                finally: s.raw -= 1
             if v is MISSING: return None, False
             F = s.child(v, path[i+1], F.path + (path[i+1],))
             if F is None: return None, False
@@ -805,9 +820,8 @@ class Resolver:
             hit = s.smemo[id(S)]
             # §5.3: a full result answers a restricted request, except that presence is judged on the raw
             # value -- in the view that produced the memoized result, not in the caller's view.
-            # A kept stack (§8.2) is always resolved again under the restriction: its presence is judged on
-            # the raw stack (J7), never on a memoized result.
-            if not (restrict and (isinstance(hit, Partial) or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
+            # While find descends again through a kept stack (§8.2, J7), no full result answers at all.
+            if not (restrict and (s.raw or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
                 return hit
             view = s.smemo_view[id(S)]
         mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
@@ -883,14 +897,17 @@ class Resolver:
 def to_json(v):
     if isinstance(v, Scalar): return v.v
     if isinstance(v, Lst): return [to_json(i) for i in v.items]
-    if isinstance(v, Obj): return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
+    if isinstance(v, Obj):
+        if any(len(f.stack) != 1 for f in v.fields.values()): raise HardError('unresolved in output %r' % (v,))
+        return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
     raise HardError('unresolved in output %r' % (v,))
 
-def run_file(fn, env=None, allow_unresolved=False):
+def run_file(fn, env=None, allow_unresolved=False, text=None):
+    """The result of resolving the file `fn` (or `text`, parsed as if it were `fn`): JSON, or 'ERR ...'."""
     sys.setrecursionlimit(20000)
     PHASE[0] = 'parse'
     NOTES.clear(); del KEEP[:]
-    try: root = parse_file(fn)
+    try: root = parse_file(fn, text)
     except SyntaxError as e: return 'ERR parse ' + str(e), set()
     except HardError as e: return 'ERR ' + str(e), set()          # e.g. WrongType in a parse-time join
     PHASE[0] = 'resolve'

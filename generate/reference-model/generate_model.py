@@ -14,7 +14,7 @@ Usage (from the repository root):
   python3 generate/reference-model/generate_model.py           # write
   python3 generate/reference-model/generate_model.py --check   # fail if a file would change
 """
-import importlib.util, json, os, posixpath, re, sys, tempfile
+import importlib.util, json, os, posixpath, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -60,61 +60,123 @@ def read_expectation(path):
     return fields
 
 
-# The model's error text starts with one of these for each scenario errorCategory
-# (testdata/hocon/deferred-resolution/README.md "Error category mapping").
-CATEGORY_PREFIX = {'NotResolved': 'NotResolved:', 'ResolveError': 'UnresolvedSubstitution:', 'TypeError': 'WrongType:'}
+# What the model's error text must look like for each scenario errorCategory
+# (testdata/hocon/deferred-resolution/README.md "Error category mapping"). A cycle is an
+# UnresolvedSubstitution "part of a cycle"; ResolveError is any other UnresolvedSubstitution.
+def category_matches(category, message):
+    if category == 'NotResolved': return message.startswith('NotResolved:')
+    if category == 'TypeError': return message.startswith('WrongType:')
+    if category == 'CycleError': return message.startswith('UnresolvedSubstitution:') and 'part of a cycle' in message
+    if category == 'ResolveError':
+        return message.startswith('UnresolvedSubstitution:') and 'part of a cycle' not in message
+    return False
 
 
 def read_scenario(path):
-    """The subset of a deferred-resolution scenario YAML that the model runs: `lightbendSkip: true`,
-    one source given by `parseString: |`, the build `take` then `resolve` (useSystemEnvironment
-    false), and `expect:` with `outcome: error` + `errorCategory`, or `outcome: success` + `json: |-`.
+    """The one shape of deferred-resolution scenario YAML the model runs; anything else is refused:
+
+        lightbendSkip: true
+        sources:
+          <id>:
+            parseString: |
+              <HOCON>
+            parseOptions:            (optional; only resolveSubstitutions: false)
+              resolveSubstitutions: false
+        build:
+          - { op: take, source: <id>, as: <name> }
+          - { op: resolve, this: <name>, allowUnresolved: <bool>, useSystemEnvironment: false[, as: <name>] }
+        expect:
+          outcome: error             with errorCategory (and errorAt: 1, the resolve step, if given)
+          outcome: success           with json: |- (a resolved result), and isResolved: true if given
+
+    Each section is read only from its own top-level block, and the HOCON text is opaque.
     Returns (document text, allowUnresolved, outcome, category or expected JSON)."""
     lines = open(path, encoding='utf-8').read().split('\n')
-    def scalar(key):
-        found = [l.split(':', 1)[1].strip() for l in lines if re.match(r'^\s*%s:' % key, l)]
-        return found
-    def block(key):
-        idx = [i for i, l in enumerate(lines) if re.match(r'^\s*%s: \|-?\s*$' % key, l)]
-        if len(idx) != 1: fail('%s: needs exactly one %s block' % (path, key))
-        out, ind = [], None
-        for l in lines[idx[0] + 1:]:
-            if not l.strip(): out.append(''); continue
+    sections, cur = {}, None
+    for l in lines:
+        if not l.strip() or l.lstrip().startswith('#') and not l.startswith(' '): continue
+        if not l.startswith(' '):
+            m = re.match(r'^([A-Za-z]+):\s*(.*)$', l)
+            if not m: fail('%s: unexpected line %r' % (path, l))
+            cur = m.group(1)
+            if cur in sections: fail('%s: section %r given twice' % (path, cur))
+            sections[cur] = [m.group(2)]
+        elif cur is None: fail('%s: indented line before any section' % path)
+        else: sections[cur].append(l)
+    def block_scalar(body, i, ind):
+        """The lines after body[i] indented deeper than `ind`, dedented."""
+        out, sub = [], None
+        for l in body[i + 1:]:
             n = len(l) - len(l.lstrip(' '))
-            if ind is None: ind = n
-            if n < ind: break
-            out.append(l[ind:])
-        return '\n'.join(out).strip('\n') + '\n'
-    if scalar('lightbendSkip') != ['true']:
+            if l.strip() and n <= ind: break
+            if sub is None and l.strip(): sub = n
+            out.append(l[sub:] if sub is not None else '')
+        return out
+    if sections.get('lightbendSkip') != ['true']:
         fail('%s: a scenario with an .expectation.md must be lightbendSkip: true (otherwise its expected file comes from Lightbend)' % path)
-    ops = re.findall(r'\{\s*op:\s*(\w+)([^}]*)\}', '\n'.join(lines))
-    if [o for o, _ in ops] != ['take', 'resolve']:
-        fail('%s: the model runs only the build `take` then `resolve`, not %s' % (path, [o for o, _ in ops]))
-    opts = dict(re.findall(r'(\w+):\s*(\w+)', ops[1][1]))
-    if opts.get('useSystemEnvironment') != 'false':
+    allowed = {'description', 'xref', 'lightbendSkip', 'sources', 'build', 'expect'}
+    if set(sections) - allowed: fail('%s: sections %s are outside the modelled subset' % (path, sorted(set(sections) - allowed)))
+    src = sections.get('sources', [''])[1:]
+    ids = [l.strip()[:-1] for l in src if re.match(r'^  [A-Za-z0-9_]+:$', l)]
+    if len(ids) != 1: fail('%s: the model runs exactly one source, not %s' % (path, ids))
+    keys = [(i, l.strip()) for i, l in enumerate(src) if re.match(r'^    [A-Za-z]+:', l)]
+    if [k.split(':')[0] for _, k in keys] not in (['parseString'], ['parseString', 'parseOptions']):
+        fail('%s: the source must be parseString (with parseOptions at most)' % path)
+    if keys[0][1] not in ('parseString: |', 'parseString: |-'): fail('%s: parseString must be a | block' % path)
+    doc = '\n'.join(block_scalar(src, keys[0][0], 4)).strip('\n') + '\n'
+    if len(keys) == 2 and [l.strip() for l in block_scalar(src, keys[1][0], 4) if l.strip()] != ['resolveSubstitutions: false']:
+        fail('%s: parseOptions other than resolveSubstitutions: false are outside the modelled subset' % path)
+    steps = []
+    for l in sections.get('build', [''])[1:]:
+        if not l.strip(): continue
+        m = re.match(r'^  - \{(.*)\}\s*$', l)
+        if not m: fail('%s: build step %r is not a one-line flow mapping' % (path, l.strip()))
+        steps.append(dict(re.findall(r'(\w+):\s*([\w.]+)', m.group(1))))
+    if len(steps) != 2 or steps[0].get('op') != 'take' or steps[1].get('op') != 'resolve':
+        fail('%s: the model runs only the build `take` then `resolve`' % path)
+    take, res = steps
+    if set(take) != {'op', 'source', 'as'} or take['source'] != ids[0]:
+        fail('%s: `take` must take the source %r' % (path, ids[0]))
+    if res.get('this') != take['as'] or set(res) - {'op', 'this', 'allowUnresolved', 'useSystemEnvironment', 'as'}:
+        fail('%s: `resolve` must resolve %r, with allowUnresolved / useSystemEnvironment only' % (path, take['as']))
+    if res.get('useSystemEnvironment') != 'false':
         fail('%s: the model runs scenarios only with useSystemEnvironment: false' % path)
-    au = opts.get('allowUnresolved') == 'true'
-    outcome = scalar('outcome')
-    if outcome == ['error']:
-        cat = scalar('errorCategory')
-        if len(cat) != 1 or cat[0] not in CATEGORY_PREFIX: fail('%s: errorCategory %r is not one of %s' % (path, cat, sorted(CATEGORY_PREFIX)))
-        return block('parseString'), au, 'error', cat[0]
-    if outcome == ['success']:
-        return block('parseString'), au, 'success', json.loads(block('json'))
+    if res.get('allowUnresolved', 'false') not in ('true', 'false'): fail('%s: allowUnresolved must be true or false' % path)
+    au = res.get('allowUnresolved') == 'true'
+    exp = sections.get('expect', [''])[1:]
+    fields = {}
+    for i, l in enumerate(exp):
+        m = re.match(r'^  ([A-Za-z]+):\s*(.*)$', l)
+        if m:
+            if m.group(1) in fields: fail('%s: expect.%s given twice' % (path, m.group(1)))
+            fields[m.group(1)] = (i, m.group(2).strip())
+    outcome = fields.get('outcome', (0, None))[1]
+    if outcome == 'error':
+        if set(fields) - {'outcome', 'errorCategory', 'errorAt'}:
+            fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - {'outcome', 'errorCategory', 'errorAt'})))
+        if 'errorAt' in fields and fields['errorAt'][1] != '1':
+            fail('%s: errorAt must be 1 (the resolve step) or absent' % path)
+        cat = fields.get('errorCategory', (0, None))[1]
+        if cat not in ('NotResolved', 'ResolveError', 'TypeError', 'CycleError'):
+            fail('%s: errorCategory %r is outside the modelled subset' % (path, cat))
+        return doc, au, 'error', cat
+    if outcome == 'success':
+        if set(fields) - {'outcome', 'json', 'isResolved'} or fields.get('isResolved', (0, 'true'))[1] != 'true':
+            fail('%s: a success scenario must be a resolved json (no getters, isResolved: true if given)' % path)
+        i, head = fields.get('json', (0, None))
+        if head not in ('|', '|-'): fail('%s: expect.json must be a | block' % path)
+        return doc, au, 'success', json.loads('\n'.join(block_scalar(exp, i, 2)))
     fail('%s: outcome %r' % (path, outcome))
 
 
 def check_scenario(path, rel):
     doc, au, outcome, want = read_scenario(path)
-    with tempfile.TemporaryDirectory() as d:
-        conf = os.path.join(d, 'scenario.conf')
-        open(conf, 'w', encoding='utf-8').write(doc)
-        result, notes = model.run_file(conf, {}, au)
+    result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
     if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
     if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
         fail('%s: the model cannot evaluate this case (%s); it is outside the modelled subset' % (rel, result))
     if outcome == 'error':
-        ok = isinstance(result, str) and result.startswith('ERR ' + CATEGORY_PREFIX[want])
+        ok = isinstance(result, str) and category_matches(want, result[len('ERR '):])
     else:
         ok = not isinstance(result, str) and json.dumps(result, sort_keys=True) == json.dumps(want, sort_keys=True)
     if not ok:
