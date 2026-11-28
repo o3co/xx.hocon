@@ -451,7 +451,7 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
 | **subst_overlay**: the same readers, `p = ${o}`, `o = ${base}` then `o { u = ${?nope} }`, `base` a width-`N` object | `O(N)`: each reader's restricted result is an overlay with an unresolved layer (item 5) | 1000 → 0.07 s, 2000 → 0.15 s, 4000 → 0.34 s (before item 5: 1.14 s, 4.45 s, 19.1 s) |
 | **shared_overlay**: `o_i = ${o_(i-1)}` written twice for `N` levels over `o1 = ${o0}` / `o1 { u = 1 }` with `o0 = { u = ${?nope} }`, read through `t = { w = ${?other}, k { v = 0 } }` / `t = ${o_N}` | `O(N²)`, as without item 5: a resolved layer, or a layer met twice, is not walked again (item 5); walking it again was exponential (×2 per level: N = 20 took 0.5 s) | 100 → 0.01 s, 200 → 0.03 s, 400 → 0.11 s |
 
-A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
+A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". A §5.5 substituted object is not rewritten again when a substitution returns it (it carries no flag and no child that carries one): a chain of such wrappers makes every access O(depth). The model did that until #143, and `cyclic_chain_n2000` (§10.3) took 615 s there, about ×8 per doubling. py.hocon is O(N²) on it (×4, 2.6 s at N = 2000), which is the floor for its N²/2 output, and so is the model now. Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
 
 ### 10.3 Limits after a cycle break [o3co, §11 J6, E24]
 
@@ -483,14 +483,15 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
 
 **Weight of a value.**
 - **Own weight:**
-  - A string, number, boolean or null: 1 + ⌊bytes / 16⌋, where `bytes` is the length in UTF-8 bytes of its text. A string's text is its characters; a number, boolean or null is counted as written in the source (`1.50`, `true`, `null`). An implementation that normalizes number text keeps the source text for this count.
+  - A string, number, boolean or null: 1 + ⌊bytes / 16⌋, where `bytes` is the length in UTF-8 bytes of its text. A string's text is its characters, **after escape decoding**. A `\uXXXX` surrogate pair is the one character it encodes (4 bytes), and a lone surrogate counts 3 bytes, as U+FFFD would (rv148 / rv149). A number, boolean or null is counted as written in the source (`1.50`, `true`, `null`). An implementation that normalizes number text keeps the source text for this count.
   - An object: 1. Its keys count nothing: renaming keys must not change an outcome (§11's principle), and a key's length is the same in the document as in every copy.
   - A list: 1.
+  - Under `allowUnresolved` (§8.2), an unresolved value is either a required substitution left as itself, or a concatenation that keeps its pieces because one of them is unresolved. It weighs 1 + the written-out weight of each piece it keeps, recursively: the same as its written-out form. So a ring that also carries an unresolved required reference is charged as it doubles (`ring_str_unresolved20`). Such a concatenation is not joined, so it is charged when a lookup returns it, not at a join.
 - **Written-out weight:** the own weight, plus the written-out weight of each item (a list) or of each field's value (an object). A value that appears in several places counts once per place. This is the size of the value written out as JSON, not the memory it shares.
 - Not normative: an implementation computes the written-out weight once per value instance and caches it, and may stop counting as soon as the count passes what is left of B.
 - Each level of a nested result is charged in full, so a chain of `n` nested lookups inside one region costs about n²/2. The 2,000-level cyclic chain below charges 2,001,000 of its B = 40,020,000.
 
-**V, the number of document values.** V is counted once, after parsing and before resolving, on the object the resolve starts from (§3.1): the parsed document as §1.4 and §2 build it, including the content of included files where §2.2 puts it. After `withFallback` (§8.3), it is the combined root, counted after that merge, so a value the merge drops does not count. A resolve of a sub-config counts that sub-config.
+**V, the number of document values.** V is counted once, after parsing and before resolving, on the object the resolve starts from (§3.1): the parsed document as §1.4 and §2 build it, including the content of included files where §2.2 puts it. After `withFallback` (§8.3), it is the combined root, counted after that merge, so a value the merge drops does not count. A resolve of a sub-config counts that sub-config. `resolveWith(source)` (E12) counts V(receiver) + V(source), each counted as its own root by the rules below.
 
 | value | counts |
 |---|---|
@@ -510,7 +511,7 @@ rv141 and rv142 pin V. They are the same document with 41 and 40 values, so a cy
 
 The arming and the region are pinned by three cases that each read the same weight-405,531 chain from a small document, where any extra arming would fail them: rv143 (a self re-entry does not arm), rv144 (the own-path exception does not arm), rv145 (the region ends with its outermost frame, so a later field reads the chain uncharged).
 
-**The error.** When a count passes its limit, the resolve fails with the error kind **ResolutionLimit**. The message is `resolution limit exceeded after a cycle break: <detail>`, where `<detail>` names the limit (lookups or weight) and the substitution or concatenation at which the limit was passed.
+**The error.** When a count passes its limit, the resolve fails with the error kind **ResolutionLimit**. What is pinned is the kind. The message must contain `resolution limit exceeded after a cycle break`. An implementation may prefix its usual origin (as its other resolve errors do) and add a detail that names the limit (lookups or weight) and the substitution or concatenation at which it was passed.
 - No optional substitution catches it, unlike a re-entry. It aborts the whole resolve, like a required cycle (§6.3).
 - It must never cut a value short or return a partial result.
 - It must never surface as a crash: a stack overflow, an out-of-memory error or a host recursion error.
@@ -522,6 +523,8 @@ The arming and the region are pinned by three cases that each read the same weig
 | go | `*ResolveError` whose `Cause` is the new sentinel `ErrResolutionLimit`, so `errors.Is(err, hocon.ErrResolutionLimit)` detects it |
 | rs | `HoconError::Resolve(ResolveError)` whose new `kind` is `ResolveErrorKind::ResolutionLimit`. `ResolveErrorKind` is a new `#[non_exhaustive]` enum whose other variant, `Other`, is every other resolve error. `ResolveError` is `#[non_exhaustive]`, so adding the field does not break callers. |
 | ts | `ResolutionLimitError extends ResolveError` |
+
+**Host depth is outside this rule.** A nesting-depth guard of the host or of an implementation (for example py's `ParseError` at about 250 levels under Python's default recursion limit) is per implementation and is not a §10.3 limit. The limit probes measure with such guards lifted.
 
 **One set of values in all four implementations.** The 1.14.x crash guards each protect the old resolver with their own bounds:
 
@@ -558,28 +561,30 @@ The probes below check large shapes of each kind: 3,000 overrides with 1,000 ser
 
 | shape | V | B | lookups | weight | CPU | outcome |
 |---|---|---|---|---|---|---|
-| **dense4**: 4 keys each reading all 4, written twice | 33 | 330,000 | 6,472 | 0 | 0.06 s | loads |
-| **dense5**: the same with 5 keys (rv140) | 51 | 510,000 | 100,001 | 0 | 0.90 s | limit (lookups) |
-| **dense6**: 6 keys | 73 | 730,000 | 100,001 | 0 | 0.97 s | limit (lookups) |
+| **dense4**: 4 keys each reading all 4, written twice | 33 | 330,000 | 6,472 | 0 | 0.08 s | loads |
+| **dense5**: the same with 5 keys (rv140) | 51 | 510,000 | 100,001 | 0 | 1.03 s | limit (lookups) |
+| **dense6**: 6 keys | 73 | 730,000 | 100,001 | 0 | 1.13 s | limit (lookups) |
 | **wide8**: a two-key cycle, each value reading the other 8 times | 33 | 330,000 | 133 | 0 | 0.01 s | loads |
-| **ring_str16**: 16-key string ring `${?next}${?next}x` | 97 | 970,000 | 22 | 1,048,606 | 0.00 s | limit (weight) |
-| **ring_str64**: 64-key string ring | 385 | 3,850,000 | 24 | 4,194,336 | 0.01 s | limit (weight) |
+| **ring_str16**: 16-key string ring `${?next}${?next}x` | 97 | 970,000 | 22 | 1,048,606 | 0.01 s | limit (weight) |
+| **ring_str64**: 64-key string ring | 385 | 3,850,000 | 24 | 4,194,336 | 0.02 s | limit (weight) |
 | **ring_arr16**: 16-key list ring `[${?next}, ${?next}]` | 97 | 970,000 | 15 | 98,271 | 0.08 s | loads |
-| **ring_arr64**: 64-key list ring | 385 | 3,850,000 | 21 | 4,194,260 | 0.65 s | limit (weight) |
-| **ring_obj16**: 16-key object ring `{ x = ${?next}, y = ${?next} }` | 81 | 810,000 | 47 | 851,902 | 2.25 s | limit (weight) |
-| **ring_obj16_keys64**: the same with 64-byte keys (keys carry no weight) | 81 | 810,000 | 47 | 851,902 | 3.00 s | limit (weight) |
-| **ring_obj16_pad1000**: ring_obj16 next to a 1,000-item list | 1,082 | 10,820,000 | 47 | 2,490,250 | 42.31 s | loads |
-| **overrides3000_template1000**: 3,000 services with two `${?ENV}` overrides each + 1,000 copies of a 2,000-key template | 20,002 | 200,020,000 | 0 | 0 | 3.16 s | loads |
-| **overrides3000_template1000_x_cycle**: the same + `x = ${?x}` + a real cycle written twice | 20,007 | 200,070,000 | 0 | 0 | 2.81 s | loads |
-| **copy_first_k500**: `copy = ${app}` written before `app` (3,000 overrides + 500 template copies + a real cycle inside) | 12,508 | 125,080,000 | 505 | 2,010,502 | 2.43 s | loads |
-| **copy_first_k1000**: the same with 1,000 copies | 14,008 | 140,080,000 | 1,005 | 4,013,002 | 4.92 s | loads |
-| **cyclic_chain_n500**: `c0 = ${?c500}`, `c_i = { v = ${?c_(i-1)} }` | 1,002 | 10,020,000 | 0 | 125,250 | 5.44 s | loads |
-| **cyclic_chain_n2000**: the same, 2,000 levels | 4,002 | 40,020,000 | 0 | 2,001,000 | 615.21 s | loads |
-| **lookups101k_in_region**: `copy = ${app}` before an `app` with a real cycle and 101,000 `${?U_i}` | 101,005 | 1,010,050,000 | 100,001 | 0 | 0.50 s | limit (lookups) |
-| **lookups101k_after_region**: the same with `copy` written after `app` | 101,005 | 1,010,050,000 | 0 | 0 | 0.59 s | loads |
-| **readers60k_home_cycle**: `HOME = ${?HOME}` + a real cycle + 60,000 restricted readers | 180,008 | 1,800,080,000 | 0 | 0 | 2.12 s | loads |
+| **ring_arr64**: 64-key list ring | 385 | 3,850,000 | 21 | 4,194,260 | 0.61 s | limit (weight) |
+| **ring_obj16**: 16-key object ring `{ x = ${?next}, y = ${?next} }` | 81 | 810,000 | 47 | 851,902 | 1.69 s | limit (weight) |
+| **ring_obj16_keys64**: the same with 64-byte keys (keys carry no weight) | 81 | 810,000 | 47 | 851,902 | 2.21 s | limit (weight) |
+| **ring_obj16_pad1000**: ring_obj16 next to a 1,000-item list | 1,082 | 10,820,000 | 47 | 2,490,250 | 7.30 s | loads |
+| **overrides3000_template1000**: 3,000 services with two `${?ENV}` overrides each + 1,000 copies of a 2,000-key template | 20,002 | 200,020,000 | 0 | 0 | 3.37 s | loads |
+| **overrides3000_template1000_x_cycle**: the same + `x = ${?x}` + a real cycle written twice | 20,007 | 200,070,000 | 0 | 0 | 3.15 s | loads |
+| **copy_first_k500**: `copy = ${app}` written before `app` (3,000 overrides + 500 template copies + a real cycle inside) | 12,508 | 125,080,000 | 505 | 2,010,502 | 7.87 s | loads |
+| **copy_first_k1000**: the same with 1,000 copies | 14,008 | 140,080,000 | 1,005 | 4,013,002 | 5.17 s | loads |
+| **cyclic_chain_n500**: `c0 = ${?c500}`, `c_i = { v = ${?c_(i-1)} }` | 1,002 | 10,020,000 | 0 | 125,250 | 0.12 s | loads |
+| **cyclic_chain_n2000**: the same, 2,000 levels | 4,002 | 40,020,000 | 0 | 2,001,000 | 2.90 s | loads |
+| **lookups101k_in_region**: `copy = ${app}` before an `app` with a real cycle and 101,000 `${?U_i}` | 101,005 | 1,010,050,000 | 100,001 | 0 | 0.34 s | limit (lookups) |
+| **lookups101k_after_region**: the same with `copy` written after `app` | 101,005 | 1,010,050,000 | 0 | 0 | 0.36 s | loads |
+| **ring_str_unresolved12**: allowUnresolved: 12-key ring `${?next}${?next}x${missing}` | 97 | 970,000 | 46 | 49,112 | 0.00 s | loads |
+| **ring_str_unresolved20**: the same with 20 keys | 161 | 1,610,000 | 36 | 2,359,197 | 0.00 s | limit (weight) |
+| **readers60k_home_cycle**: `HOME = ${?HOME}` + a real cycle + 60,000 restricted readers | 180,008 | 1,800,080,000 | 0 | 0 | 2.85 s | loads |
 
-Without the limits, in the same model: dense5 gives `{}` in about 3 s (Lightbend 1.4.10 had not finished after 5 minutes); dense6 runs for more than 2 minutes; ring_str16 builds the whole doubled string (170 s with the narrower region of the "Region" paragraph); ring_str64 was killed after 60 s; ring_obj16 runs for 63 s and writes 17 MB. Times are CPU seconds of the reference model in Python, not targets for the implementations; the outcomes are.
+The model runs with Python's recursion limit raised, so no host depth guard applies (see "Host depth" above). Without the limits, in the same model: dense5 gives `{}` in about 3 s (Lightbend 1.4.10 had not finished after 5 minutes); dense6 runs for more than 2 minutes; ring_str16 builds the whole doubled string (170 s with the narrower region of the "Region" paragraph); ring_str64 was killed after 60 s; ring_obj16 runs for 63 s and writes 17 MB. Times are CPU seconds of the reference model in Python, not targets for the implementations; the outcomes are.
 
 ## 11. Judgement calls ([o3co])
 
@@ -598,14 +603,14 @@ Without the limits, in the same model: dense5 gives `{}` in about 3 s (Lightbend
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv147`)** has 147 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 133 are Lightbend-aligned (1.4.10): 107 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4 (they recursed without bound before it). rv139, rv141 and rv143–rv146 load under the limits of §10.3.
-  - 13 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv149`)** has 149 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 134 are Lightbend-aligned (1.4.10): 108 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4 (they recursed without bound before it). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
+  - 14 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
     - `e23-view-reentry`: rv114, rv116, rv131;
     - `o3co-J1`: rv117–rv119;
     - `o3co-J2`: rv115, rv122 (rv123 is its key-renamed variant, where Lightbend agrees);
-    - `o3co-limit` (§10.3): rv140 (the lookup limit), rv142 and rv147 (the weight limit; with rv141 and rv146 they pin the value count `V`).
+    - `o3co-limit` (§10.3): rv140 (the lookup limit), rv142 and rv147 (the weight limit; with rv141 and rv146 they pin the value count `V`), rv149 (with rv148 it pins weighing after escape decoding).
   - 1 is `pending-step-b` (rv121).
 - **`generate/reference-model/limit_probes.py`** checks the §10.3 shapes too large or too slow for a fixture (§10.3 table).
 - **`testdata/hocon/deferred-resolution/` dr31 / dr32** pin J4.

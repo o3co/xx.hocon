@@ -9,7 +9,11 @@ armed, the CPU time, and the outcome, and it checks the outcome the shape must h
 - `limit`: the resolve fails with "resolution limit exceeded after a cycle break" (a runaway that
   Lightbend 1.4.10 runs for minutes or until it is out of memory).
 
-The four implementations run the same shapes in their own tests and must give the same outcomes.
+The four implementations run the same shapes in their own tests and must give the same outcomes,
+measured with their host's or their own nesting-depth guard lifted: such a guard (py's ParseError at
+about 250 levels under Python's default recursion limit) is per implementation and outside §10.3.
+This script raises Python's recursion limit for the same reason. Shapes marked allowUnresolved are
+resolved with §8.2 on and are not written out (an unresolved value has no JSON form).
 
 Usage: python3 generate/reference-model/limit_probes.py [--quick] [name ...]
 """
@@ -67,7 +71,7 @@ def big_app(n):                    # one real cycle and n optional substitutions
 CYCLE = 'p = ${?q}\nq = ${?p}\n'
 X64, Y64 = 'x' * 64, 'y' * 64
 SHAPES = [
-    # name, document, expected outcome, in --quick
+    # name, document, expected outcome, in --quick[, resolved with allowUnresolved]
     ('dense4', lambda: dense(4), 'loads', True),
     ('dense5', lambda: dense(5), 'limit', True),
     ('dense6', lambda: dense(6), 'limit', True),
@@ -89,11 +93,15 @@ SHAPES = [
     # L does not grow with the document: 101,000 substitutions read inside one region fail; read after it, they load
     ('lookups101k_in_region', lambda: 'copy = ${app}\n' + big_app(101000), 'limit', False),
     ('lookups101k_after_region', lambda: big_app(101000) + 'copy = ${app}\n', 'loads', False),
+    # allowUnresolved (§8.2): an unresolved value weighs 1 + the pieces it keeps, so a ring that also
+    # carries an unresolved required reference is charged as it doubles (charged 1 per value, it was not)
+    ('ring_str_unresolved12', lambda: ring(12, '${?a%d}${?a%d}x${missing}'), 'loads', True, True),
+    ('ring_str_unresolved20', lambda: ring(20, '${?a%d}${?a%d}x${missing}'), 'limit', True, True),
     ('readers60k_home_cycle', lambda: readers(60000, 'HOME = ${?HOME}\n' + CYCLE * 2), 'loads', False),
 ]
 
 
-def run(text):
+def run(text, allow_unresolved=False):
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, 'probe.conf')
         with open(path, 'w') as f: f.write(text)
@@ -101,10 +109,12 @@ def run(text):
         root = model.parse_file(path)
         values = model.document_values(root)
         model.PHASE[0] = 'resolve'
-        r = model.Resolver(root, {})
+        r = model.Resolver(root, {}, allow_unresolved)
         t = time.process_time()
         try:
-            model.to_json(r.resolve_obj(root, model.View(), None)); outcome = 'loads'
+            out = r.resolve_obj(root, model.View(), None)
+            if not allow_unresolved: model.to_json(out)     # an unresolved partial stack has no JSON form
+            outcome = 'loads'
         except model.HardError as e:
             outcome = 'limit' if str(e).startswith(model.LIMIT_ERROR) else 'ERR ' + str(e)[:80]
         except (model.ReEntry, RecursionError) as e:          # a crash is a wrong outcome, not the end of the run
@@ -118,9 +128,9 @@ def main():
     sys.setrecursionlimit(100000)
     bad = 0
     print('%-44s %8s %12s %9s %12s %8s  %s' % ('shape', 'V', 'B', 'lookups', 'weight', 'cpu', 'outcome'))
-    for name, gen, want, in_quick in SHAPES:
+    for name, gen, want, in_quick, *opt in SHAPES:
         if (args and name.strip() not in args) or (quick and not in_quick): continue
-        v, b, lookups, weight, dt, got = run(gen())
+        v, b, lookups, weight, dt, got = run(gen(), *opt)
         ok = got == want
         bad += not ok
         print('%-44s %8d %12d %9d %12d %7.2fs  %s%s' % (name, v, b, lookups, weight, dt, got, '' if ok else '  WRONG (want %s)' % want),

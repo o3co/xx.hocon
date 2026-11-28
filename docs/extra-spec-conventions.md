@@ -1066,7 +1066,7 @@ Not implemented in any implementation yet. Today all four fail most of these row
 | py.hocon | ❌ | py.hocon#67 (window resolver; follows this). Until then, py.hocon#68. |
 | rs.hocon | ❌ | With the #67 window resolver. Until then, rs.hocon#199. |
 
-**Fixtures**: `testdata/hocon/resolution-model/rv139`–`rv147`. rv140, rv142 and rv147 fail with the limit; their `.error` comes from the reference model, and Lightbend gives a value or does not finish. The other cases load. `generate/reference-model/limit_probes.py` holds the shapes too large for a fixture.
+**Fixtures**: `testdata/hocon/resolution-model/rv139`–`rv149`. rv140, rv142, rv147 and rv149 fail with the limit; their `.error` comes from the reference model, and Lightbend gives a value or does not finish. The other cases load. `generate/reference-model/limit_probes.py` holds the shapes too large for a fixture.
 
 **Tracking issue**: [#67](https://github.com/o3co/xx.hocon/issues/67).
 

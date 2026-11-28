@@ -176,7 +176,9 @@ class Substituted(Obj):
         f = s.base.get_field(k)
         if f is not None:
             single = len(f.stack) == 1 and isinstance(f.stack[0], Obj)
-            if single and (f.stack[0].is_resolved() or carries_stack(f.stack)):
+            if single and isinstance(f.stack[0], Substituted):
+                pass                                # already rewritten: not wrapped again (see lookup)
+            elif single and (f.stack[0].is_resolved() or carries_stack(f.stack)):
                 f = Field(k, [Substituted(f.stack[0], s.S, s.path + (k,))], f.path, f.synth, f.origin)
             elif carries_stack(f.stack):
                 f = Field(k, [Subst(s.path + (k,), s.S.optional, s.S.prefix)], f.path, True)
@@ -204,6 +206,11 @@ class Concat(Val):
 class Partial(Val):
     """A multi-entry merged value produced under a restriction (§3.4)."""
     def __init__(s, stack): s.stack = stack
+class Unres(Val):
+    """§8.2 allowUnresolved: a required substitution left as itself (no pieces), or a concatenation that
+    keeps its pieces because one of them is unresolved. Only with Resolver(allow_unresolved=True)."""
+    def __init__(s, src, pieces): s.src, s.pieces = src, pieces
+    def __repr__(s): return 'U(%r)' % (s.src,)
 
 MISSING = object()
 KEEP = []                                           # values whose ids key a memo
@@ -232,7 +239,7 @@ def fallback(top, existing):
     if ignores_stack(top): return top                                   # F2
     if len(top) > 1: return top + existing                              # F3
     t = top[0]
-    if len(existing) > 1 or isinstance(existing[0], (Subst, Concat)):   # F4
+    if len(existing) > 1 or isinstance(existing[0], (Subst, Concat, Unres)):   # F4
         return [t] + existing
     e = existing[0]
     if isinstance(t, Obj) and isinstance(e, Obj): return [merge_obj(t, e)]   # F5
@@ -247,7 +254,7 @@ def flagged(t):
 def fold_into(st, nxt):
     """fallback(st, nxt) for a private list st: F3/F4 extend it in place (§10.2)."""
     if ignores_stack(st): return st
-    if len(st) > 1 or len(nxt) > 1 or isinstance(nxt[0], (Subst, Concat)) or isinstance(st[0], (Subst, Concat)):
+    if len(st) > 1 or len(nxt) > 1 or isinstance(nxt[0], (Subst, Concat, Unres)) or isinstance(st[0], (Subst, Concat, Unres)):
         st.extend(nxt); return st
     return list(fallback(st, nxt))
 
@@ -344,10 +351,26 @@ class P:
         while s.peek() != '"':
             c = s.peek()
             if c == '' or c == '\n': s.err('unterminated string')
-            if c == '\\': out += {'n': '\n', 't': '\t'}.get(s.peek(1), s.peek(1)); s.i += 2
+            if c == '\\' and s.peek(1) == 'u':
+                out += s.unicode_escape()
+            elif c == '\\': out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
             else: out += c; s.i += 1
         s.i += 1
         return out
+    def unicode_escape(s):
+        """\\uXXXX at s.i, decoded (§10.3 weighs text after escape decoding). A surrogate pair is one
+        character; a lone surrogate stays a lone code unit (weighed as the 3 bytes of U+FFFD)."""
+        def unit(i):
+            h = s.t[i + 2:i + 6]
+            if len(h) != 4 or any(ch not in '0123456789abcdefABCDEF' for ch in h): s.err('bad \\u escape')
+            return int(h, 16)
+        u = unit(s.i); s.i += 6
+        if 0xD800 <= u <= 0xDBFF and s.t.startswith('\\u', s.i):
+            lo = unit(s.i)
+            if 0xDC00 <= lo <= 0xDFFF:
+                s.i += 6
+                return chr(0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00))
+        return chr(u)
     def value(s, path):
         pieces = []
         while True:
@@ -433,7 +456,7 @@ def document_values(v):
             for f in x.fields.values(): todo.extend(f.stack)
     return n
 
-def text_weight(t): return len(t.encode('utf-8')) // 16
+def text_weight(t): return len(t.encode('utf-8', 'surrogatepass')) // 16   # a lone surrogate: 3 bytes, as U+FFFD
 
 def own_weight(v):
     """§10.3: 1, plus 1 per 16 UTF-8 bytes of a scalar's text. Keys count nothing (renaming a key
@@ -576,8 +599,8 @@ class View:
 
 # ================================================================ §3-§6 resolver
 class Resolver:
-    def __init__(s, root, env):
-        s.root, s.env = root, env
+    def __init__(s, root, env, allow_unresolved=False):
+        s.root, s.env, s.allow_unresolved = root, env, allow_unresolved
         s.smemo, s.cmemo, s.stmemo = {}, {}, {}
         s.smemo_view = {}
         s.active = set()
@@ -606,7 +629,8 @@ class Resolver:
         k = id(v)
         if k in s.wcache: return s.wcache[k][0]
         w = own_weight(v)
-        parts = v.items if isinstance(v, Lst) else [x for f in v.fields.values() for x in f.stack] if isinstance(v, Obj) else ()
+        parts = (v.items if isinstance(v, Lst) else [x for f in v.fields.values() for x in f.stack] if isinstance(v, Obj)
+                 else v.pieces if isinstance(v, Unres) else ())     # an unresolved value: 1 + the pieces it keeps
         for x in parts:
             if w > s.weight_limit: break
             w += s.weigh(x)
@@ -691,6 +715,8 @@ class Resolver:
             r = s.resolve(p, view, None)
             if r is not MISSING: out.append(r)
         if not out: r = MISSING
+        elif any(isinstance(x, Unres) for x in out):
+            r = Unres(c, out)                              # §8.2: kept, not joined (weighed when read, §10.3)
         else:
             if s.armed: s.charge(join_weight(out), c)      # §10.3: before the join
             j = consolidate(out)
@@ -810,13 +836,19 @@ class Resolver:
                 if n in s.env: return Scalar('str', s.env[n], None, True)
             if hit: raise ReEntry('empty')                    # §4.4: nothing found anywhere -> re-entry
             if S.optional: return MISSING
+            if s.allow_unresolved: return Unres(S, [])       # §8.2: resolves to itself
             raise HardError('UnresolvedSubstitution: %r' % (S,))
         r = s.value_of(F, view, restrict, need_path=restrict or None)
         if isinstance(r, Obj):                              # §5.5 [LB 1.4.10 ConfigReference.java:113-122]
             # one rewrite per (value, substitution): a rebuilt merged leaf then has the same entries (§3.5)
-            key = (id(r), id(S))
-            if key not in s.subst_cache: s.subst_cache[key] = (Substituted(r, S, S.path), r)
-            r = s.subst_cache[key][0]
+            # A Substituted is not wrapped again: it carries no flag and no child that carries one, so a
+            # second rewrite would change nothing but identity, and a chain of wrappers made every access
+            # O(depth) (cyclic_chain: O(N^3), against the O(N^2) floor of its output; py.hocon#67 departs
+            # the same way)
+            if not isinstance(r, Substituted):
+                key = (id(r), id(S))
+                if key not in s.subst_cache: s.subst_cache[key] = (Substituted(r, S, S.path), r)
+                r = s.subst_cache[key][0]
         if r is MISSING and not S.optional: raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
         return r
 
@@ -824,9 +856,10 @@ def to_json(v):
     if isinstance(v, Scalar): return v.v
     if isinstance(v, Lst): return [to_json(i) for i in v.items]
     if isinstance(v, Obj): return {k: to_json(f.stack[0]) for k, f in v.fields.items()}
+    if isinstance(v, Unres): return '${%s}' % '.'.join(v.src.path) if isinstance(v.src, Subst) else [to_json(x) for x in v.pieces]
     raise HardError('unresolved in output %r' % (v,))
 
-def run_file(fn, env=None):
+def run_file(fn, env=None, allow_unresolved=False):
     sys.setrecursionlimit(20000)
     PHASE[0] = 'parse'
     NOTES.clear(); del KEEP[:]
@@ -834,7 +867,7 @@ def run_file(fn, env=None):
     except SyntaxError as e: return 'ERR parse ' + str(e), set()
     except HardError as e: return 'ERR ' + str(e), set()          # e.g. WrongType in a parse-time join
     PHASE[0] = 'resolve'
-    R = Resolver(root, env or {})
+    R = Resolver(root, env or {}, allow_unresolved)
     R.notes |= NOTES
     try: return to_json(R.resolve_obj(root, View(), None)), R.notes
     except HardError as e: return 'ERR ' + str(e), R.notes
