@@ -175,6 +175,9 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr30 | `dr30-object-merge-barrier.yaml` | success | Receiver-non-object blocks fallback-object |
 | dr31 | `dr31-nested-key-order-receiver-first.yaml` | success | Nested key order after withFallback: receiver's keys first (resolution-model §8.3); Lightbend agrees for these names |
 | dr32 | `dr32-nested-key-order-receiver-first-renamed.yaml` | success | dr31 with the names swapped; `lightbendSkip` (Lightbend orders by key hash) |
+| dr33 | `dr33-resolved-config-keeps-ignores-fallbacks.yaml` | success | Receiver `a = null` / `a = {x = 1}` resolved first, then `withFallback(a { helper = 0 })` → `{a: {x: 1}}`: a resolved Config keeps ignoresFallbacks (resolution-model §8.3) |
+| dr34 | `dr34-resolved-config-keeps-unquoted-whitespace.yaml` | success | Fallback `x = ${?p} ${?q}` resolved first (unquoted `" "`), then merged under `a = [1]${x}` → `{a: [1], x: " "}`: a resolved Config keeps quotedness (resolution-model §8.3) |
+| dr35 | `dr35-resolved-config-keeps-ignores-fallbacks-after-substitution.yaml` | success | dr33 with `a = {x = ${y}}`, so the first resolve evaluates a substitution → `{a: {x: 1}, y: 1}` |
 
 ## Per-impl override notes
 

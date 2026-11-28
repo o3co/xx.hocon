@@ -1,0 +1,48 @@
+# dr33 — a resolved Config merged again keeps ignoresFallbacks (resolution-model §8.3)
+#
+# Receiver: `a = null` / `a = {x = 1}`, parsed AND resolved first
+#           (parseOptions.resolveSubstitutions: true).
+# Fallback: `a { helper = 0 }` (parseString rather than fromMap: rs.hocon's
+#           runner gates fromMap scenarios behind its `serde` feature).
+#
+# `a = {x = 1}` over `a = null` is flagged (F6 in §2.1; §1.2 for the flag), so
+# `a` ignores fallbacks. Resolving the receiver first does not clear that:
+# Lightbend's resolved object keeps its ignoresFallbacks, so the later
+# withFallback drops the fallback's `a` entries and `helper` never appears,
+# as when the unresolved receiver is merged. This receiver has no
+# substitutions (Lightbend's resolve returns it unchanged); dr35 is the same
+# with a substitution, so the resolver rebuilds the object.
+#
+# Expected: `{a: {x: 1}}` — NOT `{a: {helper: 0, x: 1}}`.
+
+description: A receiver resolved before withFallback keeps its objects' ignoresFallbacks; `a = null` / `a = {x = 1}` drops the fallback's `a.helper`.
+xref: [E12, resolution-model-8.3, py.hocon#67]
+
+sources:
+  receiver:
+    parseString: |
+      a = null
+      a = {x = 1}
+    parseOptions:
+      resolveSubstitutions: true
+
+  fb:
+    parseString: |
+      a { helper = 0 }
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: withFallback, this: r0, other: fb, as: r1 }
+  - { op: resolve, this: r1, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": {
+        "x": 1
+      }
+    }

@@ -1,0 +1,48 @@
+# dr35 — dr33 with a substitution: a Config whose resolve rebuilt the object
+#        still keeps ignoresFallbacks when merged again (resolution-model §8.3)
+#
+# Receiver: `a = null` / `a = {x = ${y}}` / `y = 1`, resolved first
+#           (an explicit resolve step, useSystemEnvironment: false).
+# Fallback: `a { helper = 0 }`.
+#
+# Unlike dr33, the first resolve has a substitution to evaluate, so the
+# resolver produces a new object for `a`. That object is still flagged (F6 in
+# §2.1): Lightbend's resolved value keeps ignoresFallbacks, so the later
+# withFallback drops the fallback's `a` entries.
+#
+# Expected: `{a: {x: 1}, y: 1}` — NOT `{a: {helper: 0, x: 1}, y: 1}`.
+
+description: dr33 with `a = {x = ${y}}`; a receiver whose resolve rebuilt `a` keeps its ignoresFallbacks, so withFallback drops the fallback's `a.helper`.
+xref: [E12, resolution-model-8.3, py.hocon#67]
+
+sources:
+  receiver:
+    parseString: |
+      a = null
+      a = {x = ${y}}
+      y = 1
+    parseOptions:
+      resolveSubstitutions: false
+
+  fb:
+    parseString: |
+      a { helper = 0 }
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: false, useSystemEnvironment: false, as: r1 }
+  - { op: withFallback, this: r1, other: fb, as: r2 }
+  - { op: resolve, this: r2, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": {
+        "x": 1
+      },
+      "y": 1
+    }
