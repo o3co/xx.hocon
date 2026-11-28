@@ -825,9 +825,10 @@ class Resolver:
             hit = s.smemo[id(S)]
             # §5.3: a full result answers a restricted request, except that presence is judged on the raw
             # value -- in the view that produced the memoized result, not in the caller's view.
-            # While find descends again through a kept stack (§8.2, J7), an object or a kept stack never
-            # answers; a value with no keys (a scalar, a list, a value kept unresolved) still does.
-            if not (restrict and ((s.raw and isinstance(hit, (Obj, Partial)))
+            # While find descends again through a kept stack (§8.2, J7), an object, a list or a kept stack
+            # never answers (a resolved list ignores fallbacks, a raw one may not); a scalar or a value kept
+            # unresolved still does.
+            if not (restrict and ((s.raw and isinstance(hit, (Obj, Partial, Lst)))
                                   or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
                 return hit
             view = s.smemo_view[id(S)]

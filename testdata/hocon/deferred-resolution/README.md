@@ -186,6 +186,8 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr44 | `dr44-kept-stack-lookup-nested-copy-reader-last.yaml` | error | dr43 read through a nested copy (`d = {c = ${a}}`, `${?d.c.x}`) → NotResolved; `lightbendSkip`, `o3co-J7` `.expectation.md` |
 | dr45 | `dr45-kept-stack-lookup-alias-reader-first.yaml` | error | dr43 with the reader first → NotResolved (Lightbend agrees in this order) |
 | dr46 | `dr46-kept-stack-lookup-nested-copy-reader-first.yaml` | error | dr44 with the reader first → NotResolved (Lightbend agrees in this order) |
+| dr47 | `dr47-kept-stack-lookup-list-reader-last.yaml` | error | `x = ${s}`, `s = [${r}]`, reader last: a memoized list does not answer the second descent → NotResolved; `lightbendSkip`, `o3co-J7` `.expectation.md` |
+| dr48 | `dr48-kept-stack-lookup-list-reader-first.yaml` | error | dr47 with the reader first → NotResolved (Lightbend agrees in this order) |
 
 ## Per-impl override notes
 
@@ -194,6 +196,7 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 - **dr42** (lookup through a kept stack, reader last): Lightbend 1.4.10 judges the key on whatever value it holds, so it gives `z = 5` for these key names and NotResolved with the reader resolved first (dr41). [resolution-model §11 J7](../../../docs/resolution-model.md) judges the raw stack in every order. The `.expectation.md` next to the YAML records the decision; `make generate-model-check` runs the scenario through the reference model and fails unless it gives the YAML's outcome. Java generator skips. Per-impl tests run.
 - **dr43** (the same through `a = ${t}`, reader last): Lightbend uses the memoized `t` and gives `z = 5` for these key names; J7 walks the kept stack again with no memoized result answering, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr44** (the same through a nested copy, reader last): Lightbend gives `z = 5` for these key names; J7 looks the path up again from the root with no memoized result answering, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
+- **dr47** (a memoized list, reader last): Lightbend omits `z` for these key names; J7 judges the raw list, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr19** (idempotency): the assertion "`c.Resolve()` twice yields equivalent Config" is not expressible in scenario YAML (no "compare two builds" op in v1). Per-impl tests verify programmatically. The YAML for dr19 just records the spec assertion as `description`; `expect` is single-resolve outcome.
 - **dr12** (origin preservation): the assertion is that the error message contains source-position info (file:line:col). Lightbend formats positions differently from our impls. Generator emits `errorContains` with a Lightbend-format substring; per-impl tests check their format's analogue.
 
