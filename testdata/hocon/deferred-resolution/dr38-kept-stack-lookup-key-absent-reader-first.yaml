@@ -1,4 +1,4 @@
-# dr39 — the key is judged on its raw stack (reader last)
+# dr38 — key absent from a kept stack's objects, reader first
 #
 # Under allowUnresolved, `a` is a kept merge stack: the object on top, the
 # unresolved `${__HOCON_DR_ABSENT__}` below it. `c = ${a}` copies it.
@@ -9,27 +9,19 @@
 # with NotResolved, for `${?…}` as for `${…}` (§8.2). Lightbend 1.4.10 does the same
 # (ConfigDelayedMergeObject.attemptPeekWithPartialResolve).
 #
-# dr38 with the reader written (and named) last. The result must not depend on
-# key names or line order (resolution-model §11 J7), so this is NotResolved too.
-# Lightbend 1.4.10 resolves `a` (and so `x` to 5) before `z` here, because of the key
-# names, and its peek then finds 5: `z = 5`. With the reader named `p` (dr38) it
-# gives NotResolved. Lightbend is therefore skipped as the oracle; the expectation
-# is the o3co decision J7, recorded in the .expectation.md sidecar and checked
-# against the reference model by `make generate-model-check`.
+# The object entry does not have `x` at all. The kept entry below it may still
+# hold it, so this is NotResolved too, not "not found". dr39 is the other order.
 
-description: allowUnresolved; ${?c.x} through a kept merge stack whose x is ${r}, reader last, fails with NotResolved (resolution-model J7). Lightbend 1.4.10 gives z = 5 for these key names only (it resolves a before z by key hash), so it is skipped as the oracle.
+description: allowUnresolved; ${?c.x} through a kept merge stack whose objects lack x fails with NotResolved (reader first).
 xref: [E12, resolution-model-8.2, resolution-model-J7, xx.hocon#146]
-
-lightbendSkip: true
 
 sources:
   receiver:
     parseString: |
+      p = ${?c.x}
       a = ${__HOCON_DR_ABSENT__}
-      a = {x = ${r}}
-      r = 5
+      a = {y = 1}
       c = ${a}
-      z = ${?c.x}
     parseOptions:
       resolveSubstitutions: false
 

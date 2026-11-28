@@ -1,4 +1,4 @@
-# dr37 — a key whose raw stack ignores fallbacks is found in a kept stack
+# dr41 — the key is judged on its raw stack (reader first)
 #
 # Under allowUnresolved, `a` is a kept merge stack: the object on top, the
 # unresolved `${__HOCON_DR_ABSENT__}` below it. `c = ${a}` copies it.
@@ -9,12 +9,13 @@
 # with NotResolved, for `${?…}` as for `${…}` (§8.2). Lightbend 1.4.10 does the same
 # (ConfigDelayedMergeObject.attemptPeekWithPartialResolve).
 #
-# `x = 1` ignores fallbacks, so nothing below it can change it: the walk stops
-# there and both readers get 1, the first one before `c` is resolved and the
-# last one after. If `${…}` is on top (`a = {x = 1}` / `a = ${U}`), the stack is not
-# an object and the path is not found (resolution-model §3.3).
+# `x = ${r}` resolves to 5, which ignores fallbacks, but its raw stack (a
+# substitution) does not. Presence through a kept stack is judged on the raw
+# stack (J7, as J2), so the walk reaches the kept entry: NotResolved. Lightbend
+# agrees in this order (the reader `p` is resolved first). In the other order
+# Lightbend reads the already-resolved `x` and gives 5 (dr42).
 
-description: allowUnresolved; ${?c.x} through a kept merge stack whose top object has x = 1 is found in both orders.
+description: allowUnresolved; ${?c.x} through a kept merge stack whose x is ${r} is judged on the raw stack and fails with NotResolved (reader first; Lightbend agrees).
 xref: [E12, resolution-model-8.2, resolution-model-J7, xx.hocon#146]
 
 sources:
@@ -22,9 +23,9 @@ sources:
     parseString: |
       p = ${?c.x}
       a = ${__HOCON_DR_ABSENT__}
-      a = {x = 1}
+      a = {x = ${r}}
+      r = 5
       c = ${a}
-      z = ${?c.x}
     parseOptions:
       resolveSubstitutions: false
 
@@ -33,8 +34,6 @@ build:
   - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
 
 expect:
-  outcome: success
-  isResolved: false
-  getter:
-    - { path: "p", expectInt: 1 }
-    - { path: "z", expectInt: 1 }
+  outcome: error
+  errorAt: 1
+  errorCategory: NotResolved

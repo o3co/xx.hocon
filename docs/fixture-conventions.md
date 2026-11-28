@@ -572,7 +572,7 @@ fixtures marked `lightbendSkip: true`).
 ```text
 testdata/hocon/deferred-resolution/
   README.md                      — schema spec + per-impl test runner contract
-  dr01-basic-fallback.yaml       — scenario fixtures (dr01..dr39)
+  dr01-basic-fallback.yaml       — scenario fixtures (dr01..dr42)
   dr02-frommap-only-fallback.yaml
   ...
 expected/hocon/deferred-resolution/
@@ -626,7 +626,7 @@ Four fixtures are currently marked `lightbendSkip: true`:
 - **dr11b** (`ResolveWith with unresolved source`): intentional Lightbend divergence per E12 decision 10. Lightbend does NOT precondition-check the source; E12 deliberately strengthens this to `NotResolved`. Lightbend cannot produce ground truth here.
 - **dr17** (`E11 package include + deferred resolve`): Lightbend has no `package(...)` qualifier (E11 is non-JVM extension). Per-impl tests run with their registered package content; Lightbend skips.
 - **dr32** (`nested key order after withFallback, names swapped`): Lightbend orders object fields by key hash, so it keeps the nested value in the receiver's field for dr31 and in the fallback's field for dr32. The receiver-first order of [resolution-model §8.3](resolution-model.md) does not depend on the names; per-impl tests assert the YAML `json`.
-- **dr39** (`lookup through a kept stack, judged on the raw stack, reader last`): Lightbend's peek through a kept stack uses whatever value it holds, so with these key names it finds the already-resolved `x = 5`, and with the reader named first (dr38) it fails with NotResolved. [resolution-model §11 J7](resolution-model.md) judges the raw stack in every order: NotResolved. Its `.expectation.md` (`kind: o3co-J7`) records the decision, and `make generate-model-check` checks that the reference model gives the YAML's outcome (see "Resolution-model fixtures" below).
+- **dr42** (`lookup through a kept stack, judged on the raw stack, reader last`): Lightbend's peek through a kept stack uses whatever value it holds, so with these key names it finds the already-resolved `x = 5`, and with the reader named first (dr41) it fails with NotResolved. [resolution-model §11 J7](resolution-model.md) judges the raw stack in every order: NotResolved. Its `.expectation.md` (`kind: o3co-J7`) records the decision, and `make generate-model-check` checks that the reference model gives the YAML's outcome (see "Resolution-model fixtures" below).
 
 Marking a scenario `lightbendSkip: true` ALSO requires the runner to write a
 `.skip` file documenting the rationale. The fixture YAML's `description` field
@@ -663,7 +663,7 @@ hand-written input: it names the E23 rule, the resolution-model §11 decision (J
 Lightbend's own result for comparison.
 
 A sidecar may also sit next to a `deferred-resolution/` scenario (`<name>.yaml`) that is `lightbendSkip: true`
-(dr39, `kind: o3co-J7`). Such a scenario's expectation is its own `expect:` block, so the model writes nothing:
+(dr42, `kind: o3co-J7`). Such a scenario's expectation is its own `expect:` block, so the model writes nothing:
 `make generate-model` and `make generate-model-check` run the scenario's document through the model (one
 `parseString` source, `take` then `resolve` with `useSystemEnvironment: false`) and fail unless the model gives
 that outcome.
@@ -721,7 +721,7 @@ arrive with the suite vendoring ([#132](https://github.com/o3co/xx.hocon/issues/
 | `bsl01`–`bsl09` | `byte-single-letter/` | S21.4 binary single-letter K/M/G/T/P/E byte abbreviations (cluster 3h) — per-impl `getBytes()` assertion |
 | `pc01`–`pc04` | `properties-conflict/` | S23.4 `.properties` object-wins conflict (cluster 3h) — direct `.properties` parse, no `.conf` wrapper |
 | `ipk01`–`ipk14` | `include-package/` | E11 `include package(...)` qualifier — service-locator pattern; no Lightbend sidecars; per-impl registry-population model (see "Test-package registry fixtures" section above) |
-| `dr01`–`dr39` (with `dr11a`/`dr11b`) | `deferred-resolution/` | E12 deferred substitution resolution lifecycle — multi-step scenario YAML format (parse / withFallback / resolve); Lightbend ground truth via `DeferredResolutionRunner`; 4 `lightbendSkip` (dr11b, dr17, dr32, dr39) per "Scenario YAML fixtures (E12)" section above; dr33–dr39 pin resolution-model §8.2 / J7 (a lookup through a kept stack under allowUnresolved) |
+| `dr01`–`dr42` (with `dr11a`/`dr11b`) | `deferred-resolution/` | E12 deferred substitution resolution lifecycle — multi-step scenario YAML format (parse / withFallback / resolve); Lightbend ground truth via `DeferredResolutionRunner`; 4 `lightbendSkip` (dr11b, dr17, dr32, dr42) per "Scenario YAML fixtures (E12)" section above; dr36–dr42 pin resolution-model §8.2 / J7 (a lookup through a kept stack under allowUnresolved) |
 | `kh01`–`kh08` | `key-hyphen-position/` | S8.6 in key position (xx.hocon [#42](https://github.com/o3co/xx.hocon/issues/42), v1.5.3) — hyphen-start segments accepted in field keys per Lightbend; previously over-strict in ts/rs/go. kh08 pins the hyphen-then-digit branch (`-1bar` accepted verbatim, not number-lexed) |
 | `pw01`–`pw07` | `path-expr-whitespace/` | Path-expression literal whitespace preservation (xx.hocon [#42](https://github.com/o3co/xx.hocon/issues/42), v1.5.3) — whitespace adjacent to dots in path expressions taken verbatim per Lightbend; `pw04` is a combined-regression guard (no whitespace at dot); `pw06` pins trailing-dot rule still errors (BadPath); `pw07` pins HOCON_WS tab coverage adjacent to dot |
 | `ar01`–`ar03` | `array-root/` | S3.5 array-root document rejected with a **type** error at the Config boundary after a successful syntax parse (Lightbend `WrongType` "has type LIST rather than object at file root"); `ar03` pins S14b.1 — an included file with array root is invalid (L993-994), error names the *included* file. `.error` sidecars; per-impl tests assert the impl's type-mismatch error class, not a syntax error |

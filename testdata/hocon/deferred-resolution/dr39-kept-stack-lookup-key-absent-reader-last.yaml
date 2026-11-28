@@ -1,4 +1,4 @@
-# dr36 — key absent from a kept stack's objects, reader last
+# dr39 — key absent from a kept stack's objects, reader last
 #
 # Under allowUnresolved, `a` is a kept merge stack: the object on top, the
 # unresolved `${__HOCON_DR_ABSENT__}` below it. `c = ${a}` copies it.
@@ -9,7 +9,7 @@
 # with NotResolved, for `${?…}` as for `${…}` (§8.2). Lightbend 1.4.10 does the same
 # (ConfigDelayedMergeObject.attemptPeekWithPartialResolve).
 #
-# dr35 with the reader written (and named) last.
+# dr38 with the reader written (and named) last.
 
 description: allowUnresolved; ${?c.x} through a kept merge stack whose objects lack x fails with NotResolved (reader last).
 xref: [E12, resolution-model-8.2, resolution-model-J7, xx.hocon#146]

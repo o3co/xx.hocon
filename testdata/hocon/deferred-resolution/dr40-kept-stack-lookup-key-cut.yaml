@@ -1,4 +1,4 @@
-# dr34 — lookup through a kept stack, reader resolved last
+# dr40 — a key whose raw stack ignores fallbacks is found in a kept stack
 #
 # Under allowUnresolved, `a` is a kept merge stack: the object on top, the
 # unresolved `${__HOCON_DR_ABSENT__}` below it. `c = ${a}` copies it.
@@ -9,17 +9,20 @@
 # with NotResolved, for `${?…}` as for `${…}` (§8.2). Lightbend 1.4.10 does the same
 # (ConfigDelayedMergeObject.attemptPeekWithPartialResolve).
 #
-# dr33 with the reader written last; its name (`z`) also makes Lightbend resolve
-# it last, after `c` is resolved. Same outcome as dr33.
+# `x = 1` ignores fallbacks, so nothing below it can change it: the walk stops
+# there and both readers get 1, the first one before `c` is resolved and the
+# last one after. If `${…}` is on top (`a = {x = 1}` / `a = ${U}`), the stack is not
+# an object and the path is not found (resolution-model §3.3).
 
-description: allowUnresolved; ${?c.x} through a kept merge stack whose top object does not cut x fails with NotResolved (reader last).
+description: allowUnresolved; ${?c.x} through a kept merge stack whose top object has x = 1 is found in both orders.
 xref: [E12, resolution-model-8.2, resolution-model-J7, xx.hocon#146]
 
 sources:
   receiver:
     parseString: |
+      p = ${?c.x}
       a = ${__HOCON_DR_ABSENT__}
-      a = {x = ${?unset}}
+      a = {x = 1}
       c = ${a}
       z = ${?c.x}
     parseOptions:
@@ -30,6 +33,8 @@ build:
   - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
 
 expect:
-  outcome: error
-  errorAt: 1
-  errorCategory: NotResolved
+  outcome: success
+  isResolved: false
+  getter:
+    - { path: "p", expectInt: 1 }
+    - { path: "z", expectInt: 1 }

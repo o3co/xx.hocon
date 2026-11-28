@@ -1,4 +1,4 @@
-# dr38 — the key is judged on its raw stack (reader first)
+# dr36 — lookup through a kept stack, reader resolved first
 #
 # Under allowUnresolved, `a` is a kept merge stack: the object on top, the
 # unresolved `${__HOCON_DR_ABSENT__}` below it. `c = ${a}` copies it.
@@ -9,13 +9,12 @@
 # with NotResolved, for `${?…}` as for `${…}` (§8.2). Lightbend 1.4.10 does the same
 # (ConfigDelayedMergeObject.attemptPeekWithPartialResolve).
 #
-# `x = ${r}` resolves to 5, which ignores fallbacks, but its raw stack (a
-# substitution) does not. Presence through a kept stack is judged on the raw
-# stack (J7, as J2), so the walk reaches the kept entry: NotResolved. Lightbend
-# agrees in this order (the reader `p` is resolved first). In the other order
-# Lightbend reads the already-resolved `x` and gives 5 (dr39).
+# Here the reader is written first, and its name (`p`) also makes Lightbend resolve
+# it first. dr37 is the other order. The key is present but resolves to nothing
+# (`${?unset}`); before #146 the reference model omitted `p` in this order and
+# read the environment in the other.
 
-description: allowUnresolved; ${?c.x} through a kept merge stack whose x is ${r} is judged on the raw stack and fails with NotResolved (reader first; Lightbend agrees).
+description: allowUnresolved; ${?c.x} through a kept merge stack whose top object does not cut x fails with NotResolved (reader first).
 xref: [E12, resolution-model-8.2, resolution-model-J7, xx.hocon#146]
 
 sources:
@@ -23,8 +22,7 @@ sources:
     parseString: |
       p = ${?c.x}
       a = ${__HOCON_DR_ABSENT__}
-      a = {x = ${r}}
-      r = 5
+      a = {x = ${?unset}}
       c = ${a}
     parseOptions:
       resolveSubstitutions: false
