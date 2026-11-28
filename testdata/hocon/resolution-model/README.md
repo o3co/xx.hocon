@@ -150,3 +150,10 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv129-substituted-object-drops-ignored-fallbacks` | lightbend (json) | a substituted object does not carry ignored fallbacks (resolution-model §5.5) |
 | `rv130-concat-list-element-whitespace` | lightbend (json) | a concatenation as a list element, whitespace only after the list (replaces rv084's old coverage) |
 | `rv131-view-reentry-through-resolve-time-merge` | e23-view-reentry | E23 rule 0 through an object merged at resolve time |
+| `rv132-merged-leaf-alias` | lightbend (json) | py.hocon#67 round 2: a restricted alias of a merged leaf stays that merged leaf (resolution-model §3.4); recursed without bound in the model before |
+| `rv133-merged-leaf-alias-deep` | lightbend (json) | rv132 one level deeper |
+| `rv134-merged-leaf-alias-three-layers` | lightbend (json) | rv132 with a third object layer |
+| `rv135-merged-leaf-alias-self-concat` | lightbend (json) | rv132 with `=` and a self-referential string concatenation |
+| `rv136-merged-leaf-alias-include` | lightbend (json) | rv132 with the first layer included |
+| `rv137-merged-leaf-alias-substituted-base` | lightbend (json) | rv132 over a substituted object |
+| `rv138-merged-leaf-alias-reader` | lightbend (json) | rv132 read from another field |

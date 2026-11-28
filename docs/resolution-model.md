@@ -157,7 +157,9 @@ Then the leaf slot is resolved with `valueOf(leaf, view, callerRestrict)`. `call
 
 - **`Obj`.** The result is the object with only key `k` changed [LB SimpleConfigObject.java:438-475]:
   - If `rest` is non-empty, `k`'s slot is replaced by a synthesized slot holding `valueOf(slot_k, view, rest)`. The key is removed when that is MISSING.
-  - If `rest` is empty, the leaf slot is left raw, with the same slot identity. If the view maps that slot to a stack (not EMPTY), the leaf carries the mapped stack but stays **the same document slot** (an alias: view mappings and cycle markers still see that slot). A merge with other layers then sees the look-back, and a further look-back in that leaf advances the slot's own mapping (zig `plus-equals-field-separator/013`, rv125/rv126). [LB: the replaced node lives in the partially resolved tree, ResolveSource.java:206-287]
+  - If `rest` is empty, the leaf slot is left raw, with the same slot identity. If the view maps that slot to a stack (not EMPTY), the leaf carries the mapped stack but stays **the same slot** (an alias: view mappings and cycle markers still see that slot). A merge with other layers then sees the look-back, and a further look-back in that leaf advances the slot's own mapping (zig `plus-equals-field-separator/013`, rv125/rv126). [LB: the replaced node lives in the partially resolved tree, ResolveSource.java:206-287]
+    - An alias of a **document slot** is that document slot (mapped by identity).
+    - An alias of a **merged leaf** (§3.5) is that merged leaf: it stays synthesized, and its identity is the aliased leaf's path and entries, not the mapped stack it carries. It is never a document slot. A merged leaf is rebuilt by every lookup, so a document-slot alias of it would be a new slot each time, and each look-back in it a new cycle marker: `app = ${?overrides}` / `app { opts { flags = [], flags += a } }` / `app { opts { flags += b, flags += c } }` then recursed without bound instead of giving Lightbend's `[a, b, c]` (rv132–rv138, §10.1).
   - Other keys are raw, keeping the same slots.
 - **`List`.** The list is returned unchanged and unresolved. [LB SimpleConfigList.java:151-154]
 - **`Subst`.** Resolved as in §3.3, with `callerRestrict = restrict`.
@@ -169,7 +171,7 @@ Then the leaf slot is resolved with `valueOf(leaf, view, callerRestrict)`. `call
 
 A slot created while resolving is **synthesized**. These are a restricted object's replaced child, a `child()` of a partial stack, and a key merged by F5 during resolution. Its path is the full path of the key it represents.
 
-- **It can look back.** A merged leaf stack such as `[x += 2 …, x += 1 …, x from ${d}]` walks like any stack (W3). Its identity is its **path together with the entry instances it is built from**. The look-back maps that identity: `view.with((path, entries) ↦ substitute)`. A later lookup that rebuilds the same merged leaf (through `find`) has the same identity and gets that substitute. A different merged leaf at the same path, for example one that also contains another layer's entry, is not affected. [LB ResolveSource.java:206-287: the remainder replaces the node at that position of the partially resolved tree]
+- **It can look back.** A merged leaf stack such as `[x += 2 …, x += 1 …, x from ${d}]` walks like any stack (W3). Its identity is its **path together with the entry instances it is built from**. A slot derived from a merged leaf (an alias of §3.4, or the §5.5 rewrite of a child) keeps that identity. The look-back maps that identity: `view.with((path, entries) ↦ substitute)`. A later lookup that rebuilds the same merged leaf (through `find`) has the same identity and gets that substitute. A different merged leaf at the same path, for example one that also contains another layer's entry, is not affected. [LB ResolveSource.java:206-287: the remainder replaces the node at that position of the partially resolved tree]
   - Example: `d { x = [] }` / `c = ${d}` / `c { x += 1, x += 2 }`. The inner `${?c.x}` of `x += 1` looks back through the merged leaf to the `[]` that `${d}` contributed, so `c.x = [1, 2]` (`[0, 1, 2]` with `d.x = [0]`), as Lightbend gives.
 - **A path mapping never makes a cycle marker fresh** (§6.1). The markers key on the `Subst` instance and the view's **document-slot** mappings only.
   - So `a = {x = {m = 1}}` / `a = ${r}` / `a = {x = ${a.x} {n = 2}}` (rv079/rv080) still meets the same `${a.x}` again inside the merged leaf's look-back. That is a re-entry caught by the outer `${a.x}`, which is Lightbend's cycle error (its markers ignore the source).
@@ -189,7 +191,7 @@ A slot created while resolving is **synthesized**. These are a restricted object
 
 ### 4.1 Definition
 
-- A **view** is an immutable map to **substitutes**. A substitute is a stack, or EMPTY. The view maps document slots by identity, and synthesized slots (§3.5) by path.
+- A **view** is an immutable map to **substitutes**. A substitute is a stack, or EMPTY. The view maps document slots by identity, and synthesized slots (§3.5) by path and entries.
 - Two views are equal when they map the same slots and paths to the same substitute instances.
 - The root view is empty.
 - Whenever a slot is reached (by `valueOf`, `resolveObj` or `find`) and the view maps it, its stack *is* the substitute.
@@ -399,10 +401,11 @@ The result tree contains merged, resolved values only. No `Subst`, `Concat` or m
 
 - Only a `Subst` starts a lookup. Every nested resolution of a `Subst` is checked against the markers of §6.1, which key on `(S, V_slots)`.
 - `V_slots` maps document slots to `substitute(st, i)` of stacks that are document stacks or substitutes of them, so the set of `V_slots` is finite, and so is the set of markers.
+  - This needs the document slots to be the slots created by parsing, and only those. A slot built while resolving is synthesized and never enters `V_slots`, even when it carries a document slot's look-back: a §3.4 alias of a merged leaf is that merged leaf, not a document slot (rv132–rv138). Keyed as a document slot, it would be a new slot at every rebuild, so `V_slots`, and the markers, would have no bound.
 - Path mappings of merged leaves (§3.5) are not part of a marker. However many of them a lookup creates, a nested resolution of the same `Subst` under the same `V_slots` is a re-entry.
 - The `Subst`s that §5.5 creates are made only inside the lookup of an active document `Subst`, and resolving one reaches document `Subst`s again, which carry markers. Lightbend relies on the same fact.
 - So the depth of nested `Subst` resolutions is bounded by `|document Subst instances| × |V_slots|` (plus one transient level per document frame), and resolution terminates (rv079/rv080 end in Lightbend's cycle error).
-- An implementation must not let anything other than document-slot mappings into a marker.
+- An implementation must not let anything other than document-slot mappings into a marker, and must not key a slot built while resolving as a document slot.
 
 ### 10.2 Complexity
 
@@ -416,10 +419,17 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
    - A walk extends its own overlay in place: one overlay per walk, not one per merge.
    - The flag of an overlay is its bottom layer's (F5). A key held by one layer, or whose top stack ignores fallbacks, is that layer's slot (§2.1).
    - "Resolved" and "carries ignored fallbacks" are computed once per object once parsing is over (objects never change after that), and "carries" is exact.
+   - "Resolved" of an object built while resolving never builds its field map (item 5).
    - The fold of a field's stacks extends a private list in place (F3/F4).
 2. **Lazy restricted overlay.** A restricted resolution (§3.4) touches only the slots on the path. The restricted object is the original with one key replaced or removed (a patch, never a copy). Other keys stay raw, and merging partial layers is an overlay. A restricted lookup never visits a key that is not on its path.
 3. **Lazy substitutes.** `substitute(st, i)` (§4.2) is a reference `(st, i)`. The fold is computed only when a lookup reaches the mapped slot, then cached. Folding appends in place: F3/F4 add one entry at the bottom.
 4. **Journalled memo.** Every memo write is appended to a journal. A §5.4 snapshot is the journal length, and a discard pops entries back to it.
+5. **"Resolved" without a field map.** A restricted lookup makes a new patch, overlay or substituted object per reader, so asking one whether it is resolved must not copy its fields.
+   - An object answers from its **unresolved keys** (the keys whose stack is not a single resolved value). A parsed object lists them once.
+   - A patch (item 2): the base's unresolved keys other than the replaced key, then the replaced key if its new field is unresolved.
+   - An overlay (item 1): it is resolved when every layer is. Otherwise only the keys that some layer has unresolved are merged and looked at, stopping at the first that stays unresolved. A key resolved in every layer that has it is resolved in the merge (F2, F5 and F6 keep it so).
+   - A substituted object (§5.5) has its base's unresolved keys: the rewrite keeps each child resolved or not.
+   - §5.5 does not ask whether the whole object is resolved. Its rule 1 is applied to a resolved object too: there it gives the same children as rule 2 alone (every child object is resolved, and nothing else carries ignored fallbacks).
 
 **Bounds** (`d` is the length of a stack, `ℓ` the number of overlay layers consulted):
 
@@ -428,17 +438,19 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
 - Each `Subst` is resolved once per view in which it is fresh (§5.1), and each `Concat` once per mapping set below its field (§5.2).
 - The output costs `O(Σ keys × ℓ)`.
 
-**Perf probes** (`generate/reference-model/perf_probes.py`; not fixtures; CPU time, best of three, on the reference model in Python):
+**Perf probes** (`generate/reference-model/perf_probes.py`; not fixtures; CPU time, best of three, on the reference model in Python; all rows measured on one machine):
 
 | shape | bound | N → time |
 |---|---|---|
-| **fwd**: `N` readers `r_i = ${o.k_i}` before a width-`N` object `o` over `o = ${base}` | `O(N)` | 1000 → 0.08 s, 2000 → 0.17 s, 4000 → 0.38 s |
-| **fwd_deep**: the same, `r_i = ${o.k_i.v}` | `O(N)` | 1000 → 0.13 s, 2000 → 0.29 s, 4000 → 0.66 s |
-| **fwd_subst**: `N` readers into `o = ${base}`, base a width-`N` object of unresolved fields | `O(N)` | 1000 → 0.09 s, 2000 → 0.19 s, 4000 → 0.44 s |
-| **selfcat**: `a = {}` then `a = ${a} {k_i = i}` written `N` times | `O(N²)`: the look-back of the `i`-th assignment walks the `i` live entries below it | 100 → 0.08 s, 200 → 0.37 s, 400 → 1.52 s |
-| **pluseq_merged**: `d { x = [] }`, `c = ${d}`, then `c { x += i }` written `N` times | `O(N²)`: each merged-leaf look-back (§3.5) is a new path view, so the leaf of depth `d` is rebuilt, in `O(d)`, at each of `N` levels | 200 → 0.03 s, 400 → 0.10 s, 800 → 0.40 s |
+| **fwd**: `N` readers `r_i = ${o.k_i}` before a width-`N` object `o` over `o = ${base}` | `O(N)` | 1000 → 0.04 s, 2000 → 0.08 s, 4000 → 0.18 s |
+| **fwd_deep**: the same, `r_i = ${o.k_i.v}` | `O(N)` | 1000 → 0.06 s, 2000 → 0.13 s, 4000 → 0.28 s |
+| **fwd_subst**: `N` readers into `o = ${base}`, base a width-`N` object of unresolved fields | `O(N)` | 1000 → 0.04 s, 2000 → 0.08 s, 4000 → 0.18 s |
+| **selfcat**: `a = {}` then `a = ${a} {k_i = i}` written `N` times | `O(N²)`: the look-back of the `i`-th assignment walks the `i` live entries below it | 100 → 0.04 s, 200 → 0.16 s, 400 → 0.69 s |
+| **pluseq_merged**: `d { x = [] }`, `c = ${d}`, then `c { x += i }` written `N` times | `O(N²)`: each merged-leaf look-back (§3.5) is a new path view, so the leaf of depth `d` is rebuilt, in `O(d)`, at each of `N` levels | 200 → 0.02 s, 400 → 0.05 s, 800 → 0.20 s |
+| **subst_patch**: `N` readers `r_i = ${p.k_i.v}`, `p = ${o}`, `o` a width-`N` object with one unresolved field `u = ${?nope}` | `O(N)`: each reader's restricted result is a patch of `o` (item 5) | 1000 → 0.07 s, 2000 → 0.13 s, 4000 → 0.30 s (before item 5: 0.09 s, 0.23 s, 0.70 s) |
+| **subst_overlay**: the same readers, `p = ${o}`, `o = ${base}` then `o { u = ${?nope} }`, `base` a width-`N` object | `O(N)`: each reader's restricted result is an overlay with an unresolved layer (item 5) | 1000 → 0.07 s, 2000 → 0.15 s, 4000 → 0.34 s (before item 5: 1.14 s, 4.45 s, 19.1 s) |
 
-A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it. Lightbend 1.4.10 itself copies on every merge. On the machine that measured the table above, selfcat takes about 4 s of CPU at N = 200 and about 575 s at N = 800 (machine-relative).
+A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
 
 ## 11. Judgement calls ([o3co])
 
@@ -456,8 +468,8 @@ A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) me
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv131`)** has 131 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 120 are Lightbend-aligned (1.4.10): 94 json and 26 `.error`.
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv138`)** has 138 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 127 are Lightbend-aligned (1.4.10): 101 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4 (they recursed without bound before it).
   - 10 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
     - `e23-view-reentry`: rv114, rv116, rv131;

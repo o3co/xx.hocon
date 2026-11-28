@@ -477,6 +477,13 @@ public class GenerateExpected {
         "resolution-model/rv128-presence-below-first-key-reader-first.conf",
         "resolution-model/rv129-substituted-object-drops-ignored-fallbacks.conf",
         "resolution-model/rv130-concat-list-element-whitespace.conf",
+        "resolution-model/rv132-merged-leaf-alias.conf",
+        "resolution-model/rv133-merged-leaf-alias-deep.conf",
+        "resolution-model/rv134-merged-leaf-alias-three-layers.conf",
+        "resolution-model/rv135-merged-leaf-alias-self-concat.conf",
+        "resolution-model/rv136-merged-leaf-alias-include.conf",
+        "resolution-model/rv137-merged-leaf-alias-substituted-base.conf",
+        "resolution-model/rv138-merged-leaf-alias-reader.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl

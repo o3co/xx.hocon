@@ -47,7 +47,7 @@ It needs `python3` (3.8 or later) and the standard library only.
 python3 generate/reference-model/perf_probes.py     # fwd up to N=4000, selfcat up to N=400
 ```
 
-These are the two shapes of `docs/resolution-model.md` §10.2. They are not fixtures. The script prints the run time per N and the factor per doubling: about 2 for `fwd` (O(N)) and about 4 for `selfcat` (O(N²)). The model implements the §10.2 mechanisms (lazy overlay merges, lazy substitutes, journalled memo), so it doubles as their reference.
+These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `fwd_subst`, `selfcat`, `pluseq_merged`, `subst_patch`, `subst_overlay`). They are not fixtures. The script prints the run time per N and the factor per doubling: about 2 for the O(N) shapes and about 4 for the O(N²) ones (`selfcat`, `pluseq_merged`). The model implements the §10.2 mechanisms (lazy overlay merges, lazy restricted patches, lazy substitutes, journalled memo, "resolved" without a field map), so it doubles as their reference.
 
 ## The sidecar
 
