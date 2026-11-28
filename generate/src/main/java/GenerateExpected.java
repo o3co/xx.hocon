@@ -484,6 +484,21 @@ public class GenerateExpected {
         "resolution-model/rv136-merged-leaf-alias-include.conf",
         "resolution-model/rv137-merged-leaf-alias-substituted-base.conf",
         "resolution-model/rv138-merged-leaf-alias-reader.conf",
+        // resolve-memo/ (#67 / #125 window step (a)): resolved values must be
+        // memoized per value instance, not per path. rs/ts/py cache a value
+        // computed for a lower layer under the live path (rm01, zig-hocon 033;
+        // go errors), or computed while another field was resolving (rm02, in
+        // SIDECAR_ERROR_CONFS). rm03 is a guard: a path through an
+        // object-valued alias (go fails it until the #67 window lands).
+        "resolve-memo/rm01-lower-layer-not-cached-under-live-path.conf",
+        "resolve-memo/rm03-path-through-alias.conf",
+        // stack-override/ (#67 / #125 window, E23 "re-enter"): the common
+        // defaults-then-override shape. so01 and so04 fail in all four impls today
+        // (so04: rs/ts/py give url :8080 with port 80); so03 fails in go. so02 (one
+        // concatenation) is in SIDECAR_ERROR_CONFS.
+        "stack-override/so01-defaults-then-override-object.conf",
+        "stack-override/so03-reference-from-outside.conf",
+        "stack-override/so04-override-object-written-first.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl
@@ -574,6 +589,9 @@ public class GenerateExpected {
         "include-optional-prior/",
         "optional-cycle-repeat/",
         "resolution-model/",
+        // rm02 must stay an error: Lightbend reads ${gh67_y.c} from an env var
+        // of that name when the document has no such field.
+        "resolve-memo/",
     };
 
     // Resolve options for a SUCCESS_CONFS or SIDECAR_ERROR_CONFS entry: env
@@ -737,6 +755,11 @@ public class GenerateExpected {
         "resolution-model/rv099-tsc-c01.conf",
         "resolution-model/rv084-rv-pluseq-concat-elem.conf",
         "resolution-model/rv123-alias-presence-renamed.conf",
+        // resolve-memo/ rm02: gh67_y is a list, so ${gh67_y.c} names no field
+        // (rs/ts/py cached b's field under gh67_y.c). stack-override/ so02: the so01 shape written
+        // as one concatenation re-enters server (E23). See SUCCESS_CONFS.
+        "resolve-memo/rm02-no-cache-leak-into-list-path.conf",
+        "stack-override/so02-same-as-one-concatenation.conf",
         "concat-errors/ce01-array-plus-object.conf",
         "concat-errors/ce02-object-plus-array.conf",
         "concat-errors/ce03-array-plus-scalar.conf",
