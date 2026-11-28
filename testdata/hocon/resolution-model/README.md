@@ -7,7 +7,7 @@ with the suite vendoring (#132).
 
 Each case is one of three kinds (see [`docs/fixture-conventions.md`](../../../docs/fixture-conventions.md#resolution-model-fixtures)):
 
-- **lightbend** — listed in `GenerateExpected.java`; the expected file is Lightbend 1.4.9's output (`make generate`).
+- **lightbend** — listed in `GenerateExpected.java`; the expected file is Lightbend 1.4.10's output (`make generate`).
 - **E23 / o3co** — has a `<name>.expectation.md` naming the E23 rule or the resolution-model §11 decision (J1–J5);
   the expected file is written by `make generate-model` (the reference model, `generate/reference-model/`).
 - **pending-step-b** — `-pending-step-b` in the name, and an `.expectation.md` with `kind: pending-step-b`; the
@@ -102,7 +102,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv081-rv-nonobj-middle` | lightbend (`.error`) | E16 open note: non-object middle |
 | `rv082-rv-own-path-concat-single` | lightbend (json) | own-path optional inside a single-entry concat |
 | `rv083-rv-partial-shadow` | lightbend (`.error`) | E16 open note: partly shadowed |
-| `rv084-rv-pluseq-concat-elem` | lightbend (json) | a concatenation as a list element |
+| `rv084-rv-pluseq-concat-elem` | lightbend (`.error`; 1.4.10 rejects text after a list) | a concatenation as a list element |
 | `rv085-rv-pluseq-include` | lightbend (json) | += across include |
 | `rv086-rv-pluseq-nested-include` | lightbend (json) | += in an included file under a key (relativized optional self-ref) |
 | `rv087-rv-restrict-list-opt` | lightbend (json) | optional inside a list entry under restriction |
@@ -143,3 +143,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv122-alias-presence-j2` | o3co-J2 | presence through an already-resolved alias (found in review) |
 | `rv123-alias-presence-renamed` | lightbend (`.error`) | rv122 with the keys renamed |
 | `rv124-alias-presence-other-view` | lightbend (json) | presence of a memoized alias is checked in the view that produced it (found in review) |
+| `rv125-pe013-appends-after-substituted-object` | lightbend (json) | zig `plus-equals-field-separator/013`: `+=` in a later object layer looks back through the merged leaf (J3) |
+| `rv126-pe013-nonempty-base` | lightbend (json) | rv125 with `d.x = [0]` |
+| `rv127-presence-below-first-key` | lightbend (json) | presence is judged on the whole raw path (J2) |
+| `rv128-presence-below-first-key-reader-first` | lightbend (json) | rv127 with the reader written first |

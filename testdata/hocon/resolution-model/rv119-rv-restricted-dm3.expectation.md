@@ -1,7 +1,7 @@
 # rv119-rv-restricted-dm3 — expectation from the reference model, not from Lightbend
 
 kind: o3co-J1
-lightbend-1.4.9: ERR
+lightbend-1.4.10: ERR
 
 as rv-restricted-dm, one level deeper.
 

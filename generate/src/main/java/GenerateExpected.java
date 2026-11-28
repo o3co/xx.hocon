@@ -450,7 +450,6 @@ public class GenerateExpected {
         "resolution-model/rv077-rv-inc-own-path-undefined.conf",
         "resolution-model/rv078-rv-lookback-through-list-anc.conf",
         "resolution-model/rv082-rv-own-path-concat-single.conf",
-        "resolution-model/rv084-rv-pluseq-concat-elem.conf",
         "resolution-model/rv085-rv-pluseq-include.conf",
         "resolution-model/rv086-rv-pluseq-nested-include.conf",
         "resolution-model/rv087-rv-restrict-list-opt.conf",
@@ -472,6 +471,10 @@ public class GenerateExpected {
         "resolution-model/rv111-tsk-k4.conf",
         "resolution-model/rv112-tsk-k5.conf",
         "resolution-model/rv124-alias-presence-other-view.conf",
+        "resolution-model/rv125-pe013-appends-after-substituted-object.conf",
+        "resolution-model/rv126-pe013-nonempty-base.conf",
+        "resolution-model/rv127-presence-below-first-key.conf",
+        "resolution-model/rv128-presence-below-first-key-reader-first.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl
@@ -723,6 +726,7 @@ public class GenerateExpected {
         "resolution-model/rv096-rv-xd2.conf",
         "resolution-model/rv097-rv-y1.conf",
         "resolution-model/rv099-tsc-c01.conf",
+        "resolution-model/rv084-rv-pluseq-concat-elem.conf",
         "resolution-model/rv123-alias-presence-renamed.conf",
         "concat-errors/ce01-array-plus-object.conf",
         "concat-errors/ce02-object-plus-array.conf",

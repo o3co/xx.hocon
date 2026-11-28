@@ -30,9 +30,75 @@ class Field:
     def __repr__(s): return 'F(%s:%r)' % ('.'.join(s.path), s.stack)
 class Obj(Val):
     def __init__(s, fields=None, flag=False):
-        s.fields = fields if fields is not None else {}
+        s._fields = fields if fields is not None else {}
         s.flag = flag                                   # ignoresFallbacks
-    def __repr__(s): return 'O{%s}%s' % (', '.join('%s:%r' % (k, f.stack) for k, f in s.fields.items()), '!' if s.flag else '')
+        s.frozen = PHASE[0] == 'resolve'                # values built while resolving never change
+        s._res = s._car = None
+    @property
+    def fields(s): return s._fields
+    def get_field(s, k): return s.fields.get(k)
+    def has_key(s, k): return s.get_field(k) is not None
+    def is_resolved(s):
+        if s._res is None or not s.frozen:
+            s._res = all(len(f.stack) == 1 and resolved(f.stack[0]) for f in s.fields.values())
+        return s._res
+    def carries(s):
+        if s._car is None or not s.frozen:
+            s._car = s.flag or any(carries_stack(f.stack) for f in s.fields.values())
+        return s._car
+
+class Overlay(Obj):
+    """§10 lazy merge of objects built while resolving: `layers` top first, merged with F1-F7 only on demand.
+    get_field(k) folds k's stacks top-down and stops at the first stack that ignores fallbacks (F2);
+    `fields` (a full merge) is built only when the object is iterated, i.e. for the output."""
+    def __init__(s, layers, flag=None):
+        Obj.__init__(s, None, False)
+        s.layers, s._flag, s._fields, s._cache = layers, flag, None, {}
+    @property
+    def flag(s): return s.layers[-1].flag if s._flag is None else s._flag    # F5: the bottom layer's flag
+    @flag.setter
+    def flag(s, v): pass
+    def append(s, layer):                     # only while a walk still owns this overlay (§3.2 W5)
+        s.layers.append(layer); s._cache = {}; s._fields = None; s._res = s._car = None
+    def get_field(s, k):
+        if s._fields is not None: return s._fields.get(k)
+        if k in s._cache: return s._cache[k]
+        st, path = None, None
+        for layer in s.layers:
+            f = layer.get_field(k)
+            if f is None: continue
+            st = f.stack if st is None else fallback(st, f.stack)
+            path = f.path
+            if ignores_stack(st): break
+        r = None if st is None else Field(k, st, path, True)
+        s._cache[k] = r
+        return r
+    def keys(s):
+        out, seen, done = [], set(), set()
+        def walk(o):                          # bottom layer first: existing keys keep their position (F5)
+            if id(o) in done: return
+            done.add(id(o))
+            if isinstance(o, Overlay):
+                for layer in reversed(o.layers): walk(layer)
+            else:
+                for k in o.fields:
+                    if k not in seen: seen.add(k); out.append(k)
+        walk(s)
+        return out
+    @property
+    def fields(s):
+        if s._fields is None:
+            s._fields = {k: s.get_field(k) for k in s.keys()}
+        return s._fields
+    def is_resolved(s):
+        if s._res is None:
+            s._res = all(l.is_resolved() for l in s.layers) or Obj.is_resolved(s)
+        return s._res
+    def carries(s):
+        if s._car is None:
+            s._car = s.flag or any(l.carries() for l in s.layers)    # may over-approximate; see clear_flags
+        return s._car
+
 class Subst(Val):
     def __init__(s, path, optional, prefix=0):
         s.path, s.optional, s.prefix = tuple(path), optional, prefix
@@ -52,7 +118,7 @@ PHASE = ['parse']
 def resolved(v):
     if isinstance(v, Scalar): return True
     if isinstance(v, Lst): return all(resolved(i) for i in v.items)
-    if isinstance(v, Obj): return all(len(f.stack) == 1 and resolved(f.stack[0]) for f in v.fields.values())
+    if isinstance(v, Obj): return v.is_resolved()
     return False
 
 def ignores(v):                                     # §1.2
@@ -74,11 +140,15 @@ def fallback(top, existing):
     e = existing[0]
     if isinstance(t, Obj) and isinstance(e, Obj): return [merge_obj(t, e)]   # F5
     if isinstance(t, Obj):                                              # F6 (t is unflagged here)
-        if resolved(t): return [Obj(dict(t.fields), True)]
+        if resolved(t): return [flagged(t)]
         return [t] + existing
     return [t] + existing                                               # F7
 
+def flagged(t):
+    return Overlay(list(t.layers), True) if isinstance(t, Overlay) else Obj(t.fields, True)
+
 def merge_obj(t, e):
+    if PHASE[0] == 'resolve': return Overlay([t, e])
     out = {}
     synth = PHASE[0] == 'resolve'
     for k, f in e.fields.items():
@@ -240,7 +310,8 @@ def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
         if len(st) != 1: raise HardError('internal: unresolved object concatenation')
         builder[-1] = st[0]; return
     if isinstance(left, Lst) and isinstance(right, Lst): builder[-1] = Lst(left.items + right.items); return
-    if isinstance(left, (Lst, Obj)) and isinstance(right, Scalar) and right.kind == 'str' and not right.quoted: return
+    if (isinstance(left, (Lst, Obj)) and isinstance(right, Scalar) and right.kind == 'str' and not right.quoted
+            and right.v.strip() == ''): return            # whitespace only [LB 1.4.10 ConfigConcatenation.java:84-88]
     if isinstance(left, (Subst, Concat)) or isinstance(right, (Subst, Concat)): builder.append(right); return
     s1, s2 = to_string(left), to_string(right)
     if s1 is None or s2 is None: raise HardError('WrongType: cannot concatenate object or list with a non-object-or-list')
@@ -280,6 +351,43 @@ def parse_file(fname):
     if p.peek() == '{': p.i += 1; return p.body((), '}')
     return p.body((), '')
 
+def has_path(v, path):
+    """True if a resolved value has the whole path (§5.3 presence)."""
+    for k in path:
+        f = v.get_field(k) if isinstance(v, Obj) else None
+        if f is None or len(f.stack) != 1: return False
+        v = f.stack[0]
+    return True
+
+def carries(v):                                       # [LB 1.4.10 SimpleConfigObject.carriesIgnoredFallback]
+    if isinstance(v, Obj): return v.carries()
+    return False
+
+def carries_stack(st):
+    if len(st) == 1: return carries(st[0])
+    return ignores_stack(st) or any(carries(x) for x in st)
+
+def defer_pending(o, S, path=None):                    # [LB 1.4.10 SimpleConfigObject.deferPendingIgnoredFallbacks]
+    path = S.path if path is None else path
+    if resolved(o) or not carries(o): return o
+    nf = {}
+    for k, f in o.fields.items():
+        if not carries_stack(f.stack): nf[k] = f
+        elif len(f.stack) == 1 and isinstance(f.stack[0], Obj):
+            nf[k] = Field(k, [defer_pending(f.stack[0], S, path + (k,))], f.path, True)
+        else:
+            nf[k] = Field(k, [Subst(path + (k,), S.optional, S.prefix)], f.path, True)
+    return Obj(nf, o.flag)
+
+def clear_flags(o):                                    # [LB 1.4.10 SimpleConfigObject.withFallbacksNotIgnored]
+    if not carries(o): return o
+    nf = {}
+    for k, f in o.fields.items():
+        if len(f.stack) == 1 and isinstance(f.stack[0], Obj) and carries(f.stack[0]):
+            nf[k] = Field(k, [clear_flags(f.stack[0])], f.path, f.synth)
+        else: nf[k] = f
+    return Obj(nf, False)
+
 def substs_in(v, out):
     if isinstance(v, Subst): out.add(id(v))
     elif isinstance(v, Concat):
@@ -296,20 +404,40 @@ class Empty:
     """EMPTY substitute: nothing below the entry. `owned` = substitutions written inside that bottom entry."""
     def __init__(s, entry): s.owned = substs_in(entry, set())
 
+class SubRef:
+    """A substitute (§4.2): the entries of `stack` from `start`, folded with fallback on first use."""
+    def __init__(s, stack, start):
+        s.stack, s.start, s._v = stack, start, None
+    def value(s):
+        if s._v is None:
+            rest = s.stack[s.start:]
+            if not rest: s._v = Empty(s.stack[s.start - 1])
+            else:
+                m = [rest[0]]
+                for v in rest[1:]:
+                    if ignores_stack(m): break                            # F2: nothing below is kept
+                    if len(m) > 1 or isinstance(m[0], (Subst, Concat)): m.append(v)   # F3 / F4, in place
+                    else: m = list(fallback(m, [v]))
+                s._v = m
+        return s._v
+
 class View:
+    """Maps document slots (key ('slot', id, path)) and synthesized slots by path (key ('path', path))."""
     def __init__(s, m=None):
         s.m = m or {}
         s.key = frozenset((k, id(v)) for k, v in s.m.items())
+        s.slot_key = frozenset((k, id(v)) for k, v in s.m.items() if k[0] == 'slot')   # §6.1 markers
     def get(s, F):
-        if F.synth: return None
+        if F.synth: return s.m.get(('path', F.path))
         return s.m.get(('slot', id(F), F.path))
     def with_(s, F, sub):
-        m = dict(s.m); m[('slot', id(F), F.path)] = sub
+        m = dict(s.m)
+        m[('path', F.path) if F.synth else ('slot', id(F), F.path)] = sub
         return View(m)
     def below(s, path, strict=False):
         n = len(path)
         return frozenset((k, id(v)) for k, v in s.m.items()
-                         if k[2][:n] == tuple(path) and (len(k[2]) > n or not strict))
+                         if k[-1][:n] == tuple(path) and (len(k[-1]) > n or not strict))
 
 # ================================================================ §3-§6 resolver
 class Resolver:
@@ -321,56 +449,58 @@ class Resolver:
         s.subcache = {}
         s.notes = set()
         s.keep = []
+        s.journal = []
 
-    def substitute(s, stack, start):                      # §4.2
-        key = (id(stack), start)
-        if key not in s.subcache:
-            rest = stack[start:]
-            if not rest: sub = Empty(stack[start - 1])
-            else:
-                m = [rest[0]]
-                for v in rest[1:]: m = fallback(m, [v])
-                sub = m
-            s.subcache[key] = (sub, stack)
-        return s.subcache[key][0]
+    def substitute(s, stack, start, synth=False):         # §4.2
+        """The substitute below index start-1, as a lazy reference: folded only when a lookup needs it (§10)."""
+        # a synthesized stack is rebuilt by every lookup: identify its substitute by content
+        key = ('c',) + tuple(id(x) for x in stack[start - 1:]) if synth else (id(stack), start)
+        if key not in s.subcache: s.subcache[key] = SubRef(stack, start)
+        return s.subcache[key]
 
     def stack_of(s, F, view):
         m = view.get(F)
-        return F.stack if m is None else m
+        return F.stack if m is None else m.value()
 
-    def value_of(s, F, view, restrict, need_key=None):
+    def value_of(s, F, view, restrict, need_path=None):
         st = s.stack_of(F, view)
         vk = view.below(F.path)
         full = s.stmemo.get((id(F), id(st), vk, None))
         if full is not None:
             if restrict is None: return full
             # §5.3: a full result satisfies a restricted request, except that presence is judged on the raw value
-            if need_key is None or (isinstance(full, Obj) and need_key in full.fields): return full
+            if need_path is None or has_path(full, need_path): return full
         if restrict is not None:
             r = s.stmemo.get((id(F), id(st), vk, restrict))
             if r is not None: return r
         r = s.walk(F, st, view, restrict)
         if r is not MISSING:
-            s.stmemo[(id(F), id(st), vk, restrict)] = r
+            s.remember(s.stmemo, (id(F), id(st), vk, restrict), r)
             s.keep.append((F, st))                 # keep the keyed objects alive, so their ids are never reused
         return r
 
     def walk(s, F, st, view, restrict):                   # §3.2
-        merged = None
+        merged, own = None, None
         for idx, e in enumerate(st):
             if merged is not None and ignores_stack(merged): break                       # W1 cut
             if isinstance(e, (Subst, Concat)):
-                if len(st) > 1 and not F.synth: v2 = view.with_(F, s.substitute(st, idx + 1))   # W3 look-back
+                if len(st) > 1: v2 = view.with_(F, s.substitute(st, idx + 1, F.synth))   # W3 look-back
                 else: v2 = view
                 r = s.resolve(e, v2, restrict)
             else:
                 if (merged is not None and len(merged) == 1 and isinstance(merged[0], Obj) and isinstance(e, Obj)
-                        and e.fields and all(k in merged[0].fields and ignores_stack(merged[0].fields[k].stack) for k in e.fields)):
+                        and e.fields and all(merged[0].has_key(k) and ignores_stack(merged[0].get_field(k).stack) for k in e.fields)):
                     continue                                                              # W2 shadow skip
                 r = s.resolve(e, view, restrict)                                          # W4 forward
             if r is MISSING: continue                                                     # W5
             rs = r.stack if isinstance(r, Partial) else [r]
-            merged = rs if merged is None else fallback(merged, rs)
+            if (merged is not None and len(merged) == 1 and len(rs) == 1 and isinstance(merged[0], Obj)
+                    and isinstance(rs[0], Obj) and not merged[0].flag):
+                # F5 object over object: one overlay per walk, extended in place (§10)
+                if merged[0] is not own: own = Overlay([merged[0]]); merged = [own]
+                own.append(rs[0])
+            else:
+                merged = rs if merged is None else fallback(merged, rs)
         if merged is None: return MISSING
         return merged[0] if len(merged) == 1 else Partial(merged)
 
@@ -401,7 +531,7 @@ class Resolver:
             if len(j) != 1: raise HardError('internal: concatenation did not join')
             r = j[0]
         if ck in s.cmemo: return s.cmemo[ck]               # first completed result wins
-        if r is not MISSING: s.cmemo[ck] = r
+        if r is not MISSING: s.remember(s.cmemo, ck, r)
         return r
 
     def resolve_obj(s, o, view, restrict):
@@ -414,10 +544,15 @@ class Resolver:
                 out[k] = Field(k, [r], F.path)
             return Obj(out, o.flag)
         k, rest = restrict[0], restrict[1:]
-        if k not in o.fields or not rest: return o
+        if k not in o.fields: return o
         F = o.fields[k]
-        if isinstance(s.stack_of(F, view), Empty): return o
-        r = s.value_of(F, view, rest, need_key=rest[0])
+        m = s.stack_of(F, view)
+        if isinstance(m, Empty): return o                                                 # §4.3: left for find
+        if not rest:
+            if m is F.stack: return o
+            nf = dict(o.fields); nf[k] = Field(k, m, F.path, True)                       # §3.4: the view's stack
+            return Obj(nf, o.flag)
+        r = s.value_of(F, view, rest, need_path=rest)
         nf = dict(o.fields)
         if r is MISSING: del nf[k]
         elif isinstance(r, Partial): nf[k] = Field(k, r.stack, F.path, True)
@@ -425,12 +560,13 @@ class Resolver:
         return Obj(nf, o.flag)
 
     def child(s, v, key, path):                           # §3.4 descend one key
-        if isinstance(v, Obj): return v.fields.get(key)
+        if isinstance(v, Obj): return v.get_field(key)
         if isinstance(v, Partial):
             parts = []
             for layer in v.stack:
                 if not isinstance(layer, Obj): break
-                if key in layer.fields: parts.append(layer.fields[key].stack)
+                f = layer.get_field(key)
+                if f is not None: parts.append(f.stack)
             if not parts: return None
             st = parts[0]
             for p in parts[1:]: st = fallback(st, p)
@@ -446,7 +582,7 @@ class Resolver:
                 if S.path == F.path and id(S) in m.owned: return None, False   # §4.4 own-path: undefined
                 return None, True                    # §4.4: absent for §7.2 (original path, env), then a re-entry
             if i == len(path) - 1: return F, False
-            v = s.value_of(F, view, path[i+1:], need_key=path[i+1])
+            v = s.value_of(F, view, path[i+1:], need_path=path[i+1:])
             if v is MISSING: return None, False
             F = s.child(v, path[i+1], F.path + (path[i+1],))
             if F is None: return None, False
@@ -457,9 +593,9 @@ class Resolver:
             hit = s.smemo[id(S)]
             # §5.3: a full result answers a restricted request, except that presence is judged on the raw
             # value -- in the view that produced the memoized result, not in the caller's view.
-            if not (restrict and isinstance(hit, Obj) and restrict[0] not in hit.fields): return hit
+            if not (restrict and isinstance(hit, Obj) and not has_path(hit, restrict)): return hit
             view = s.smemo_view[id(S)]
-        mk = (id(S), view.key)
+        mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
         if mk in s.active: raise ReEntry('marker')
         s.active.add(mk)
         caught = False
@@ -469,8 +605,9 @@ class Resolver:
                 r = s.lookup(S, view, restrict, frame)
             except ReEntry as e:
                 snap = frame['snap']                  # §5.4
-                for memo, keys in ((s.smemo, snap[0]), (s.cmemo, snap[1]), (s.stmemo, snap[2])):
-                    for k in set(memo) - keys: del memo[k]
+                while len(s.journal) > snap:
+                    memo, k = s.journal.pop()
+                    memo.pop(k, None)
                 if not S.optional: raise HardError('UnresolvedSubstitution: %r was part of a cycle' % (S,))
                 r = MISSING; caught = e.kind == 'marker'      # §5.1: only a cycle break is remembered
         finally:
@@ -478,11 +615,16 @@ class Resolver:
         if restrict is None or (isinstance(r, Val) and resolved(r)) or r is MISSING:
             if id(S) in s.smemo and restrict is None: return s.smemo[id(S)]   # first completed result wins
             if id(S) in s.smemo: return r
-            if r is not MISSING or caught: s.smemo[id(S)] = r; s.smemo_view[id(S)] = view
+            if r is not MISSING or caught:
+                s.remember(s.smemo, id(S), r); s.smemo_view[id(S)] = view
         return r
 
+    def remember(s, memo, key, value):                # every memo write is journalled (§5.4 discard)
+        if key not in memo: s.journal.append((memo, key))
+        memo[key] = value
+
     def snapshot(s):
-        return (set(s.smemo), set(s.cmemo), set(s.stmemo))
+        return len(s.journal)
 
     def lookup(s, S, view, restrict, frame):              # §7.2
         F, hit = s.find(S.path, view, S)
@@ -497,7 +639,8 @@ class Resolver:
             if hit: raise ReEntry('empty')                    # §4.4: nothing found anywhere -> re-entry
             if S.optional: return MISSING
             raise HardError('UnresolvedSubstitution: %r' % (S,))
-        r = s.value_of(F, view, restrict, need_key=restrict[0] if restrict else None)
+        r = s.value_of(F, view, restrict, need_path=restrict or None)
+        if isinstance(r, Obj): r = clear_flags(defer_pending(r, S))   # §5.5 [LB 1.4.10 ConfigReference.java:113-122]
         if r is MISSING and not S.optional: raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
         return r
 
@@ -512,7 +655,8 @@ def run_file(fn, env=None):
     PHASE[0] = 'parse'
     NOTES.clear()
     try: root = parse_file(fn)
-    except (SyntaxError, HardError) as e: return 'ERR parse ' + str(e), set()
+    except SyntaxError as e: return 'ERR parse ' + str(e), set()
+    except HardError as e: return 'ERR ' + str(e), set()          # e.g. WrongType in a parse-time join
     PHASE[0] = 'resolve'
     R = Resolver(root, env or {})
     R.notes |= NOTES

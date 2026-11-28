@@ -41,6 +41,14 @@ python3 generate/reference-model/resolution_model.py some.conf   # print the mod
 
 It needs `python3` (3.8 or later) and the standard library only.
 
+## Complexity probes
+
+```sh
+python3 generate/reference-model/perf_probes.py     # fwd up to N=4000, selfcat up to N=400
+```
+
+These are the two shapes of `docs/resolution-model.md` §10.2. They are not fixtures. The script prints the run time per N and the factor per doubling: about 2 for `fwd` (O(N)) and about 4 for `selfcat` (O(N²)). The model implements the §10.2 mechanisms (lazy overlay merges, lazy substitutes, journalled memo), so it doubles as their reference.
+
 ## The sidecar
 
 `<name>.expectation.md` starts with a block of `key: value` lines (the fields; the block ends at the first blank line after them, and a field may not repeat), followed by free text:
@@ -48,7 +56,7 @@ It needs `python3` (3.8 or later) and the standard library only.
 | field | meaning |
 | --- | --- |
 | `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, or `pending-step-b` |
-| `lightbend-1.4.9` | Lightbend's result (for the record; `ERR` for an error) |
+| `lightbend-1.4.10` | Lightbend's result (for the record; `ERR` for an error) |
 | `e23-final` | `pending-step-b` only: the E23 final value, which becomes the expected file |
 | `interim` | `pending-step-b` only: the value this step produces (`ERR` or JSON). The generator checks the model still gives it. |
 
@@ -64,7 +72,7 @@ What the generator writes:
 
 - When `docs/resolution-model.md` changes, change `resolution_model.py` in the same PR and run
   `make generate-model`.
-- The model was checked against Lightbend 1.4.9 on the window corpus (248 cases). It agrees on every
+- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (265 cases). It agrees on every
   case except the classified E23 / o3co ones; `window-corpus.json` lists each case with both results and
   its verdict.
 - A case the model and Lightbend disagree on, but that no E23 rule or §11 decision explains, is a bug
