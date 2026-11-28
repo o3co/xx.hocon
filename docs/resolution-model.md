@@ -282,7 +282,7 @@ When §6.3 catches a re-entry at a `Subst` frame [LB ConfigReference.java:71-105
 
 When a `Subst` resolves to a single object (not a partial stack, §3.4), its result is changed as follows before it is returned and memoized. A substituted object that a substitution returns again is returned as it is, because the change does nothing to its own result (§10.2):
 
-1. If the object is unresolved (a partial result under a restriction), each child is examined. A child that does not carry ignored fallbacks is kept. A child whose stack is a single object goes through this same rule with the path extended by its key; if it is resolved it is kept unchanged. Any other child that carries ignored fallbacks is replaced by a new `Subst` to the same path (`S.path ++ key`), with the optionality and `prefixLength` of `S`. It resolves later like any other reference.
+1. If the object is unresolved (a partial result under a restriction), each child is examined. A child that does not carry ignored fallbacks is kept. A child whose stack is a single object goes through this same rule with the path extended by its key; if it is resolved it is kept unchanged. Any other child that carries ignored fallbacks is replaced by a new `Subst` to the same path (`S.path ++ key`), with the optionality and `prefixLength` of `S`. Its marker identity is (its origin, its path), not the new instance (§6.1, J8). It resolves later like any other reference.
 2. Then every object in the result has its ignoresFallbacks flag cleared, recursively through object children.
 
 A value **carries ignored fallbacks** when:
@@ -308,7 +308,12 @@ Resolving a `Subst` `S` in view `V` (unrestricted or restricted):
 2. If `(S, V_slots)` is **active**, raise a **re-entry** (§6.2). `V_slots` is `V` without its path mappings (§3.5). [LB ResolveContext.java:176-181]
 3. Mark `(S, V_slots)` active, perform `lookup` (§3.3, §7.2), then unmark it.
 
-- Only `Subst` instances are ever marked. Stack walks, objects, lists and concatenations are not marked.
+- Only `Subst`s are ever marked. Stack walks, objects, lists and concatenations are not marked.
+- **Marker identity.** The `S` of a marker is the substitution's marker identity:
+  - A substitution written in the document is its own instance. That includes the relativized copies of §7.1.
+  - A substitution that §5.5 creates is **(its origin, its path)**. Its origin is the document substitution at the root of the chain of lookups that produced the object whose child it replaces.
+  - §5.5 makes a new one each time it rewrites a new object, but it is the same marker every time (rv150–rv153, §10.1). [o3co, §11 J8]
+  - Lightbend marks by instance (`ResolveContext.cycleMarkers` is an identity set). It still terminates on these documents, and rv150–rv153 have its values: its look-back replaces the node in a partially resolved tree, so it never adds a path mapping and never rebuilds the object each round.
 - The marker includes the view's document-slot mappings. So `S` reached again inside a look-back view of a document slot is resolved **afresh** there [E23 rule 0]. Lightbend's markers ignore the view, and it errors in document order on 037, 048, 023 and P2-with-`b`-first.
 - A look-back on a merged leaf adds only a path mapping, so it never makes `S` fresh (§3.5). This is what keeps rv079/rv080 at Lightbend's cycle error and bounds the recursion (§10).
 
@@ -422,9 +427,13 @@ The result tree contains merged, resolved values only. No `Subst`, `Concat` or m
 - `V_slots` maps document slots to `substitute(st, i)` of stacks that are document stacks or substitutes of them, so the set of `V_slots` is finite, and so is the set of markers.
   - This needs `V_slots` to be keyed only by slots created by parsing. A slot built while resolving enters it only as the document slot it aliases (§3.4) or rewrites (§5.5 rule 1), never under its own identity. An alias of a merged leaf is that merged leaf, so it never enters (rv132–rv138). Keyed under its own identity, it would be a new slot at every rebuild, so `V_slots`, and the markers, would have no bound.
 - Path mappings of merged leaves (§3.5) are not part of a marker. However many of them a lookup creates, a nested resolution of the same `Subst` under the same `V_slots` is a re-entry.
-- The `Subst`s that §5.5 creates are made only inside the lookup of an active document `Subst`, and resolving one reaches document `Subst`s again, which carry markers. Lightbend relies on the same fact.
-- So the depth of nested `Subst` resolutions is bounded by `|document Subst instances| × |V_slots|` (plus one transient level per document frame), and resolution terminates (rv079/rv080 end in Lightbend's cycle error).
-- An implementation must not let anything other than document-slot mappings into a marker, and must not key a slot built while resolving under its own identity as a document slot.
+- A `Subst` that §5.5 creates is marked as (its origin, its path) (§6.1), not as the new instance.
+  - Each rewrite of a new object creates a new instance. A restricted result that is not memoized is a new object each time: it is unresolved, or a merged-leaf look-back added a path mapping.
+  - Marked by instance, such a substitution was a fresh marker in every round. The document substitution that produced it had already finished, so it was not active across rounds. In rv150–rv153 the nested lookups were a chain of created substitutions only, which recursed without bound. The model, py and ts all did this, while Lightbend gives a value.
+  - Marked as (origin, path), the next round's copy is the same marker, so it is a re-entry (§6.2).
+  - A created path is its origin's path followed by a key path inside a value that a lookup returned. So for each origin and `V_slots` there are finitely many created markers.
+- So the depth of nested `Subst` resolutions is bounded by the number of marker identities × `|V_slots|` (plus one transient level per document frame), and resolution terminates (rv079/rv080 end in Lightbend's cycle error).
+- An implementation must not let anything other than document-slot mappings into a marker, must not key a slot built while resolving under its own identity as a document slot, and must not mark a §5.5-created substitution by its instance.
 
 ### 10.2 Complexity
 
@@ -449,6 +458,18 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
    - An overlay (item 1): it is resolved when every layer is. Otherwise only the keys that some layer has unresolved are merged and looked at, stopping at the first that stays unresolved. A key resolved in every layer that has it is resolved in the merge (F2, F5 and F6 keep it so). A resolved layer (its answer is cached) is skipped, and a layer that occurs twice is looked at once, so nested overlays that share a layer are never walked twice (an object merged with itself at every level would otherwise be walked `2^N` times).
    - A substituted object (§5.5) has its base's unresolved keys: the rewrite keeps each child resolved or not.
    - §5.5 does not ask whether the whole object is resolved. Its rule 1 is applied to a resolved object too: there it gives the same children as rule 2 alone (every child object is resolved, and nothing else carries ignored fallbacks).
+6. **An overlay lists its keys through wrappers.** Listing an overlay's keys walks its layers.
+   - A §5.5 substituted layer has exactly its base's keys, so the walk goes on into the base. It does not build the wrapper's field map, and it does not start a new walk.
+   - A patch layer gives its base's keys, minus a removed key.
+   - A layer met twice is walked once.
+   - Otherwise every `a = ${a} {…}` level of selfcat rebuilds the wrappers below it, which is O(N³) at large N (ts: ×6.1 per doubling at N = 1600, then ×4.8 once fixed; probe `selfcat_large`).
+7. **A patch answers "carries ignored fallbacks" without a field map.**
+   - Its carrying keys are the base's carrying keys other than the replaced key, plus the replaced key if its new field carries.
+   - A parsed object lists its carrying keys once.
+   - §5.5 asks this of every unresolved child object, so a restricted reader through a substituted object asked it of a new patch per reader (probe `subst_patch_nested`).
+8. **Parse-time writes do not copy a key's stack.**
+   - When F4 applies to a write (the key already has several entries, or one `Subst` or `Concat`), the new entry goes on top without copying the stack. Use an append-only store (bottom first) or a persistent structure, and turn it into the resolver's stack once parsing ends.
+   - Copying the stack on every write is O(N²) for N writes to one key (ts: 28,000 assignments took 2.6 s; probe `many_writes`).
 
 **Bounds** (`d` is the length of a stack, `ℓ` the number of overlay layers consulted):
 
@@ -461,14 +482,17 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
 
 | shape | bound | N → time |
 |---|---|---|
-| **fwd**: `N` readers `r_i = ${o.k_i}` before a width-`N` object `o` over `o = ${base}` | `O(N)` | 1000 → 0.04 s, 2000 → 0.08 s, 4000 → 0.18 s |
-| **fwd_deep**: the same, `r_i = ${o.k_i.v}` | `O(N)` | 1000 → 0.06 s, 2000 → 0.13 s, 4000 → 0.28 s |
-| **fwd_subst**: `N` readers into `o = ${base}`, base a width-`N` object of unresolved fields | `O(N)` | 1000 → 0.04 s, 2000 → 0.08 s, 4000 → 0.18 s |
-| **selfcat**: `a = {}` then `a = ${a} {k_i = i}` written `N` times | `O(N²)`: the look-back of the `i`-th assignment walks the `i` live entries below it | 100 → 0.04 s, 200 → 0.16 s, 400 → 0.69 s |
-| **pluseq_merged**: `d { x = [] }`, `c = ${d}`, then `c { x += i }` written `N` times | `O(N²)`: each merged-leaf look-back (§3.5) is a new path view, so the leaf of depth `d` is rebuilt, in `O(d)`, at each of `N` levels | 200 → 0.02 s, 400 → 0.05 s, 800 → 0.20 s |
-| **subst_patch**: `N` readers `r_i = ${p.k_i.v}`, `p = ${o}`, `o` a width-`N` object with one unresolved field `u = ${?nope}` | `O(N)`: each reader's restricted result is a patch of `o` (item 5) | 1000 → 0.07 s, 2000 → 0.13 s, 4000 → 0.30 s (before item 5: 0.09 s, 0.23 s, 0.70 s) |
-| **subst_overlay**: the same readers, `p = ${o}`, `o = ${base}` then `o { u = ${?nope} }`, `base` a width-`N` object | `O(N)`: each reader's restricted result is an overlay with an unresolved layer (item 5) | 1000 → 0.07 s, 2000 → 0.15 s, 4000 → 0.34 s (before item 5: 1.14 s, 4.45 s, 19.1 s) |
-| **shared_overlay**: `o_i = ${o_(i-1)}` written twice for `N` levels over `o1 = ${o0}` / `o1 { u = 1 }` with `o0 = { u = ${?nope} }`, read through `t = { w = ${?other}, k { v = 0 } }` / `t = ${o_N}` | `O(N²)`, as without item 5: a resolved layer, or a layer met twice, is not walked again (item 5); walking it again was exponential (×2 per level: N = 20 took 0.5 s) | 100 → 0.01 s, 200 → 0.03 s, 400 → 0.11 s |
+| **fwd**: `N` readers `r_i = ${o.k_i}` before a width-`N` object `o` over `o = ${base}` | `O(N)` | 1000 → 0.08 s, 2000 → 0.17 s, 4000 → 0.40 s |
+| **fwd_deep**: the same, `r_i = ${o.k_i.v}` | `O(N)` | 1000 → 0.13 s, 2000 → 0.28 s, 4000 → 0.64 s |
+| **fwd_subst**: `N` readers into `o = ${base}`, base a width-`N` object of unresolved fields | `O(N)` | 1000 → 0.09 s, 2000 → 0.17 s, 4000 → 0.40 s |
+| **selfcat**: `a = {}` then `a = ${a} {k_i = i}` written `N` times | `O(N²)`: the look-back of the `i`-th assignment walks the `i` live entries below it | 100 → 0.06 s, 200 → 0.24 s, 400 → 1.01 s |
+| **pluseq_merged**: `d { x = [] }`, `c = ${d}`, then `c { x += i }` written `N` times | `O(N²)`: each merged-leaf look-back (§3.5) is a new path view, so the leaf of depth `d` is rebuilt, in `O(d)`, at each of `N` levels | 200 → 0.03 s, 400 → 0.10 s, 800 → 0.38 s |
+| **subst_patch**: `N` readers `r_i = ${p.k_i.v}`, `p = ${o}`, `o` a width-`N` object with one unresolved field `u = ${?nope}` | `O(N)`: each reader's restricted result is a patch of `o` (item 5) | 1000 → 0.14 s, 2000 → 0.30 s, 4000 → 0.67 s (before item 5: 0.09 s, 0.23 s, 0.70 s) |
+| **subst_overlay**: the same readers, `p = ${o}`, `o = ${base}` then `o { u = ${?nope} }`, `base` a width-`N` object | `O(N)`: each reader's restricted result is an overlay with an unresolved layer (item 5) | 1000 → 0.15 s, 2000 → 0.32 s, 4000 → 0.68 s (before item 5: 1.14 s, 4.45 s, 19.1 s) |
+| **shared_overlay**: `o_i = ${o_(i-1)}` written twice for `N` levels over `o1 = ${o0}` / `o1 { u = 1 }` with `o0 = { u = ${?nope} }`, read through `t = { w = ${?other}, k { v = 0 } }` / `t = ${o_N}` | `O(N²)`, as without item 5: a resolved layer, or a layer met twice, is not walked again (item 5); walking it again was exponential (×2 per level: N = 20 took 0.5 s) | 100 → 0.03 s, 200 → 0.08 s, 400 → 0.28 s |
+| **selfcat_large**: selfcat at larger `N` | `O(N²)`: listing an overlay's keys walks through §5.5 wrappers (item 6) | 400 → 1.02 s, 800 → 4.44 s, 1600 → 19.30 s (before item 6: 400 → 1.52 s, 800 → 7.57 s, 1600 → 41.8 s, ×5.5) |
+| **subst_patch_nested**: `N` readers `r_i = ${p.a.k_i.v}`, `p = ${o}`, `o.a` a width-`N` object with one unresolved field | `O(N)`: a patch answers "carries" without a field map (item 7) | 1000 → 0.18 s, 2000 → 0.38 s, 4000 → 0.83 s (before item 7: 0.69 s, 2.57 s, 11.6 s) |
+| **many_writes**: `k = [${?u}]` written `N` times | `O(N)`: a parse-time write does not copy the stack (item 8) | 7000 → 0.13 s, 14000 → 0.26 s, 28000 → 0.52 s (before item 8: 0.20 s, 0.64 s, 2.38 s) |
 
 A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". A §5.5 substituted object is not rewritten again when a substitution returns it (it carries no flag and no child that carries one): a chain of such wrappers makes every access O(depth). The model did that until #143, and `cyclic_chain_n2000` (§10.3) took 615 s there, about ×8 per doubling. py.hocon is O(N²) on it (×4, 2.6 s at N = 2000), which is the floor for its N²/2 output, and so is the model now. Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
 
@@ -512,7 +536,10 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
 
     It weighs 1 + the written-out weight of each piece or entry it keeps, recursively, the same as its written-out form.
   - A kept merge stack weighs 1 + **every entry it keeps**: the unresolved top and the lower entries under it. Under `allowUnresolved` those entries are part of the value the resolver returns (§8.2).
-  - A kept concatenation weighs 1 + **each resolved piece, not joined**, + each unresolved piece. An implementation that joins adjacent resolved pieces for its own representation still weighs them one by one. A type error among adjacent resolved pieces is still raised (E12). The concatenation is not joined, so nothing is charged at a join; it is charged when a lookup returns it.
+  - A kept concatenation weighs 1 + **each resolved piece, not joined**, + each unresolved piece. An implementation that joins adjacent resolved pieces for its own representation still weighs them one by one. A type error among adjacent resolved pieces is still raised (E12).
+  - A concatenation is kept only when one of its pieces is an unresolved substitution or a kept stack.
+  - An object or a list that merely *holds* an unresolved value is joined as §1.3 joins it: objects merge and lists concatenate. Next to a piece of another kind it is a type error, under `allowUnresolved` too (E12). So `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a WrongType error, not a kept concatenation. Lightbend 1.4.10 agrees, and dr43 pins it.
+  - A kept concatenation is never joined, so **nothing is charged at a join**, not even for the pieces an implementation joins or checks. It is charged only when a lookup returns it.
   - So a ring that also carries an unresolved required reference is charged as it doubles: `ring_str_unresolved10` / `12` / `16` and `ring_arr_unresolved12` stop on weight, while `ring_str_unresolved8` and `ring_arr_unresolved8` load.
 - **Written-out weight:** the own weight, plus the written-out weight of each item (a list) or of each field's value (an object). A value that appears in several places counts once per place. This is the size of the value written out as JSON, not the memory it shares.
 - Not normative: an implementation computes the written-out weight once per value instance and caches it, and may stop counting as soon as the count passes what is left of B.
@@ -632,13 +659,14 @@ The model runs with Python's recursion limit raised, so no host depth guard appl
 | J5 | EMPTY reached by an alias (§4.4) | aligned with Lightbend: absent for the original-path and environment lookups; a re-entry only when nothing is found | Treat it as a cycle at once (no environment lookup): differs from Lightbend whenever an environment variable named like the field is set. Treat it as fully absent (an undefined path): Lightbend-exact, but then E23 rule 1 cannot break such a cycle in step (b), which contradicts E23 rule 0 ("it does not count as an absent field"). Checked on the 248-case window corpus: the chosen rule changes no result except the env-set case (now Lightbend's `b = "bar"`). |
 | J6 | Limits after a cycle break (§10.3) | L = 100,000 lookups and B = 10,000 × V weight units, counted only in the region of an optional cycle break (from the break to the end of the outermost substitution frame; a self re-entry arms nothing); B has no cap; the error ResolutionLimit | Lightbend has no bound: it had not finished dense5 after 5 minutes, and it runs out of memory on a doubling string ring. The 1.14.x guards (py#68, go#218, rs#199, ts#241) arm for the whole resolve on the first cut and cap B at 2,000,000: one harmless break limits everything after it, and `copy_first_k500` fails. A region that ends with the frame the cycle re-entered loses the bound on rings. An uncapped B lets a ring next to a large document build an output that grows with the document (go.hocon#227's class). Object keys carry no weight, so renaming keys keeps the outcome (the principle above). |
 | J7 | Lookup through a kept stack under allowUnresolved (§3.4, §5.3, §8.2), o3co/xx.hocon#146 | the entries are walked from the top and the key is judged on its stack as the restriction leaves it (**raw** at the path's last segment): found once that stack ignores fallbacks, NotResolved if the walk reaches the kept unresolved value first, in every order (dr36–dr48). A path through a kept stack is looked up again from the root with no full result answering (§5.3). | Lightbend's peek (ConfigDelayedMergeObject.attemptPeekWithPartialResolve, :246-325) is the same walk up to the kept value, on whatever value it holds at that moment. (Where an unresolved list or a resolved non-object comes first, Lightbend answers "not found" and this document J1's "found".) It is order-independent on `x = ${?unset}`, on a missing `x` and on `x = {m = 1}` (NotResolved), and on `x = 1` (`1`); this document gives the same. On `a = {x = ${r}}` / `r = 5` it depends on key names: `5` when `a` is resolved before the reader (dr42's names), NotResolved when the reader is resolved first (dr41); the same through `a = ${t}` (dr43) and through a nested copy (dr44). (A) Judge the key on its resolved value: `5` in every order, Lightbend's other answer. Both A and the rule taken are order-independent; the tie-break is J2's precedent: presence is judged on the raw value, so deciding it resolves nothing, meets no cycle and is charged nothing under §10.3. (B) Raw presence as in J1 (found when an object entry has the key, otherwise §7.2): order-independent, but it rejects Lightbend's order-independent NotResolved. Before #146 the model walked as in B but let a memoized result answer first, so `${?c.x}` through `c = ${a}` read the environment or was omitted depending on line order. |
+| J8 | Marker identity of a reference that §5.5 creates (§6.1, §10.1) | (its origin, its path). The origin is the document `Subst` at the root of the chain. It is the same marker however often §5.5 creates the reference. This restores §10.1's termination guarantee. It changes no value against Lightbend on rv150–rv153, the corpus or the fixtures. | Mark it by instance, as Lightbend does (`ResolveContext.cycleMarkers` is an identity set). Lightbend avoids the fresh-instance chain because its look-back replaces the node in the partly resolved tree. Our look-back is a lazy overlay with path mappings, which §10.2 requires, so a merged-leaf look-back (J3) rebuilds the object, and every round creates a new reference. Marked by instance, that recursed without bound in the model, py and ts (rv150–rv153, fuzz fzA/013446). Marking by the view as well does not help: the path mappings grow every round. Under `allowUnresolved`, fzN/707118 becomes a cycle error where an instance-marked resolver found a value; Lightbend leaves its references unresolved. |
 
 ## 12. Acceptance
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv149`)** has 149 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 134 are Lightbend-aligned (1.4.10): 108 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4 (they recursed without bound before it). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv153`)** has 153 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 138 are Lightbend-aligned (1.4.10): 112 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4, and rv150–rv153 the marker of a created reference (§6.1). Both groups recursed without bound before. rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
   - 14 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
     - `e23-view-reentry`: rv114, rv116, rv131;
@@ -664,8 +692,8 @@ Rules for the implementations:
 - Today's prior / reset-key / fold code is replaced by §2–§3 and must not remain as a second path.
 - The perf probes of §10.2 stay within their bounds.
 
-The reference model was checked against Lightbend **1.4.10** on a 275-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
-- 249 cases agree with Lightbend.
+The reference model was checked against Lightbend **1.4.10** on a 279-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
+- 253 cases agree with Lightbend.
 - The other 26 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `interim-128` 7, and Lightbend artefacts (J1, J2) 6.
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
 

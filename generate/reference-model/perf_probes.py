@@ -14,6 +14,9 @@ and the growth factor per doubling.
 | subst_patch   | N readers `r_i = ${p.k_i.v}`, `p = ${o}`, o width-N with one unresolved key | O(N)   | ~2     |
 | subst_overlay | the same readers, `p = ${o}`, `o = ${base}` / `o { u = ${?nope} }`         | O(N)   | ~2     |
 | shared_overlay| N levels `o_i = ${o_(i-1)}` written twice (each level merges one object twice) | O(N^2) | ~4     |
+| selfcat_large | selfcat at larger N: an overlay lists keys through §5.5 wrappers (item 6)   | O(N^2) | ~4     |
+| subst_patch_nested | N readers `r_i = ${p.a.k_i.v}`, `p = ${o}`, `o.a` width-N, one unresolved (item 7) | O(N) | ~2 |
+| many_writes   | `k = [${?u}]` written N times: parse-time writes do not copy the stack (item 8) | O(N) | ~2 |
 
 The four implementations run the same shapes in their own benchmarks and must stay within
 the same bounds. A factor clearly above them means a merge, a restricted object or a
@@ -55,6 +58,15 @@ SHAPES = {
                                              't = ${o%d}' % n, 'o0 = { u = ${?nope} }', 'o1 = ${o0}', 'o1 { u = 1 }']
                                             + ['o%d = ${o%d}' % (i, i - 1) for i in range(2, n + 1) for _ in range(2)]) + '\n',
                        lambda r, n: r['r'] == 0, (100, 200, 400), (50, 100)),
+    # §10.2 item 6: listing an overlay's keys walks through §5.5 wrappers (O(N^3) at large N otherwise)
+    'selfcat_large': (lambda n: 'a = {}\n' + ''.join('a = ${a} {k%d = %d}\n' % (i, i) for i in range(n)),
+                      lambda r, n: len(r['a']) == n, (400, 800, 1600), (200, 400)),
+    # §10.2 item 7: a patch answers "carries ignored fallbacks" without a field map
+    'subst_patch_nested': (lambda n: ''.join('r%d = ${p.a.k%d.v}\n' % (i, i) for i in range(n))
+                           + 'p = ${o}\no = { a = { u = ${?nope}, %s } }\n' % ', '.join('k%d { v = %d }' % (i, i) for i in range(n)),
+                           lambda r, n: r['r%d' % (n - 1)] == n - 1, (1000, 2000, 4000), (500, 1000)),
+    # §10.2 item 8: parse-time writes to one key do not copy its stack
+    'many_writes': (lambda n: 'k = [${?u}]\n' * n, lambda r, n: r['k'] == [], (7000, 14000, 28000), (3500, 7000)),
 }
 
 

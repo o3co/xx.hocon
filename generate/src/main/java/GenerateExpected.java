@@ -509,6 +509,12 @@ public class GenerateExpected {
         "resolution-model/rv145-limit-region-ends-with-outermost-frame.conf",
         "resolution-model/rv146-limit-budget-62-values-edge-cases.conf",
         "resolution-model/rv148-limit-budget-escaped-surrogates-loads.conf",
+        // rv150-rv153: a reference §5.5 creates is one marker however often it is created
+        // (resolution-model §6.1 / §10.1, round 3; recursed without bound in the model, py and ts)
+        "resolution-model/rv150-created-subst-marker-reader-first.conf",
+        "resolution-model/rv151-created-subst-marker-reader-last.conf",
+        "resolution-model/rv152-created-subst-marker-other-field.conf",
+        "resolution-model/rv153-created-subst-marker-pluseq.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl

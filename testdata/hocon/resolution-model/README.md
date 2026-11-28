@@ -168,3 +168,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv147-limit-budget-61-values-edge-cases` | o3co-limit (`.error`) | §10.3: rv146 with 61 values, B = 610,000; fails with the weight limit |
 | `rv148-limit-budget-escaped-surrogates-loads` | lightbend (json) | §10.3: text is weighed after escape decoding (`\uD83D\uDE00` is one 4-byte character); 48 values, 475,163 built, loads |
 | `rv149-limit-budget-escaped-surrogates-fails` | o3co-limit (`.error`) | §10.3: rv148 with 47 values; fails with the weight limit |
+| `rv150-created-subst-marker-reader-first` | lightbend (json) | §6.1 / §10.1: a reference §5.5 creates is one marker (origin, path) however often it is created; ts.hocon#249 / fuzz fzA/013446 (the model, py and ts recursed without bound) |
+| `rv151-created-subst-marker-reader-last` | lightbend (json) | rv150 with the reader written last |
+| `rv152-created-subst-marker-other-field` | lightbend (json) | the rv150 shape across two fields (sibling search) |
+| `rv153-created-subst-marker-pluseq` | lightbend (json) | the rv150 shape with `+=` in the concatenated object (sibling search) |
