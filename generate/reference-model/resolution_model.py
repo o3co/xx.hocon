@@ -34,8 +34,9 @@ class Field:
         s.origin = origin if origin is not None else s
         s._content = None
     def content(s):
-        """A merged leaf's identity (§3.5): its path and the entry instances it was built from (taken
-        from its origin, so an alias of it has the same identity)."""
+        """A merged leaf's identity (§3.5): the entry instances it was built from. A field derived
+        from another (an alias, a §5.5 rewrite) answers with its origin's, so it has the same identity."""
+        if s.origin is not s: return s.origin.content()
         if s._content is None: s._content = tuple(id(x) for x in s.stack)
         return s._content
     def __repr__(s): return 'F(%s:%r)' % ('.'.join(s.path), s.stack)
@@ -52,7 +53,7 @@ class Obj(Val):
     def keys(s): return list(s.fields)
     def is_resolved(s):
         if s._res is None or PHASE[0] != 'resolve':
-            s._res = all(len(f.stack) == 1 and resolved(f.stack[0]) for f in s.fields.values())
+            s._res = all(field_resolved(f) for f in s.fields.values())
         return s._res
     def carries(s):
         if s._car is None or PHASE[0] != 'resolve':
@@ -77,7 +78,7 @@ class Overlay(Obj):
     @flag.setter
     def flag(s, v): pass
     def append(s, layer):                     # only while a walk still owns this overlay (§3.2 W5)
-        s.layers.append(layer); s._cache = {}; s._fields = None; s._res = s._car = s._unres = None
+        s.layers.append(layer); s._cache = {}; s._fields = None; s._res = s._car = None
     def get_field(s, k):
         if s._fields is not None: return s._fields.get(k)
         if k in s._cache: return s._cache[k]
@@ -115,8 +116,12 @@ class Overlay(Obj):
     def unresolved(s):
         # A key resolved in every layer that has it is resolved in the merge (F2/F5/F6 keep it so),
         # so only the keys some layer has unresolved are merged and looked at (§10.2).
-        seen = set()
+        # A resolved layer (its answer is cached) has nothing to give, and a layer met twice (an object
+        # merged with itself) is looked at once: a nested overlay is never walked twice.
+        seen, met = set(), set()
         for layer in s.layers:
+            if id(layer) in met or layer.is_resolved(): continue
+            met.add(id(layer))
             for k in layer.unresolved():
                 if k in seen: continue
                 seen.add(k)
@@ -509,17 +514,18 @@ class SubRef:
 def _kpath(k): return k[2] if k[0] == 'slot' else k[1]
 
 class View:
-    """Maps document slots (key ('slot', id, path)) and synthesized slots by path (key ('path', path))."""
+    """Maps document slots by identity (key ('slot', id, path)) and merged leaves by path and entries
+    (key ('path', path, entries), §3.5)."""
     def __init__(s, m=None):
         s.m = m or {}
         s.key = frozenset((k, id(v)) for k, v in s.m.items())
         s.slot_key = frozenset((k, id(v)) for k, v in s.m.items() if k[0] == 'slot')   # §6.1 markers
     def get(s, F):
-        if F.synth: return s.m.get(('path', F.path, F.origin.content()))
+        if F.synth: return s.m.get(('path', F.path, F.content()))
         return s.m.get(('slot', id(F.origin), F.origin.path))
     def with_(s, F, sub):
         m = dict(s.m)
-        m[('path', F.path, F.origin.content()) if F.synth else ('slot', id(F.origin), F.origin.path)] = sub
+        m[('path', F.path, F.content()) if F.synth else ('slot', id(F.origin), F.origin.path)] = sub
         return View(m)
     def below(s, path, strict=False):
         n = len(path)
