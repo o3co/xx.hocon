@@ -387,6 +387,8 @@ An undefined (MISSING) optional:
 ### 8.3 `withFallback(receiver, fallback)` [E12; LB SimpleConfigObject.mergedWithObject]
 
 - The roots combine as `fallback(receiver's root stack, fallback's root stack)`. Per key this is the §2.1 rules: the receiver's assignments are on top, and a receiver value that ignores fallbacks drops the fallback's entries (F2).
+- A resolved Config merged again (`withFallback`, `resolveWith`, `getConfig(…).withFallback`) keeps its objects' ignoresFallbacks and its strings' quotedness as resolution left them, as Lightbend's resolved values do. Being resolved first changes neither: a resolved `a = null` / `a = {x = 1}` still drops a fallback's `a` entries, whether or not its resolve had substitutions to evaluate, and a resolved unquoted `" "` is still dropped after a list (§1.3 rule 3). [`deferred-resolution/` dr33, dr34, dr35]
+  - This keeps marks on the values of the Config itself. A `Subst` that copies an object out of a resolved Config still follows §5.5, which clears the flag: `resolveWith` of `b = {helper = 0}${a}` against a resolved `a = null` / `a = {x = 1}` gives `b = {helper: 0, x: 1}` (Lightbend 1.4.10).
 - **Key order**: the receiver's keys first, in the receiver's order, then the keys that only the fallback has. This applies at every object level merged by this call. It overrides F5's parse-time order. [E23 terms: "Config combined with withFallback puts the receiver's keys first"; §11 J4]
 - Look-back crosses layers as in E12 (dr04–dr06).
 - The order only decides which field is resolved first. W5 folds during resolution merge entries that are already resolved, so the key order of a folded result never changes a value. It is not asserted: fixtures compare JSON objects regardless of key order.
@@ -478,6 +480,7 @@ The fixtures that pin this document:
     - `o3co-J2`: rv115, rv122 (rv123 is its key-renamed variant, where Lightbend agrees).
   - 1 is `pending-step-b` (rv121).
 - **`testdata/hocon/deferred-resolution/` dr31 / dr32** pin J4.
+- **`testdata/hocon/deferred-resolution/` dr33–dr35** pin the resolved-Config rule of §8.3 (ignoresFallbacks and quotedness kept). All three are Lightbend-generated.
 - **zig-hocon conformance rows**, which arrive with the suite vendoring (#132), referenced by ID. Rows where Lightbend 1.4.10 differs from the suite are marked †.
 
 | expectation | rows |

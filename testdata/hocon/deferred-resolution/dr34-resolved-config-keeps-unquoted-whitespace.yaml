@@ -1,0 +1,44 @@
+# dr34 — a resolved Config merged again keeps its strings' quotedness (resolution-model §8.3)
+#
+# Fallback: `x = ${?p} ${?q}`, resolved first with neither `p` nor `q` defined.
+#           Both optionals are omitted, so `x` is the unquoted whitespace " ".
+# Receiver: `a = [1]${x}` (unresolved), merged over the resolved fallback.
+#
+# §1.3 rule 3 drops an unquoted whitespace-only string after a list. Lightbend's
+# resolved string keeps its unquotedness through withFallback, so `a = [1]`, as
+# when the same text is parsed and resolved in one go. A value that became
+# quoted on the way would hit rule 4 instead: a WrongType error.
+#
+# Expected: `{a: [1], x: " "}` — NOT a WrongType error.
+
+description: A fallback resolved before withFallback keeps its strings' quotedness; the unquoted " " from `${?p} ${?q}` is dropped after a list, so `a = [1]`.
+xref: [E12, E5, resolution-model-8.3, py.hocon#67]
+
+sources:
+  receiver:
+    parseString: |
+      a = [1]${x}
+    parseOptions:
+      resolveSubstitutions: false
+
+  fb:
+    parseString: |
+      x = ${?p} ${?q}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: fb, as: f0 }
+  - { op: resolve, this: f0, allowUnresolved: false, useSystemEnvironment: false, as: f1 }
+  - { op: take, source: receiver, as: r0 }
+  - { op: withFallback, this: r0, other: f1, as: r1 }
+  - { op: resolve, this: r1, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": [1],
+      "x": " "
+    }
