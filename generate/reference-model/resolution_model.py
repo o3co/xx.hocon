@@ -25,14 +25,18 @@ class Lst(Val):
     def __repr__(s): return 'L%r' % (s.items,)
 class Field:
     """A slot: (object, key). `stack` is top first. synth=True: a merged leaf built while resolving (§3.5),
-    mapped by path. `origin`: the document slot this field stands for (itself, or the slot whose
-    view-mapped stack it carries through a restricted lookup, §3.4)."""
+    mapped by its path and its origin's entries. `origin`: the slot this field stands for: itself, or
+    the slot it derives from (an alias carrying the view-mapped stack through a restricted lookup,
+    §3.4, or a §5.5 rewrite). An alias keeps `synth` and `origin`: an alias of a merged leaf is that
+    merged leaf, never a document slot (§10.1)."""
     def __init__(s, key, stack, path, synth=False, origin=None):
         s.key, s.stack, s.path, s.synth = key, stack, tuple(path), synth
         s.origin = origin if origin is not None else s
         s._content = None
     def content(s):
-        """A merged leaf's identity (§3.5): its path and the entry instances it was built from."""
+        """A merged leaf's identity (§3.5): the entry instances it was built from. A field derived
+        from another (an alias, a §5.5 rewrite) answers with its origin's, so it has the same identity."""
+        if s.origin is not s: return s.origin.content()
         if s._content is None: s._content = tuple(id(x) for x in s.stack)
         return s._content
     def __repr__(s): return 'F(%s:%r)' % ('.'.join(s.path), s.stack)
@@ -41,7 +45,7 @@ class Obj(Val):
         s._fields = fields if fields is not None else {}
         s.flag = flag                                   # ignoresFallbacks
         s.frozen = PHASE[0] == 'resolve'                # values built while resolving never change
-        s._res = s._car = None
+        s._res = s._car = s._unres = None
     @property
     def fields(s): return s._fields
     def get_field(s, k): return s.fields.get(k)
@@ -49,12 +53,18 @@ class Obj(Val):
     def keys(s): return list(s.fields)
     def is_resolved(s):
         if s._res is None or PHASE[0] != 'resolve':
-            s._res = all(len(f.stack) == 1 and resolved(f.stack[0]) for f in s.fields.values())
+            s._res = all(field_resolved(f) for f in s.fields.values())
         return s._res
     def carries(s):
         if s._car is None or PHASE[0] != 'resolve':
             s._car = s.flag or any(carries_stack(f.stack) for f in s.fields.values())
         return s._car
+    def unresolved(s):
+        """The keys whose field is not resolved (§10.2). A plain object lists them once; the objects
+        built while resolving (Overlay, Patch, Substituted) yield them lazily, without a field map."""
+        if s._unres is None or PHASE[0] != 'resolve':
+            s._unres = [k for k, f in s.fields.items() if not field_resolved(f)]
+        return iter(s._unres)
 
 class Overlay(Obj):
     """§10 lazy merge of objects built while resolving: `layers` top first, merged with F1-F7 only on demand.
@@ -103,9 +113,22 @@ class Overlay(Obj):
         if s._fields is None:
             s._fields = {k: s.get_field(k) for k in s.keys()}
         return s._fields
+    def unresolved(s):
+        # A key resolved in every layer that has it is resolved in the merge (F2/F5/F6 keep it so),
+        # so only the keys some layer has unresolved are merged and looked at (§10.2).
+        # A resolved layer (its answer is cached) has nothing to give, and a layer met twice (an object
+        # merged with itself) is looked at once: a nested overlay is never walked twice.
+        seen, met = set(), set()
+        for layer in s.layers:
+            if id(layer) in met or layer.is_resolved(): continue
+            met.add(id(layer))
+            for k in layer.unresolved():
+                if k in seen: continue
+                seen.add(k)
+                if not field_resolved(s.get_field(k)): yield k
     def is_resolved(s):
         if s._res is None:
-            s._res = all(l.is_resolved() for l in s.layers) or Obj.is_resolved(s)
+            s._res = all(l.is_resolved() for l in s.layers) or next(s.unresolved(), None) is None
         return s._res
     def carries(s):
         if s._car is None:
@@ -128,6 +151,14 @@ class Patch(Obj):
         return s._fields
     def get_field(s, k):
         return (s.field if k == s.key else s.base.get_field(k))
+    def unresolved(s):
+        # §10.2: only the replaced key can differ from the base, so no field map is built
+        for k in s.base.unresolved():
+            if k != s.key: yield k
+        if s.field is not None and not field_resolved(s.field): yield s.key
+    def is_resolved(s):
+        if s._res is None: s._res = next(s.unresolved(), None) is None
+        return s._res
 
 class Substituted(Obj):
     """§5.5 lazily: `base` as a substitution returns it. Flags are cleared, and in an unresolved base a
@@ -136,16 +167,18 @@ class Substituted(Obj):
     def __init__(s, base, S, path):
         Obj.__init__(s, None, False)
         s.base, s.S, s.path, s._fields, s._cache = base, S, path, None, {}
-        s.defer = not base.is_resolved()
     def get_field(s, k):
+        # One rule for a resolved and an unresolved base: for a resolved base it gives the same
+        # children (every child object is resolved, and nothing else carries), without asking
+        # whether the whole base is resolved, which would build its field map (§10.2).
         if s._fields is not None: return s._fields.get(k)
         if k in s._cache: return s._cache[k]
         f = s.base.get_field(k)
         if f is not None:
             single = len(f.stack) == 1 and isinstance(f.stack[0], Obj)
-            if single and (not s.defer or f.stack[0].is_resolved() or carries_stack(f.stack)):
+            if single and (f.stack[0].is_resolved() or carries_stack(f.stack)):
                 f = Field(k, [Substituted(f.stack[0], s.S, s.path + (k,))], f.path, f.synth, f.origin)
-            elif s.defer and carries_stack(f.stack):
+            elif carries_stack(f.stack):
                 f = Field(k, [Subst(s.path + (k,), s.S.optional, s.S.prefix)], f.path, True)
                 KEEP.append(f)                      # transient substitutions: ids must stay unique
         s._cache[k] = f
@@ -157,6 +190,7 @@ class Substituted(Obj):
             s._fields = {k: s.get_field(k) for k in s.base.keys()}
         return s._fields
     def is_resolved(s): return s.base.is_resolved()
+    def unresolved(s): return s.base.unresolved()     # the rewrite keeps each child resolved or not
     def carries(s): return False
 
 class Subst(Val):
@@ -181,6 +215,8 @@ def resolved(v):
     if isinstance(v, Lst): return all(resolved(i) for i in v.items)
     if isinstance(v, Obj): return v.is_resolved()
     return False
+
+def field_resolved(f): return len(f.stack) == 1 and resolved(f.stack[0])
 
 def ignores(v):                                     # §1.2
     if isinstance(v, Scalar): return True
@@ -478,7 +514,8 @@ class SubRef:
 def _kpath(k): return k[2] if k[0] == 'slot' else k[1]
 
 class View:
-    """Maps document slots (key ('slot', id, path)) and synthesized slots by path (key ('path', path))."""
+    """Maps document slots by identity (key ('slot', id, path)) and merged leaves by path and entries
+    (key ('path', path, entries), §3.5)."""
     def __init__(s, m=None):
         s.m = m or {}
         s.key = frozenset((k, id(v)) for k, v in s.m.items())
@@ -610,7 +647,7 @@ class Resolver:
         if isinstance(m, Empty): return o                                                 # §4.3: left for find
         if not rest:
             if m is F.stack: return o
-            return Patch(o, k, Field(k, m, F.path, False, F.origin))   # §3.4: the view's stack, same document slot
+            return Patch(o, k, Field(k, m, F.path, F.synth, F.origin))   # §3.4: the view's stack, the same slot
         r = s.value_of(F, view, rest, need_path=rest)
         if r is MISSING: return Patch(o, k, None)
         return Patch(o, k, Field(k, r.stack if isinstance(r, Partial) else [r], F.path, True))
