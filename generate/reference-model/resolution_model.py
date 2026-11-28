@@ -627,7 +627,10 @@ class Resolver:
         s.lookups = 0               # §10.3: lookups started while armed
         s.weight = 0                # §10.3: weight built while armed
         s.wcache = {}               # §10.3: written-out weight per value instance (saturating)
-        s.raw = 0                   # J7: > 0 while a kept stack is walked again on raw stacks (§5.3)
+        s.raw = 0                   # J7: > 0 during find's second descent through a kept stack (§5.3)
+        # J7: restricted results computed during such descents, where no full result answered; reused only
+        # by them (a separate memo, journalled like the others, §5.4)
+        s.rawst, s.rawsub = {}, {}
 
     def charge(s, w, at):
         s.weight += w
@@ -670,12 +673,14 @@ class Resolver:
             # §5.3: a full result satisfies a restricted request, except that presence is judged on the raw value;
             # and never while a kept stack is walked again (J7), so a leaf stays as the restriction leaves it
             if not s.raw and (need_path is None or has_path(full, need_path)): return full
-        if restrict is not None and not s.raw:
-            r = s.stmemo.get((id(F), id(st), vk, restrict))
+        # restricted results: the memo, or during the second descent (J7) that descent's own memo only
+        memo = s.rawst if s.raw and restrict is not None else s.stmemo
+        if restrict is not None:
+            r = memo.get((id(F), id(st), vk, restrict))
             if r is not None: return r
         r = s.walk(F, st, view, restrict)
         if r is not MISSING:
-            s.remember(s.stmemo, (id(F), id(st), vk, restrict), r)
+            s.remember(memo, (id(F), id(st), vk, restrict), r)
             s.keep.append((F, st))                 # keep the keyed objects alive, so their ids are never reused
         return r
 
@@ -820,10 +825,14 @@ class Resolver:
             hit = s.smemo[id(S)]
             # §5.3: a full result answers a restricted request, except that presence is judged on the raw
             # value -- in the view that produced the memoized result, not in the caller's view.
-            # While find descends again through a kept stack (§8.2, J7), no full result answers at all.
-            if not (restrict and (s.raw or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
+            # While find descends again through a kept stack (§8.2, J7), an object or a kept stack never
+            # answers; a value with no keys (a scalar, a list, a value kept unresolved) still does.
+            if not (restrict and ((s.raw and isinstance(hit, (Obj, Partial)))
+                                  or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
                 return hit
             view = s.smemo_view[id(S)]
+        rk = (id(S), view.key, restrict) if s.raw and restrict else None
+        if rk is not None and rk in s.rawsub: return s.rawsub[rk]     # J7: computed within this descent
         mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
         if mk in s.active: raise ReEntry('marker', mk)
         if s.armed:                                   # §10.3: a lookup started while armed
@@ -851,6 +860,7 @@ class Resolver:
             s.active.discard(mk)
             s.depth -= 1
             if s.depth == 0: s.armed = False          # §10.3: the outermost frame closes the region
+        if rk is not None and (r is not MISSING or caught): s.remember(s.rawsub, rk, r)
         if restrict is None or (isinstance(r, Val) and resolved(r)) or r is MISSING:
             if id(S) in s.smemo and restrict is None: return s.smemo[id(S)]   # first completed result wins
             if id(S) in s.smemo: return r

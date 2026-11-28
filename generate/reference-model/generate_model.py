@@ -83,10 +83,10 @@ def read_scenario(path):
             parseOptions:            (optional; only resolveSubstitutions: false)
               resolveSubstitutions: false
         build:
-          - { op: take, source: <id>, as: <name> }
-          - { op: resolve, this: <name>, allowUnresolved: <bool>, useSystemEnvironment: false[, as: <name>] }
+          - { op: take, source: <id>, as: <name other than result> }
+          - { op: resolve, this: <name>, allowUnresolved: <bool>, useSystemEnvironment: false[, as: result] }
         expect:
-          outcome: error             with errorCategory (and errorAt: 1, the resolve step, if given)
+          outcome: error             with errorCategory and errorAt: 1 (the resolve step; the source must parse)
           outcome: success           with json: |- (a resolved result), and isResolved: true if given
 
     Each section is read only from its own top-level block, and the HOCON text is opaque.
@@ -94,7 +94,10 @@ def read_scenario(path):
     lines = open(path, encoding='utf-8').read().split('\n')
     sections, cur = {}, None
     for l in lines:
-        if not l.strip() or l.lstrip().startswith('#') and not l.startswith(' '): continue
+        if not l.strip():
+            if cur is not None: sections[cur].append('')     # blank lines stay (a block scalar keeps them)
+            continue
+        if l.startswith('#'): continue                       # a top-level comment
         if not l.startswith(' '):
             m = re.match(r'^([A-Za-z]+):\s*(.*)$', l)
             if not m: fail('%s: unexpected line %r' % (path, l))
@@ -110,9 +113,10 @@ def read_scenario(path):
             n = len(l) - len(l.lstrip(' '))
             if l.strip() and n <= ind: break
             if sub is None and l.strip(): sub = n
-            out.append(l[sub:] if sub is not None else '')
+            out.append(l[sub:] if sub is not None and l.strip() else '')
+        while out and not out[-1]: out.pop()                 # trailing blank lines belong to no block
         return out
-    if sections.get('lightbendSkip') != ['true']:
+    if [x for x in sections.get('lightbendSkip', []) if x.strip()] != ['true']:
         fail('%s: a scenario with an .expectation.md must be lightbendSkip: true (otherwise its expected file comes from Lightbend)' % path)
     allowed = {'description', 'xref', 'lightbendSkip', 'sources', 'build', 'expect'}
     if set(sections) - allowed: fail('%s: sections %s are outside the modelled subset' % (path, sorted(set(sections) - allowed)))
@@ -131,12 +135,19 @@ def read_scenario(path):
         if not l.strip(): continue
         m = re.match(r'^  - \{(.*)\}\s*$', l)
         if not m: fail('%s: build step %r is not a one-line flow mapping' % (path, l.strip()))
-        steps.append(dict(re.findall(r'(\w+):\s*([\w.]+)', m.group(1))))
+        step = {}
+        for item in m.group(1).split(','):
+            kv = re.fullmatch(r'\s*([A-Za-z]+):\s*([A-Za-z0-9_]+)\s*', item)
+            if not kv or kv.group(1) in step: fail('%s: build step field %r is outside the modelled subset' % (path, item.strip()))
+            step[kv.group(1)] = kv.group(2)
+        steps.append(step)
     if len(steps) != 2 or steps[0].get('op') != 'take' or steps[1].get('op') != 'resolve':
         fail('%s: the model runs only the build `take` then `resolve`' % path)
     take, res = steps
-    if set(take) != {'op', 'source', 'as'} or take['source'] != ids[0]:
-        fail('%s: `take` must take the source %r' % (path, ids[0]))
+    if set(take) != {'op', 'source', 'as'} or take['source'] != ids[0] or take['as'] == 'result':
+        fail('%s: `take` must take the source %r into an artifact other than `result`' % (path, ids[0]))
+    if res.get('as', 'result') != 'result':
+        fail('%s: `resolve` must produce the artifact `result` (the one expect is asserted against)' % path)
     if res.get('this') != take['as'] or set(res) - {'op', 'this', 'allowUnresolved', 'useSystemEnvironment', 'as'}:
         fail('%s: `resolve` must resolve %r, with allowUnresolved / useSystemEnvironment only' % (path, take['as']))
     if res.get('useSystemEnvironment') != 'false':
@@ -154,8 +165,8 @@ def read_scenario(path):
     if outcome == 'error':
         if set(fields) - {'outcome', 'errorCategory', 'errorAt'}:
             fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - {'outcome', 'errorCategory', 'errorAt'})))
-        if 'errorAt' in fields and fields['errorAt'][1] != '1':
-            fail('%s: errorAt must be 1 (the resolve step) or absent' % path)
+        if fields.get('errorAt', (0, None))[1] != '1':
+            fail('%s: errorAt must be 1 (the resolve step)' % path)
         cat = fields.get('errorCategory', (0, None))[1]
         if cat not in ('NotResolved', 'ResolveError', 'TypeError', 'CycleError'):
             fail('%s: errorCategory %r is outside the modelled subset' % (path, cat))
@@ -171,6 +182,11 @@ def read_scenario(path):
 
 def check_scenario(path, rel):
     doc, au, outcome, want = read_scenario(path)
+    # The source must parse: an error then comes from the resolve step (errorAt 1), not from parseString.
+    model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
+    try: model.parse_file(path, doc)
+    except (SyntaxError, model.HardError) as e:
+        fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
     result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
     if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
     if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
@@ -199,7 +215,9 @@ def main():
             rel = '%s/%s.conf' % (group, name)
             scenario = os.path.join(dirpath, name + '.yaml')
             if not os.path.exists(conf) and os.path.exists(scenario):
-                read_expectation(os.path.join(dirpath, f))
+                kind = read_expectation(os.path.join(dirpath, f))['kind']
+                if not kind.startswith('o3co-J'):
+                    fail('%s: a scenario sidecar must be an o3co-J* decision, not %r' % (f, kind))
                 check_scenario(scenario, '%s/%s.yaml' % (group, name))
                 scenarios += 1
                 continue

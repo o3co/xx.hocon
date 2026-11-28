@@ -184,6 +184,8 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr42 | `dr42-kept-stack-lookup-raw-reader-last.yaml` | error | dr41 with the reader last → NotResolved; `lightbendSkip` (Lightbend gives `5` for these key names), `o3co-J7` `.expectation.md` |
 | dr43 | `dr43-kept-stack-lookup-alias-reader-last.yaml` | error | dr42 with the object entry written through `a = ${t}` (memoized `{x: 5}` when the reader runs last) → NotResolved; `lightbendSkip`, `o3co-J7` `.expectation.md` |
 | dr44 | `dr44-kept-stack-lookup-nested-copy-reader-last.yaml` | error | dr43 read through a nested copy (`d = {c = ${a}}`, `${?d.c.x}`) → NotResolved; `lightbendSkip`, `o3co-J7` `.expectation.md` |
+| dr45 | `dr45-kept-stack-lookup-alias-reader-first.yaml` | error | dr43 with the reader first → NotResolved (Lightbend agrees in this order) |
+| dr46 | `dr46-kept-stack-lookup-nested-copy-reader-first.yaml` | error | dr44 with the reader first → NotResolved (Lightbend agrees in this order) |
 
 ## Per-impl override notes
 
