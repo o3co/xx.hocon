@@ -475,6 +475,8 @@ public class GenerateExpected {
         "resolution-model/rv126-pe013-nonempty-base.conf",
         "resolution-model/rv127-presence-below-first-key.conf",
         "resolution-model/rv128-presence-below-first-key-reader-first.conf",
+        "resolution-model/rv129-substituted-object-drops-ignored-fallbacks.conf",
+        "resolution-model/rv130-concat-list-element-whitespace.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl

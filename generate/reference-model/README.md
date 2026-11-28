@@ -72,7 +72,7 @@ What the generator writes:
 
 - When `docs/resolution-model.md` changes, change `resolution_model.py` in the same PR and run
   `make generate-model`.
-- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (265 cases). It agrees on every
+- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (268 cases). It agrees on every
   case except the classified E23 / o3co ones; `window-corpus.json` lists each case with both results and
   its verdict.
 - A case the model and Lightbend disagree on, but that no E23 rule or §11 decision explains, is a bug

@@ -17,7 +17,7 @@ Related documents:
 
 Every rule carries one tag:
 
-- **[LB *File.java:line*]**: a Lightbend config **1.4.10** mechanism (the oracle since xx.hocon#141), reproduced exactly. Where 1.4.10 changed a 1.4.9 mechanism, the rule says so. Paths are relative to `config/src/main/java/com/typesafe/config/impl/`. Citations are against the 1.4.9 source tree.
+- **[LB *File.java:line*]**: a Lightbend config **1.4.10** mechanism (the oracle since xx.hocon#141), reproduced exactly. Where 1.4.10 changed a 1.4.9 mechanism, the rule says so. Paths are relative to `config/src/main/java/com/typesafe/config/impl/`. Citations are against the 1.4.10 source tree.
 - **[E23]**: the o3co convention in [E23](extra-spec-conventions.md#e23), where it deliberately departs from Lightbend. **[E23-am1]** … **[E23-am4]** are the E23 amendments listed in §13. am1–am3 are in E23 on xx.hocon#138; am4 is proposed and assumed here.
 - **[E17]**, **[E12]**: other o3co conventions.
 - **[interim → step (b)]**: a temporary rule. Step (b) replaces it with E23 rule 1.
@@ -60,7 +60,7 @@ Pieces are joined left to right. Each step joins the last built value `L` with t
 0. If one side is an object and the other a list, the object is first converted to a list by the S15 numeric-key conversion (S15.3–S15.5: non-integer keys are ignored, and there is no conversion when no eligible key remains), as in `numeric-obj-array/`. [LB ConfigConcatenation.java:98-104, DefaultTransformer]
 1. `L` and `R` are both objects: the result is `fallback([R], [L])` (§2.1). The right piece is on top.
 2. `L` and `R` are both lists: the result is their concatenation.
-3. `L` is a list or an object, and `R` is an unquoted string that is **whitespace only**: `R` is dropped. Any other text after a list or an object (`[1] s`, `{ b: 1 } x`, a substituted `s`) falls through to rule 4 and is a WrongType error. This applies to the parse-time joins of §1.4 and to the resolve-time joins alike [E5; LB 1.4.10 ConfigConcatenation.java:84-89, 114-116, lightbend/config#862]. 1.4.9 dropped any unquoted text here (zig 051 resolved); 1.4.10 rejects it (zig 051 and 067 are errors).
+3. `L` is a list or an object, and `R` is an unquoted string that is **whitespace only** (every character is a Java whitespace character, U+00A0, U+2007, U+202F or U+FEFF) [LB ConfigImplUtil.isWhitespace]: `R` is dropped. Any other text after a list or an object (`[1] s`, `{ b: 1 } x`, a substituted `s`) falls through to rule 4 and is a WrongType error. This applies to the parse-time joins of §1.4 and to the resolve-time joins alike [E5; LB 1.4.10 ConfigConcatenation.java:84-89, 114-116, lightbend/config#862]. 1.4.9 dropped any unquoted text here (zig 051 resolved); 1.4.10 rejects it (zig 051 and 067 are errors).
 4. Otherwise both are rendered to strings and joined. If either is an object or a list, the result is a WrongType error, which aborts the resolve.
 
 An optional piece that resolves to MISSING is omitted. If every piece is omitted, the concatenation is MISSING. [LB ConfigConcatenation.java:184-234]
@@ -91,7 +91,7 @@ Repeated assignment, dotted paths, includes, the merges in §3.2 W5 and the API 
 `merge(t, e)` is a new `Obj` [LB SimpleConfigObject.java:339-385]:
 
 - A key present in both gets a new slot whose stack is `fallback(t.k, e.k)`.
-- A key present in only one keeps **the same slot** (same identity).
+- A key present in only one keeps **the same slot** (same identity). So does a key whose top stack ignores fallbacks: F2 returns that stack unchanged, and the merged key is the top's slot. This holds for the parse-time merge and for the lazy resolve-time merge of §10.2 alike, so a slot's look-back is a document-slot view (§4.1) however its object was merged (rv131).
 - Key order is `e`'s keys first, in `e`'s order, then the keys only `t` has, in `t`'s order [E23 document order].
 - The flag is **`e`'s flag**. [LB SimpleConfigObject.java:376]
 - At parse time the new slots are document slots. While resolving, they are synthesized (§3.5).
@@ -122,14 +122,14 @@ Repeated assignment, dotted paths, includes, the merges in §3.2 W5 and the API 
 
 Let `st` be the slot's stack *in the view* (§4.1). Take the memoized result if there is one (§5.3). Otherwise set `merged := nothing`. For each entry `e` of `st`, top first, with `i` its index [LB ConfigDelayedMerge.java:63-180]:
 
-- **W1. Cut.** If `merged` ignores fallbacks (§1.2), stop. [LB :88] Under an object winner nothing ignores fallbacks, so every entry below it is evaluated, apart from the W2 skip (E16).
+- **W1. Cut.** If `merged` ignores fallbacks (§1.2), stop. [LB :88] An object winner cuts only if it is flagged (F6). A substituted object never is (§5.5). So, apart from the W2 skip, every entry below an unflagged object winner is evaluated (E16).
 - **W2. Shadow skip.** If all of these hold, skip `e` without evaluating it [LB :140-148, :183-197]:
   - `merged` is a single `Obj`. Lightbend also tries a ConfigDelayedMergeObject (a partial stack). That only arises under a restriction, and its peek gives up on any unresolved layer. This document does not skip there [o3co];
   - `e` is a **non-empty** `Obj`;
   - every key of `e` is present in `merged`, and that key's stack ignores fallbacks.
 - **W3. Look-back entry.** If `e` is a `Subst` or a `Concat` [LB :101-126]:
-  - If `st` has more than one entry and the slot is a document slot, resolve `e` in `view.with(slot ↦ substitute(st, i+1))` (§4.2).
-  - Otherwise (a single entry, or a synthesized slot) resolve `e` in `view`. **No view is created.** [E23 rule 0: "a field with a single assignment never creates a view"; LB has no ConfigDelayedMerge for a single value]
+  - If `st` has more than one entry, resolve `e` in `view.with(slot ↦ substitute(st, i+1))` (§4.2). A document slot is mapped by identity; a synthesized slot (a merged leaf) by its path and entries (§3.5).
+  - If `st` has a single entry, resolve `e` in `view`. **No view is created.** [E23 rule 0: "a field with a single assignment never creates a view"; LB has no ConfigDelayedMerge for a single value]
 - **W4. Forward entry.** Otherwise (an `Obj`, a `List` or a `Scalar`), resolve `e` in `view`. [LB :127-149]
 - **W5. Fold.** If the result is MISSING, it contributes nothing, and the next entry shows through. Otherwise set `merged := r` if `merged` is nothing, else `merged := fallback(merged, r)` (§2.1). [LB :158-170]
 
@@ -157,7 +157,7 @@ Then the leaf slot is resolved with `valueOf(leaf, view, callerRestrict)`. `call
 
 - **`Obj`.** The result is the object with only key `k` changed [LB SimpleConfigObject.java:438-475]:
   - If `rest` is non-empty, `k`'s slot is replaced by a synthesized slot holding `valueOf(slot_k, view, rest)`. The key is removed when that is MISSING.
-  - If `rest` is empty, the leaf slot is left raw, with the same slot identity. If the view maps that slot to a stack (not EMPTY), the leaf is a synthesized slot holding the mapped stack instead, so that a merge with other layers sees the look-back (zig `plus-equals-field-separator/013`, rv125/rv126). [LB: the replaced node lives in the partially resolved tree, ResolveSource.java:206-287]
+  - If `rest` is empty, the leaf slot is left raw, with the same slot identity. If the view maps that slot to a stack (not EMPTY), the leaf carries the mapped stack but stays **the same document slot** (an alias: view mappings and cycle markers still see that slot). A merge with other layers then sees the look-back, and a further look-back in that leaf advances the slot's own mapping (zig `plus-equals-field-separator/013`, rv125/rv126). [LB: the replaced node lives in the partially resolved tree, ResolveSource.java:206-287]
   - Other keys are raw, keeping the same slots.
 - **`List`.** The list is returned unchanged and unresolved. [LB SimpleConfigList.java:151-154]
 - **`Subst`.** Resolved as in §3.3, with `callerRestrict = restrict`.
@@ -169,11 +169,11 @@ Then the leaf slot is resolved with `valueOf(leaf, view, callerRestrict)`. `call
 
 A slot created while resolving is **synthesized**. These are a restricted object's replaced child, a `child()` of a partial stack, and a key merged by F5 during resolution. Its path is the full path of the key it represents.
 
-- **It can look back.** A merged leaf stack such as `[x += 2 …, x += 1 …, x from ${d}]` walks like any stack (W3). The look-back maps the leaf **by path** in the view: `view.with(path ↦ substitute)`. A later lookup that rebuilds the same merged leaf (through `find`) gets that substitute. [LB ResolveSource.java:206-287: the remainder replaces the node at that position of the partially resolved tree]
+- **It can look back.** A merged leaf stack such as `[x += 2 …, x += 1 …, x from ${d}]` walks like any stack (W3). Its identity is its **path together with the entry instances it is built from**. The look-back maps that identity: `view.with((path, entries) ↦ substitute)`. A later lookup that rebuilds the same merged leaf (through `find`) has the same identity and gets that substitute. A different merged leaf at the same path, for example one that also contains another layer's entry, is not affected. [LB ResolveSource.java:206-287: the remainder replaces the node at that position of the partially resolved tree]
   - Example: `d { x = [] }` / `c = ${d}` / `c { x += 1, x += 2 }`. The inner `${?c.x}` of `x += 1` looks back through the merged leaf to the `[]` that `${d}` contributed, so `c.x = [1, 2]` (`[0, 1, 2]` with `d.x = [0]`), as Lightbend gives.
 - **A path mapping never makes a cycle marker fresh** (§6.1). The markers key on the `Subst` instance and the view's **document-slot** mappings only.
   - So `a = {x = {m = 1}}` / `a = ${r}` / `a = {x = ${a.x} {n = 2}}` (rv079/rv080) still meets the same `${a.x}` again inside the merged leaf's look-back. That is a re-entry caught by the outer `${a.x}`, which is Lightbend's cycle error (its markers ignore the source).
-- **Substitutes of a merged leaf are identified by content.** The key is the sequence of entry instances below, because every lookup rebuilds the leaf as a new stack (§10).
+- For this to hold, a rebuilt leaf must consist of the same entry instances. The rewrite of §5.5 is therefore made once per (value, substitution), and memoized restricted results are reused (§5.3).
 
 ### 3.6 Resolving values (unrestricted)
 
@@ -271,9 +271,9 @@ When §6.3 catches a re-entry at a `Subst` frame [LB ConfigReference.java:71-105
 
 ### 5.5 A substituted object does not carry ignored fallbacks [LB 1.4.10 ConfigReference.java:113-122, SimpleConfigObject.java:75-91, 244-284]
 
-When a `Subst` resolves to an object, its result is changed before it is returned and memoized:
+When a `Subst` resolves to a single object (not a partial stack, §3.4), its result is changed before it is returned and memoized:
 
-1. If the object is unresolved (a partial result under a restriction), every child stack that **carries ignored fallbacks** is replaced by a new required-or-optional `Subst` (same optionality and `prefixLength` as `S`) to the same path: `S.path ++ key`, recursively through object children. It resolves later like any other reference.
+1. If the object is unresolved (a partial result under a restriction), each child is examined. A child that does not carry ignored fallbacks is kept. A child whose stack is a single object goes through this same rule with the path extended by its key; if it is resolved it is kept unchanged. Any other child that carries ignored fallbacks is replaced by a new `Subst` to the same path (`S.path ++ key`), with the optionality and `prefixLength` of `S`. It resolves later like any other reference.
 2. Then every object in the result has its ignoresFallbacks flag cleared, recursively through object children.
 
 A value **carries ignored fallbacks** when:
@@ -400,7 +400,8 @@ The result tree contains merged, resolved values only. No `Subst`, `Concat` or m
 - Only a `Subst` starts a lookup. Every nested resolution of a `Subst` is checked against the markers of §6.1, which key on `(S, V_slots)`.
 - `V_slots` maps document slots to `substitute(st, i)` of stacks that are document stacks or substitutes of them, so the set of `V_slots` is finite, and so is the set of markers.
 - Path mappings of merged leaves (§3.5) are not part of a marker. However many of them a lookup creates, a nested resolution of the same `Subst` under the same `V_slots` is a re-entry.
-- So the depth of nested `Subst` resolutions is bounded by `|Subst instances| × |V_slots|`, and resolution terminates (rv079/rv080 end in Lightbend's cycle error).
+- The `Subst`s that §5.5 creates are made only inside the lookup of an active document `Subst`, and resolving one reaches document `Subst`s again, which carry markers. Lightbend relies on the same fact.
+- So the depth of nested `Subst` resolutions is bounded by `|document Subst instances| × |V_slots|` (plus one transient level per document frame), and resolution terminates (rv079/rv080 end in Lightbend's cycle error).
 - An implementation must not let anything other than document-slot mappings into a marker.
 
 ### 10.2 Complexity
@@ -413,8 +414,10 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
    - A field of an overlay is merged on demand. Fold that key's stacks top-down, stopping at the first stack that ignores fallbacks (F2).
    - The key set is computed only when the object is iterated (for output, or a full `resolveObj`), each layer once.
    - A walk extends its own overlay in place: one overlay per walk, not one per merge.
-   - The flag of an overlay is its bottom layer's (F5). "Resolved" and "carries ignored fallbacks" are cached bits.
-2. **Lazy restricted overlay.** A restricted resolution (§3.4) touches only the slots on the path. Other keys stay raw, and merging partial layers is an overlay. A restricted lookup never visits a key that is not on its path.
+   - The flag of an overlay is its bottom layer's (F5). A key held by one layer, or whose top stack ignores fallbacks, is that layer's slot (§2.1).
+   - "Resolved" and "carries ignored fallbacks" are computed once per object once parsing is over (objects never change after that), and "carries" is exact.
+   - The fold of a field's stacks extends a private list in place (F3/F4).
+2. **Lazy restricted overlay.** A restricted resolution (§3.4) touches only the slots on the path. The restricted object is the original with one key replaced or removed (a patch, never a copy). Other keys stay raw, and merging partial layers is an overlay. A restricted lookup never visits a key that is not on its path.
 3. **Lazy substitutes.** `substitute(st, i)` (§4.2) is a reference `(st, i)`. The fold is computed only when a lookup reaches the mapped slot, then cached. Folding appends in place: F3/F4 add one entry at the bottom.
 4. **Journalled memo.** Every memo write is appended to a journal. A §5.4 snapshot is the journal length, and a discard pops entries back to it.
 
@@ -425,14 +428,17 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
 - Each `Subst` is resolved once per view in which it is fresh (§5.1), and each `Concat` once per mapping set below its field (§5.2).
 - The output costs `O(Σ keys × ℓ)`.
 
-**Perf probes** (`generate/reference-model/perf_probes.py`; not fixtures):
+**Perf probes** (`generate/reference-model/perf_probes.py`; not fixtures; CPU time, best of three, on the reference model in Python):
 
-| shape | bound | reference model (Python), N → time |
+| shape | bound | N → time |
 |---|---|---|
-| **fwd**: `N` fields `r_i = ${o.k_i}` before a width-`N` object `o` over `o = ${base}` | `O(N)`: one `O(1)` restricted lookup per reader | 1000 → 0.3 s, 2000 → 0.6 s, 4000 → 1.5 s (~×2.2 per doubling, parse-dominated) |
-| **selfcat**: `a = {}` then `a = ${a} {k_i = i}` written `N` times | `O(N²)`: the look-back of the `i`-th assignment walks the `i` live entries below it (every entry below an object winner is live, as in Lightbend) | 200 → 1.1 s, 400 → 4.4 s, 800 → 20 s (~×4 per doubling) |
+| **fwd**: `N` readers `r_i = ${o.k_i}` before a width-`N` object `o` over `o = ${base}` | `O(N)` | 1000 → 0.08 s, 2000 → 0.17 s, 4000 → 0.38 s |
+| **fwd_deep**: the same, `r_i = ${o.k_i.v}` | `O(N)` | 1000 → 0.13 s, 2000 → 0.29 s, 4000 → 0.66 s |
+| **fwd_subst**: `N` readers into `o = ${base}`, base a width-`N` object of unresolved fields | `O(N)` | 1000 → 0.09 s, 2000 → 0.19 s, 4000 → 0.44 s |
+| **selfcat**: `a = {}` then `a = ${a} {k_i = i}` written `N` times | `O(N²)`: the look-back of the `i`-th assignment walks the `i` live entries below it | 100 → 0.08 s, 200 → 0.37 s, 400 → 1.52 s |
+| **pluseq_merged**: `d { x = [] }`, `c = ${d}`, then `c { x += i }` written `N` times | `O(N²)`: each merged-leaf look-back (§3.5) is a new path view, so the leaf of depth `d` is rebuilt, in `O(d)`, at each of `N` levels | 200 → 0.03 s, 400 → 0.10 s, 800 → 0.40 s |
 
-A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it. Lightbend 1.4.10 itself copies on every merge: selfcat with N = 200 takes about 4 s of CPU.
+A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it. Lightbend 1.4.10 itself copies on every merge. On the machine that measured the table above, selfcat takes about 4 s of CPU at N = 200 and about 575 s at N = 800 (machine-relative).
 
 ## 11. Judgement calls ([o3co])
 
@@ -450,11 +456,11 @@ A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) me
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv128`)** has 128 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 118 are Lightbend-aligned (1.4.10): 92 json and 26 `.error`.
-  - 9 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv131`)** has 131 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 120 are Lightbend-aligned (1.4.10): 94 json and 26 `.error`.
+  - 10 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
-    - `e23-view-reentry`: rv114, rv116;
+    - `e23-view-reentry`: rv114, rv116, rv131;
     - `o3co-J1`: rv117–rv119;
     - `o3co-J2`: rv115, rv122 (rv123 is its key-renamed variant, where Lightbend agrees).
   - 1 is `pending-step-b` (rv121).
@@ -474,9 +480,9 @@ Rules for the implementations:
 - Today's prior / reset-key / fold code is replaced by §2–§3 and must not remain as a second path.
 - The perf probes of §10.2 stay within their bounds.
 
-The reference model was checked against Lightbend **1.4.10** on a 265-case window corpus: these fixtures, the zig rows above, `stack-override` and `resolve-memo` (on their pending fixture branches), `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
-- 240 cases agree with Lightbend.
-- The other 25 are classified: `e23-order` 5, `e23-view-reentry` 5, `e23-memo` 2, `interim-128` 7, and Lightbend artefacts (J1, J2) 6.
+The reference model was checked against Lightbend **1.4.10** on a 268-case window corpus: these fixtures, the zig rows above, `stack-override` and `resolve-memo` (on their pending fixture branches), `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
+- 242 cases agree with Lightbend.
+- The other 26 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `interim-128` 7, and Lightbend artefacts (J1, J2) 6.
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
 
 ## 13. E23 amendments

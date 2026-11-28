@@ -99,9 +99,9 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv078-rv-lookback-through-list-anc` | lightbend (json) | 054 + external reader |
 | `rv079-rv-merged-leaf-ext` | lightbend (`.error`) | same, read from outside |
 | `rv080-rv-merged-leaf` | lightbend (`.error`) | look-back on a leaf merged from two layers |
-| `rv081-rv-nonobj-middle` | lightbend (`.error`) | E16 open note: non-object middle |
+| `rv081-rv-nonobj-middle` | lightbend (`.error`) | E16: non-object middle |
 | `rv082-rv-own-path-concat-single` | lightbend (json) | own-path optional inside a single-entry concat |
-| `rv083-rv-partial-shadow` | lightbend (`.error`) | E16 open note: partly shadowed |
+| `rv083-rv-partial-shadow` | lightbend (`.error`) | E16: partly shadowed |
 | `rv084-rv-pluseq-concat-elem` | lightbend (`.error`; 1.4.10 rejects text after a list) | a concatenation as a list element |
 | `rv085-rv-pluseq-include` | lightbend (json) | += across include |
 | `rv086-rv-pluseq-nested-include` | lightbend (json) | += in an included file under a key (relativized optional self-ref) |
@@ -109,7 +109,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv088-rv-restricted-dm-late` | lightbend (json) | same, b resolved before the reader |
 | `rv089-rv-self-bottom-noenv` | lightbend (`.error`) | own-path bottom entry, no env: undefined |
 | `rv090-rv-self-single` | lightbend (`.error`) | E23 amendment 3: single own-path self-reference, no env |
-| `rv091-rv-shadow-merge` | lightbend (json) | E16 open note: matching key still merges |
+| `rv091-rv-shadow-merge` | lightbend (json) | E16: matching key still merges |
 | `rv092-rv-sibling-inprog` | lightbend (json) | restricted lookup into a field in progress |
 | `rv093-rv-single-alias-cycle` | lightbend (`.error`) | two single-entry fields |
 | `rv094-rv-single-alias-opt` | lightbend (`.error`) | two single-entry fields, optional link |
@@ -147,3 +147,6 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv126-pe013-nonempty-base` | lightbend (json) | rv125 with `d.x = [0]` |
 | `rv127-presence-below-first-key` | lightbend (json) | presence is judged on the whole raw path (J2) |
 | `rv128-presence-below-first-key-reader-first` | lightbend (json) | rv127 with the reader written first |
+| `rv129-substituted-object-drops-ignored-fallbacks` | lightbend (json) | a substituted object does not carry ignored fallbacks (resolution-model §5.5) |
+| `rv130-concat-list-element-whitespace` | lightbend (json) | a concatenation as a list element, whitespace only after the list (replaces rv084's old coverage) |
+| `rv131-view-reentry-through-resolve-time-merge` | e23-view-reentry | E23 rule 0 through an object merged at resolve time |
