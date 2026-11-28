@@ -766,14 +766,22 @@ class Resolver:
     def child(s, v, key, path):                           # §3.4 descend one key
         if isinstance(v, Obj): return v.get_field(key)
         if isinstance(v, Partial):
-            parts = []
-            for layer in v.stack:
-                if not isinstance(layer, Obj): break
+            st = None
+            for i, layer in enumerate(v.stack):
+                if not isinstance(layer, Obj):
+                    # §8.2 / J7: a kept unresolved entry below an object may still hold or hide the key,
+                    # unless the key's raw stack collected so far already ignores fallbacks [LB 1.4.10
+                    # ConfigDelayedMergeObject.attemptPeekWithPartialResolve]. A stack whose top entry is
+                    # not an object is not an object: the key is not found (§3.3).
+                    if isinstance(layer, Unres) and i > 0:
+                        raise HardError('NotResolved: %s is not available, because a kept unresolved value '
+                                        'below it may hold or hide it' % '.'.join(path))
+                    break                                     # J1: a resolved non-object ends the objects
                 f = layer.get_field(key)
-                if f is not None: parts.append(f.stack)
-            if not parts: return None
-            st = parts[0]
-            for p in parts[1:]: st = fallback(st, p)
+                if f is None: continue
+                st = f.stack if st is None else fallback(st, f.stack)
+                if ignores_stack(st): break                   # cut (W1): nothing below can contribute
+            if st is None: return None
             return Field(key, st, path, True)
         return None
 
@@ -797,7 +805,10 @@ class Resolver:
             hit = s.smemo[id(S)]
             # §5.3: a full result answers a restricted request, except that presence is judged on the raw
             # value -- in the view that produced the memoized result, not in the caller's view.
-            if not (restrict and isinstance(hit, Obj) and not has_path(hit, restrict)): return hit
+            # A kept stack (§8.2) is always resolved again under the restriction: its presence is judged on
+            # the raw stack (J7), never on a memoized result.
+            if not (restrict and (isinstance(hit, Partial) or (isinstance(hit, Obj) and not has_path(hit, restrict)))):
+                return hit
             view = s.smemo_view[id(S)]
         mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
         if mk in s.active: raise ReEntry('marker', mk)

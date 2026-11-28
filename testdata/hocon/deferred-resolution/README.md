@@ -175,11 +175,19 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr30 | `dr30-object-merge-barrier.yaml` | success | Receiver-non-object blocks fallback-object |
 | dr31 | `dr31-nested-key-order-receiver-first.yaml` | success | Nested key order after withFallback: receiver's keys first (resolution-model §8.3); Lightbend agrees for these names |
 | dr32 | `dr32-nested-key-order-receiver-first-renamed.yaml` | success | dr31 with the names swapped; `lightbendSkip` (Lightbend orders by key hash) |
+| dr33 | `dr33-kept-stack-lookup-reader-first.yaml` | error | allowUnresolved: `${?c.x}` through a kept merge stack (`a = ${U}` / `a = {x = ${?unset}}` / `c = ${a}`), reader first → NotResolved (resolution-model §8.2, J7; #146) |
+| dr34 | `dr34-kept-stack-lookup-reader-last.yaml` | error | dr33 with the reader last → NotResolved |
+| dr35 | `dr35-kept-stack-lookup-key-absent-reader-first.yaml` | error | The kept stack's object lacks `x` (`a = {y = 1}`), reader first → NotResolved |
+| dr36 | `dr36-kept-stack-lookup-key-absent-reader-last.yaml` | error | dr35 with the reader last → NotResolved |
+| dr37 | `dr37-kept-stack-lookup-key-cut.yaml` | success | `x = 1` ignores fallbacks, so it is found in both orders (`p = z = 1`) |
+| dr38 | `dr38-kept-stack-lookup-raw-reader-first.yaml` | error | `x = ${r}`, `r = 5`: judged on the raw stack, reader first → NotResolved (Lightbend agrees in this order) |
+| dr39 | `dr39-kept-stack-lookup-raw-reader-last.yaml` | error | dr38 with the reader last → NotResolved; `lightbendSkip` (Lightbend gives `5` for these key names), `o3co-J7` `.expectation.md` |
 
 ## Per-impl override notes
 
 - **dr17** (E11 package include): NOT applicable to Lightbend (Lightbend has no `package(...)` qualifier). Java generator skips. Per-impl tests run.
 - **dr32** (nested key order, names swapped): Lightbend orders object fields by key hash, so its answer differs between dr31 and dr32; the receiver-first order of [resolution-model §8.3](../../../docs/resolution-model.md) is asserted from the YAML `json`. Java generator skips. Per-impl tests run.
+- **dr39** (lookup through a kept stack, reader last): Lightbend 1.4.10 judges the key on whatever value it holds, so it gives `z = 5` for these key names and NotResolved with the reader resolved first (dr38). [resolution-model §11 J7](../../../docs/resolution-model.md) judges the raw stack in every order. The `.expectation.md` next to the YAML records the decision; `make generate-model-check` runs the scenario through the reference model and fails unless it gives the YAML's outcome. Java generator skips. Per-impl tests run.
 - **dr19** (idempotency): the assertion "`c.Resolve()` twice yields equivalent Config" is not expressible in scenario YAML (no "compare two builds" op in v1). Per-impl tests verify programmatically. The YAML for dr19 just records the spec assertion as `description`; `expect` is single-resolve outcome.
 - **dr12** (origin preservation): the assertion is that the error message contains source-position info (file:line:col). Lightbend formats positions differently from our impls. Generator emits `errorContains` with a Lightbend-format substring; per-impl tests check their format's analogue.
 
