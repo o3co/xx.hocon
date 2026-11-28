@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Complexity probes for docs/resolution-model.md §10.2 (not fixtures).
+
+Each shape is generated for a doubling series of N, written to a temporary directory and
+resolved by the reference model. The script prints the CPU time (the best of three runs)
+and the growth factor per doubling.
+
+| shape         | document                                                                 | bound  | factor |
+| fwd           | N readers `r_i = ${o.k_i}` before a width-N object `o` over `o = ${base}` | O(N)   | ~2     |
+| fwd_deep      | the same, two levels deep: `r_i = ${o.k_i.v}`                             | O(N)   | ~2     |
+| fwd_subst     | N readers `r_i = ${o.k_i}` with `o = ${base}`, base a width-N unresolved  | O(N)   | ~2     |
+| selfcat       | `a = {}` then `a = ${a} {k_i = i}` written N times                         | O(N^2) | ~4     |
+| pluseq_merged | `d { x = [] }`, `c = ${d}`, then `c { x += i }` written N times            | O(N^2) | ~4     |
+
+The four implementations run the same shapes in their own benchmarks and must stay within
+the same bounds. A factor clearly above them means a merge, a restricted object or a
+substitute is being copied instead of shared (§10.2).
+
+Usage: python3 generate/reference-model/perf_probes.py [--quick]
+"""
+import importlib.util, os, sys, tempfile, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
+model = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(model)
+
+SHAPES = {
+    'fwd': (lambda n: ''.join('r%d = ${o.k%d}\n' % (i, i) for i in range(n))
+            + 'base = {z = 0}\no = { %s }\no = ${base}\n' % ', '.join('k%d = %d' % (i, i) for i in range(n)),
+            lambda r, n: r['r%d' % (n - 1)] == n - 1, (1000, 2000, 4000), (500, 1000)),
+    'fwd_deep': (lambda n: ''.join('r%d = ${o.k%d.v}\n' % (i, i) for i in range(n))
+                 + 'base = {z = 0}\no = { %s }\no = ${base}\n' % ', '.join('k%d { v = %d }' % (i, i) for i in range(n)),
+                 lambda r, n: r['r%d' % (n - 1)] == n - 1, (1000, 2000, 4000), (500, 1000)),
+    'fwd_subst': (lambda n: ''.join('r%d = ${o.k%d}\n' % (i, i) for i in range(n))
+                  + 'base = { %s }\no = ${base}\n' % ', '.join('k%d = ${?u%d}1' % (i, i) for i in range(n)),
+                  lambda r, n: r['r%d' % (n - 1)] == 1, (1000, 2000, 4000), (500, 1000)),
+    'selfcat': (lambda n: 'a = {}\n' + ''.join('a = ${a} {k%d = %d}\n' % (i, i) for i in range(n)),
+                lambda r, n: len(r['a']) == n, (100, 200, 400), (50, 100)),
+    'pluseq_merged': (lambda n: 'd { x = [] }\nc = ${d}\n' + ''.join('c { x += %d }\n' % i for i in range(n)),
+                      lambda r, n: r['c']['x'] == [n - 1], (200, 400, 800), (100, 200)),  # as Lightbend: each += is a single-entry slot
+}
+
+
+def main():
+    quick = '--quick' in sys.argv[1:]
+    sys.setrecursionlimit(100000)
+    with tempfile.TemporaryDirectory() as d:
+        for name, (gen, check, sizes, quick_sizes) in SHAPES.items():
+            prev = None
+            for n in (quick_sizes if quick else sizes):
+                path = os.path.join(d, '%s-%d.conf' % (name, n))
+                open(path, 'w').write(gen(n))
+                best = None
+                for _ in range(3):
+                    t = time.process_time()
+                    result, _ = model.run_file(path)
+                    dt = time.process_time() - t
+                    best = dt if best is None else min(best, dt)
+                if not isinstance(result, dict) or not check(result, n):
+                    print('ERROR: %s N=%d gave a wrong result: %s' % (name, n, str(result)[:100])); sys.exit(1)
+                print('%-14s N=%-6d %7.2f s cpu%s' % (name, n, best, '' if prev is None else '  x%.1f' % (best / prev)))
+                prev = best
+
+
+if __name__ == '__main__':
+    main()

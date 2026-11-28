@@ -694,23 +694,28 @@ Two consequences each implementation must satisfy:
 1. **Live stack**: a cycle reached through it MUST be broken by lookback, not reported as an error. The false-positive `circular reference` / `circular substitution` that all four impls raise on `a = hello; a = ${b}; b = ${a}; a = {}` (probe P2 in #67) violates the spec MUST quoted above and is a bug on its own terms — it is not part of the divergence this E-item sanctions.
 2. **Dead stack**: no error may be raised on account of substitutions appearing only in discarded entries.
 
-**Open for the #67 / #125 window (observed on Lightbend 1.4.9; not yet a convention):** under an object winner, 1.4.9 does not resolve every entry below it. The first four probes give the same result on 1.4.10; the last two (concatenations below the object winner) changed, because 1.4.10 rejects them where 1.4.9 dropped or merged them. The rule that decides which ones is part of the window's design, so it is not fixed here. Probes:
+**Which entries below an object winner are evaluated (decided in the #67 window; Lightbend 1.4.10; [resolution-model.md](resolution-model.md) §3.2 W1/W2, §5.5):** every entry below an object winner is evaluated, top down, until the merged value can no longer take fallbacks. The one exception: an object entry whose every key is already held by a value that ignores fallbacks is skipped without being evaluated.
 
-| input | Lightbend 1.4.9 (1.4.10 where noted) | note |
+- A partly shadowed entry, a matching key that still merges, a non-object middle entry, and a concatenation below the object are all evaluated. An error in any of them is an error of the config.
+- A substituted object does not carry the ignoresFallbacks of its source key, so the receiver's earlier entries stay live under it (§5.5).
+- The suite reads 051 and 067 as never evaluated. They are errors here, as in Lightbend 1.4.10.
+
+| input | result (Lightbend 1.4.10 and o3co) | rule |
 | --- | --- | --- |
-| `p = {a: ${y}}` / `p = ${x}` / `x = {a: 42}` (y undefined) | `p = {a: 42}` | fully shadowed lower object entry skipped; 1.4.6 and all four impls error (zig-hocon 031, #126) |
-| `p = {a: ${y}, b: 1}` / `p = ${x}` / `x = {a: 42}` | error | partly shadowed entry still resolved, though `${y}` is hidden by `42` — possibly an oracle limitation against S13a.5 |
+| `p = {a: ${y}}` / `p = ${x}` / `x = {a: 42}` (y undefined) | `p = {a: 42}` | fully shadowed lower object entry skipped (W2; zig-hocon 031, #126) |
+| `p = {a: ${y}, b: 1}` / `p = ${x}` / `x = {a: 42}` | error | a partly shadowed entry is evaluated, so the hidden `${y}` is reached |
 | `p = {a: {old: 1}}` / `p = ${x}` / `x = {a: {new: 2}}` | `p.a = {new: 2, old: 1}` | a matching key whose value still merges (S7.5) does not shadow it |
-| `p = {a: 1}` / `p = [${z}]` / `p = {b: 2}` (z undefined) | error | a non-object middle entry is resolved as a merge barrier (S7.6) |
-| `x = s` / `c = [1] ${x}` / `c = { a = 1 }` (zig 051) | 1.4.9: `c = {a: 1}`; 1.4.10: `WrongType` | the concatenation below the object winner is resolved in both versions. 1.4.9 dropped the text, 1.4.10 rejects it (#862). The suite reads it as never evaluated (S13a.5 speaks only of a non-object hider). Decision pending |
-| `a = ${r}x` / `r = { y = 1 }` / `a = { helper = 0 }` (zig 067) | 1.4.9: `a = {helper: 0, y: 1}`; 1.4.10: `WrongType` | the same question for a text concatenation: resolved in both versions. 1.4.9 merged `r` into `a`, 1.4.10 rejects it (#862). The suite reads it as never evaluated, giving `a = {helper: 0}`. Decision pending |
+| `p = {a: 1}` / `p = [${z}]` / `p = {b: 2}` (z undefined) | error | a non-object middle entry is evaluated (S7.6) |
+| `x = s` / `c = [1] ${x}` / `c = { a = 1 }` (zig 051) | `WrongType` | the concatenation below the object winner is evaluated; text after a list is an error (E5, lightbend/config#862) |
+| `a = ${r}x` / `r = { y = 1 }` / `a = { helper = 0 }` (zig 067) | `WrongType` | the same for a text concatenation after a substituted object |
+| `r = null` / `r = { y = 1 }` / `a = { x = ${missing} }` / `a = ${r}` (zig duplicate-keys 015) | error | `${r}` is an object that no longer ignores fallbacks, so `a`'s earlier entry is evaluated (resolution-model §5.5; 1.4.9 skipped it) |
 
 
 The control probe P1 (`a = ${b}; b = {x: 1}; a = {y: 2}` → `{x:1, y:2}`) already passes in all five engines and is what establishes that a later object genuinely may need to merge through a substitution; it is the premise the live-stack half rests on.
 
 **Relationship to the "Lightbend as interpretation authority" posture**: with the 1.4.6 oracle, this E-item produced the first entry in [`differential/known-divergences.json`](../differential/known-divergences.json) (`h3-dead-stack-array-winner`). The entry was deliberately narrow. The authority rule is read as *Lightbend decides what the spec means where the spec is open*. It does not extend to behaviour contradicting a rule the spec states outright: that arrays replace rather than merge is not an open question. Aligning to 1.4.6 on the dead-stack case would have meant all four libraries rejecting configurations that contain no cycle under any reading. The entry was withdrawn with the 1.4.9 oracle. Its minimal input in fact never diverged, because a resolved `[ 10 ]` drops the entries below it at parse time.
 
-**Status** — live-stack half pre-fix, scheduled for the #67 / #125 resolver window. The window analysis also found that Lightbend resolves fields in HashMap order, so its object6 / P2 answers depend on key names; the resolution order is decided there. Dead-stack half: no divergence since the 1.4.9 oracle. The matrix below is the #67 measurement at v1.9.0; no cycle or delayed-merge change has landed in any impl's resolver between v1.9.0 and v1.12.0 (verified against the four CHANGELOGs), so it is carried forward unchanged rather than re-measured.
+**Status** — live-stack half pre-fix; its rule is [resolution-model.md](resolution-model.md), implemented in the #67 / #125 resolver window. The window analysis also found that Lightbend resolves fields in HashMap order, so its object6 / P2 answers depend on key names; the resolution order is decided there. Dead-stack half: no divergence since the 1.4.9 oracle. The matrix below is the #67 measurement at v1.9.0; no cycle or delayed-merge change has landed in any impl's resolver between v1.9.0 and v1.12.0 (verified against the four CHANGELOGs), so it is carried forward unchanged rather than re-measured.
 
 | Impl | object6 (live stack) | P2 (lookback cycle-break) | delayed-merge (dead stack) |
 | --- | --- | --- | --- |
@@ -1001,7 +1006,7 @@ On every row below, the convention's result is one the suite expects or explicit
 
 The rows are from the zig-hocon conformance suite (commit `3e4ddc6`). The o3co results were traced by hand from the rules above, and are confirmed when the implementations add the rows as fixtures. "Renamed" means the keys renamed so that Lightbend's hash order equals file order.
 
-| row (suite) | input | Lightbend 1.4.9 as named / renamed | o3co | suite |
+| row (suite) | input | Lightbend 1.4.9 and 1.4.10 as named / renamed | o3co | suite |
 | --- | --- | --- | --- | --- |
 | `self-referential-examples/045` | `d = yes${?c}` / `c = ${d}` | `d = c = "yes"` / error | `d = c = "yes"` (rule 1) | expect |
 | `self-referential-examples/039` | `v { x = ${?r} }` / `r = ${v}` | `v = r = {}` / error | `v = r = {}` (rule 1) | expect |
@@ -1027,6 +1032,7 @@ The rows are from the zig-hocon conformance suite (commit `3e4ddc6`). The o3co r
 | — | `X = ${X}` / `X = {x: 1}` with `X=seed` in the environment | `X = {x: 1}` | the same (the bottom assignment reads the environment) | — |
 | — | `defaults { host = localhost, port = 80 }` / `server = ${defaults}` / `server { port = 8080, url = "http://"${server.host}":"${server.port} }` | `server.url = "http://localhost:8080"` (also with the two `server` lines swapped) | the same (no re-entry) | — |
 | — | the same as one concatenation: `server = ${defaults} { port = 8080, url = "http://"${server.host}":"${server.port} }` | error | error (re-entry, no optional) | — |
+| `self-referential-examples/030` | `x { n = 1 }` / `top = ${x} { n = 2, seen = ${top.n} }` | error (`${top.n}` part of a cycle) | error (re-entry with no optional on the cycle, as in Lightbend) | expect `2` (the suite reads `${top.n}` as looking forward) |
 | — | `server = ${defaults} { port = 8080 }` / `url = "http://"${server.host}":"${server.port}` | `url = "http://localhost:8080"` | the same | — |
 
 #### Status
@@ -1113,3 +1119,5 @@ Not implemented in any implementation yet. Today all four fail most of these row
 2026-11-28 — E23 added (substitution cycles are resolved in document order, independent of key names: look back through a field's history first, otherwise break at the innermost optional on the cycle, and resolve every substitution once). It is a deliberate divergence from Lightbend's HashMap resolution order and from where it breaks a cycle, and is not yet implemented. E16 gains an anchor.
 
 2026-11-28 — Oracle moved to Lightbend 1.4.10 (#121 follow-up). E5 is no longer a divergence (1.4.10 rejects text after an array or object, lightbend/config#862), and ce05 gains a `.error` sidecar. E8 amended to 1.4.10: a run that starts with `-.` fails step-3 conversion (lightbend/config#861; step 1 is unchanged), so us59 becomes an error and us63 the string `"-.5"`; status ✅ → ⏳ in all four until the lexer PRs for [#140](https://github.com/o3co/xx.hocon/issues/140) land. The E8 step-3 note records lightbend/config#860 (`9223372036854775808.0` is no longer clamped to `Long.MAX_VALUE`). The four earlier E16 open-note probes are unchanged; zig 051 and 067, which changed, are added to the note.
+
+2026-11-28 — E16's open note on entries below an object winner becomes the rule (decided in the #67 window, Lightbend 1.4.10): every entry below an object winner is evaluated, except a fully shadowed object entry; zig 051, 067 and duplicate-keys 015 are errors. The rule is specified in [resolution-model.md](resolution-model.md) (W1/W2, §5.5). E23's table gains zig 030 (error, as in Lightbend; the suite expects `2`).
