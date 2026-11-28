@@ -1046,6 +1046,30 @@ Not implemented in any implementation yet. Today all four fail most of these row
 
 **Tracking issue**: [#67](https://github.com/o3co/xx.hocon/issues/67).
 
+<a id="e24"></a>
+### E24 — A resolve that keeps working after a cycle break is stopped by a resolution limit (deliberate divergence from Lightbend)
+
+**Source**: o3co/py.hocon#67 (round 2), the 1.14.x crash guards (py.hocon#68, go.hocon#218, rs.hocon#199, ts.hocon#241), and the reference-model probes of the #67 window.
+
+**Rule**: [resolution-model §10.3](resolution-model.md) is normative. In short:
+- A cycle break (an optional substitution that catches a re-entry, other than a substitution meeting only itself) opens a region. The region lasts until the outermost substitution being resolved finishes.
+- Inside regions, a resolve may start at most 100,000 lookups and build at most 10,000 × V weight units, where V is the number of values in the document.
+- Past either limit, the resolve fails with the ResolutionLimit error, "resolution limit exceeded after a cycle break". It never truncates a value and never crashes.
+- §10.3 defines the units (one lookup, the weight of a value, V) and how the error maps into each implementation.
+
+**Why we diverge**: Lightbend 1.4.10 has no bound. A dense web of optional cycles makes it run for minutes (dense5: still running after 5 minutes), and a ring of optional references whose value doubles on every lap makes it run out of memory. The limits accept every document without a cycle break, `x = ${?x}`, and `${?ENV}` overrides. They reject some deliberately tangled optional-cycle webs that Lightbend would eventually resolve: dense5 resolves to `{}` in about 3 s in the model without the limits, but dense6 takes minutes, and no fixed bound admits every size.
+
+| Impl | Status | Notes |
+| --- | --- | --- |
+| go.hocon | ❌ | With the #67 window resolver. Until then, go.hocon#218 (per-impl bounds, armed for the whole resolve). |
+| ts.hocon | ❌ | With the #67 window resolver. Until then, ts.hocon#241. |
+| py.hocon | ❌ | py.hocon#67 (window resolver; follows this). Until then, py.hocon#68. |
+| rs.hocon | ❌ | With the #67 window resolver. Until then, rs.hocon#199. |
+
+**Fixtures**: `testdata/hocon/resolution-model/rv139`–`rv147`. rv140, rv142 and rv147 fail with the limit; their `.error` comes from the reference model, and Lightbend gives a value or does not finish. The other cases load. `generate/reference-model/limit_probes.py` holds the shapes too large for a fixture.
+
+**Tracking issue**: [#67](https://github.com/o3co/xx.hocon/issues/67).
+
 ## How this file is maintained
 
 1. Add a new item when a cross-impl convergence (or divergence worth documenting) is observed that does not map to a row in [`spec-checklist.md`](spec-checklist.md).
@@ -1123,3 +1147,5 @@ Not implemented in any implementation yet. Today all four fail most of these row
 2026-11-28 — E16's open note on entries below an object winner becomes the rule (decided in the #67 window, Lightbend 1.4.10): every entry below an object winner is evaluated, except a fully shadowed object entry; zig 051, 067 and duplicate-keys 015 are errors. The rule is specified in [resolution-model.md](resolution-model.md) (W1/W2, §5.5). E23's table gains zig 030 (error, as in Lightbend; the suite expects `2`).
 
 2026-11-29 — E23's defaults-then-override row corrected: with the two `server` lines swapped, `${defaults}` is the later assignment and wins, so `port = 80` and `url = "http://localhost:80"` (Lightbend 1.4.10 and the reference model agree; pinned by `stack-override/so04`). The row had said the swapped form also gives `:8080`. No rule changes.
+
+2026-11-29 — E24 (resolution limit after a cycle break: L = 100,000 lookups, B = 10,000 × V, region-scoped; resolution-model §10.3) added. Replaces the per-impl 1.14.x crash-guard bounds with one rule in the #67 window.

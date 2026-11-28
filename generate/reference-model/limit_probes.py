@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Probes for the limits after a cycle break, docs/resolution-model.md §10.3 [o3co] (not fixtures).
+
+Each shape is generated here, so no large file is committed. For each one the script prints the
+document's value count V, the weight budget B = 10,000 x V, the lookups and the weight counted while
+armed, the CPU time, and the outcome, and it checks the outcome the shape must have:
+
+- `loads`: the resolve succeeds (a large or tangled config that a limit must not reject);
+- `limit`: the resolve fails with "resolution limit exceeded after a cycle break" (a runaway that
+  Lightbend 1.4.10 runs for minutes or until it is out of memory).
+
+The four implementations run the same shapes in their own tests and must give the same outcomes.
+
+Usage: python3 generate/reference-model/limit_probes.py [--quick] [name ...]
+"""
+import importlib.util, os, sys, tempfile, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
+model = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(model)
+
+
+def dense(k):                      # k keys, each reading all k, written twice
+    refs = ''.join('${?k%d}' % j for j in range(1, k + 1))
+    return ''.join('k%d = %s\n' % (i, refs) for i in range(1, k + 1)) * 2
+
+
+def ring(n, body):                 # a_i = body(a_(i+1)), written twice
+    return ''.join(('a%d = ' + body + '\n') % ((i,) + ((i + 1) % n,) * body.count('%d')) for i in range(n)) * 2
+
+
+def wide(w):                       # a two-key cycle, each value reading the other key w times
+    return ('a = ' + '${?b}' * w + '\nb = ' + '${?a}' * w + '\n') * 2
+
+
+def overrides(n):                  # n services, each with two environment overrides
+    return ''.join('svc%d { port = %d, port = ${?SVC%d_PORT}, host = "h%d", host = ${?SVC%d_HOST} }\n'
+                   % (i, 8000 + i, i, i, i) for i in range(n))
+
+
+def template(k, keys=2000, root=''):   # k copies of a keys-wide defaults object
+    pre = root + '.' if root else ''
+    defaults = 'defaults { %s }' % ', '.join('p%d = "v%d"' % (i, i) for i in range(keys))
+    return ('%s { %s }\n' % (root, defaults) if root else defaults + '\n') \
+        + ''.join('%ss%d = ${%sdefaults} { name = a%d }\n' % (pre, i, pre, i) for i in range(k))
+
+
+def copy_first(k):                 # a reader of a large object written first; a real cycle inside it
+    app = 'app { %s }\n' % '\n'.join('svc%d { port = %d, port = ${?SVC%d_PORT} }' % (i, 8000 + i, i) for i in range(3000))
+    return 'copy = ${app}\n' + app + 'app { p = ${?app.q}, q = ${?app.p} }\n' * 2 + template(k, root='app')
+
+
+def cyclic_chain(n):               # c0 = ${?c_n}, c_i = { v = ${?c_(i-1)} }: output weight n^2 / 2
+    return 'c0 = ${?c%d}\n' % n + ''.join('c%d = { v = ${?c%d} }\n' % (i, i - 1) for i in range(1, n + 1))
+
+
+def readers(n, head=''):           # n restricted readers into an unresolved template
+    return head + ''.join('r%d = ${o.k%d}\n' % (i, i) for i in range(n)) \
+        + 'base = { %s }\no = ${base}\n' % ', '.join('k%d = ${?u%d}1' % (i, i) for i in range(n))
+
+
+def big_app(n):                    # one real cycle and n optional substitutions in one object
+    return 'app { p = ${?app.q}, q = ${?app.p} }\napp {\n' + ''.join('x%d = ${?U%d}\n' % (i, i) for i in range(n)) + '}\n'
+
+
+CYCLE = 'p = ${?q}\nq = ${?p}\n'
+X64, Y64 = 'x' * 64, 'y' * 64
+SHAPES = [
+    # name, document, expected outcome, in --quick
+    ('dense4', lambda: dense(4), 'loads', True),
+    ('dense5', lambda: dense(5), 'limit', True),
+    ('dense6', lambda: dense(6), 'limit', True),
+    ('wide8', lambda: wide(8), 'loads', True),
+    ('ring_str16', lambda: ring(16, '${?a%d}${?a%d}x'), 'limit', True),
+    ('ring_str64', lambda: ring(64, '${?a%d}${?a%d}x'), 'limit', True),
+    ('ring_arr16', lambda: ring(16, '[${?a%d}, ${?a%d}]'), 'loads', True),
+    ('ring_arr64', lambda: ring(64, '[${?a%d}, ${?a%d}]'), 'limit', True),
+    ('ring_obj16', lambda: ring(16, '{ x = ${?a%d}, y = ${?a%d} }'), 'limit', True),
+    # the same ring with 64-byte keys: keys carry no weight, so renaming keys keeps the outcome (§11)
+    ('ring_obj16_keys64', lambda: ring(16, '{ ' + X64 + ' = ${?a%d}, ' + Y64 + ' = ${?a%d} }'), 'limit', True),
+    ('ring_obj16_pad1000', lambda: 'pad = [' + ', '.join(['1'] * 1000) + ']\n' + ring(16, '{ x = ${?a%d}, y = ${?a%d} }'), 'loads', False),
+    ('overrides3000_template1000', lambda: overrides(3000) + template(1000), 'loads', False),
+    ('overrides3000_template1000_x_cycle', lambda: 'x = ${?x}\n' + CYCLE * 2 + overrides(3000) + template(1000), 'loads', False),
+    ('copy_first_k500', lambda: copy_first(500), 'loads', False),
+    ('copy_first_k1000', lambda: copy_first(1000), 'loads', False),
+    ('cyclic_chain_n500', lambda: cyclic_chain(500), 'loads', False),
+    ('cyclic_chain_n2000', lambda: cyclic_chain(2000), 'loads', False),
+    # L does not grow with the document: 101,000 substitutions read inside one region fail; read after it, they load
+    ('lookups101k_in_region', lambda: 'copy = ${app}\n' + big_app(101000), 'limit', False),
+    ('lookups101k_after_region', lambda: big_app(101000) + 'copy = ${app}\n', 'loads', False),
+    ('readers60k_home_cycle', lambda: readers(60000, 'HOME = ${?HOME}\n' + CYCLE * 2), 'loads', False),
+]
+
+
+def run(text):
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'probe.conf')
+        with open(path, 'w') as f: f.write(text)
+        model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
+        root = model.parse_file(path)
+        values = model.document_values(root)
+        model.PHASE[0] = 'resolve'
+        r = model.Resolver(root, {})
+        t = time.process_time()
+        try:
+            model.to_json(r.resolve_obj(root, model.View(), None)); outcome = 'loads'
+        except model.HardError as e:
+            outcome = 'limit' if str(e).startswith(model.LIMIT_ERROR) else 'ERR ' + str(e)[:80]
+        except (model.ReEntry, RecursionError) as e:          # a crash is a wrong outcome, not the end of the run
+            outcome = 'CRASH ' + type(e).__name__
+        return values, r.weight_limit, r.lookups, r.weight, time.process_time() - t, outcome
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    quick = '--quick' in sys.argv[1:]
+    sys.setrecursionlimit(100000)
+    bad = 0
+    print('%-44s %8s %12s %9s %12s %8s  %s' % ('shape', 'V', 'B', 'lookups', 'weight', 'cpu', 'outcome'))
+    for name, gen, want, in_quick in SHAPES:
+        if (args and name.strip() not in args) or (quick and not in_quick): continue
+        v, b, lookups, weight, dt, got = run(gen())
+        ok = got == want
+        bad += not ok
+        print('%-44s %8d %12d %9d %12d %7.2fs  %s%s' % (name, v, b, lookups, weight, dt, got, '' if ok else '  WRONG (want %s)' % want),
+              flush=True)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

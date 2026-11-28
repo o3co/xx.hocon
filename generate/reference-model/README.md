@@ -19,7 +19,7 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 
 ## What it models
 
-It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment.
+It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment. It also models the limits after a cycle break of §10.3, so it writes the `.error` of the `o3co-limit` cases.
 
 It does not model:
 - §8: `withFallback`, `allowUnresolved` and the API. dr32's expected value is in its scenario YAML.
@@ -41,13 +41,16 @@ python3 generate/reference-model/resolution_model.py some.conf   # print the mod
 
 It needs `python3` (3.8 or later) and the standard library only.
 
-## Complexity probes
+## Complexity and limit probes
 
 ```sh
 python3 generate/reference-model/perf_probes.py     # fwd up to N=4000, selfcat up to N=400
+python3 generate/reference-model/limit_probes.py    # §10.3; --quick skips the large shapes (minutes in Python)
 ```
 
 These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `fwd_subst`, `selfcat`, `pluseq_merged`, `subst_patch`, `subst_overlay`, `shared_overlay`). They are not fixtures. The script prints the run time per N and the factor per doubling: about 2 for the O(N) shapes and about 4 for the O(N²) ones (`selfcat`, `pluseq_merged`, `shared_overlay`). The model implements the §10.2 mechanisms (lazy overlay merges, lazy restricted patches, lazy substitutes, journalled memo, "resolved" without a field map), so it doubles as their reference.
+
+`limit_probes.py` generates the shapes of §10.3: dense webs of optional cycles, doubling rings, and large configs that must load next to a cycle break. They are too large or too slow to commit as fixtures. For each one it prints the value count V, the budget B, the lookups and the weight counted while armed, and the outcome, and it exits non-zero if an outcome is not the one the shape must have (`loads` or `limit`).
 
 ## The sidecar
 
@@ -55,7 +58,7 @@ These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `f
 
 | field | meaning |
 | --- | --- |
-| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, or `pending-step-b` |
+| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-limit` (§10.3), or `pending-step-b` |
 | `lightbend-1.4.10` | Lightbend's result (for the record; `ERR` for an error) |
 | `e23-final` | `pending-step-b` only: the E23 final value, which becomes the expected file |
 | `interim` | `pending-step-b` only: the value this step produces (`ERR` or JSON). The generator checks the model still gives it. |
