@@ -565,6 +565,8 @@ The probes below check large shapes of each kind: 3,000 overrides with 1,000 ser
 
 **B grows with the document.** B has no cap, so the most a ring can build before it is stopped grows with the document too: up to about 16·B bytes of strings, which is 160 KB per document value. A small object ring next to a 1,000-item list therefore loads with an output of 2.5 million units (`ring_obj16_pad1000` below), where without the list it is stopped (`ring_obj16`). This is the same class as an acyclic document that copies a shared value exponentially often (go.hocon#227): output size is bounded by the document, not by a constant.
 
+**Acyclic growth is outside this rule.** Without a cycle break nothing arms, so a document that grows exponentially without a cycle is not bounded here (go.hocon#227's class). This includes kept stacks under allowUnresolved (§8.2): `a0 = ${U}`, `a0 = {z = 0}`, then `a_i = ${a_(i-1)}` written twice for each `i`, doubles the kept stack at every level. Lightbend 1.4.10 grows the same way: at 22 levels it uses about 71 MB of heap and renders about 210 MB.
+
 **Limit probes** (`generate/reference-model/limit_probes.py`; not fixtures; the reference model in Python; "lookups" and "weight" are the counts while armed):
 
 | shape | V | B | lookups | weight | CPU | outcome |
