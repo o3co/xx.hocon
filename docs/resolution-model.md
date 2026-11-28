@@ -493,7 +493,7 @@ Rules for the implementations:
 - Today's prior / reset-key / fold code is replaced by §2–§3 and must not remain as a second path.
 - The perf probes of §10.2 stay within their bounds.
 
-The reference model was checked against Lightbend **1.4.10** on a 275-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override` and `resolve-memo` (on their pending fixture branches), `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
+The reference model was checked against Lightbend **1.4.10** on a 275-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
 - 249 cases agree with Lightbend.
 - The other 26 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `interim-128` 7, and Lightbend artefacts (J1, J2) 6.
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
