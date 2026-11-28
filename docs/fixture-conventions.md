@@ -572,7 +572,7 @@ fixtures marked `lightbendSkip: true`).
 ```text
 testdata/hocon/deferred-resolution/
   README.md                      — schema spec + per-impl test runner contract
-  dr01-basic-fallback.yaml       — scenario fixtures (dr01..dr48)
+  dr01-basic-fallback.yaml       — scenario fixtures (dr01..dr49)
   dr02-frommap-only-fallback.yaml
   ...
 expected/hocon/deferred-resolution/
@@ -658,7 +658,7 @@ kinds:
 | kind | marker | expected file written by |
 | --- | --- | --- |
 | **lightbend** | listed in `SUCCESS_CONFS` / `SIDECAR_ERROR_CONFS` in `GenerateExpected.java`; no sidecar | Lightbend 1.4.10 (`make generate`), like any other group |
-| **E23 / o3co** | `<name>.expectation.md` with `kind:` set to `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, or `o3co-limit` (the limits after a cycle break, resolution-model §10.3) | the reference model (`make generate-model`) |
+| **E23 / o3co** | `<name>.expectation.md` with `kind:` set to `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-J8`, or `o3co-limit` (the limits after a cycle break, resolution-model §10.3) | the reference model (`make generate-model`) |
 | **pending-step-b** | `-pending-step-b` at the end of the name, and an `<name>.expectation.md` with `kind: pending-step-b`, `e23-final:` and `interim:` | `make generate-model`, which copies the `e23-final` value after checking that the model still gives `interim` |
 
 The `.expectation.md` sidecar lives next to the `.conf` in `testdata/`, not in `expected/`, because it is
@@ -736,7 +736,7 @@ arrive with the suite vendoring ([#132](https://github.com/o3co/xx.hocon/issues/
 | `so01`–`so04` | `stack-override/` | #67 / #125 window, [E23](extra-spec-conventions.md#e23) "re-enter": the common defaults-then-override shape `server = ${defaults}` / `server { port = 8080, url = …${server.host}… }` resolves in Lightbend (`so01`, all four impls fail today). `so04` has the other order, where `${defaults}` wins and `url` follows it to `:80`; all four fail, and rs/ts/py silently give `:8080`. Written as one concatenation it is a re-entry and an error (`so02`, `.error`). `so03` reads the merged object from outside (go fails today) |
 | `uf01`–`uf04` | `unquoted-forbidden/` | S8.1 backtick — the one forbidden character (L245-247) still accepted by unquoted-string lexers in all four impls (xx.hocon [#68](https://github.com/o3co/xx.hocon/issues/68)); the other forbidden characters were already rejected. `uf01` value position, `uf02` key position, `uf03` mid-token; `uf04` is the SUCCESS guard (backtick inside a quoted string is ordinary content) |
 | `qc01`–`qc12` | `quoted-control/` | S1.2.4 raw C0 control (U+0000–U+001F) inside a **double-quoted** (non-triple) string (xx.hocon [#130](https://github.com/o3co/xx.hocon/issues/130)) — Lightbend 1.4.9 rejects every one; the four impls rejected only LF (`subst-tokenize/st-err07`). Error cases: `qc01` tab, `qc02` U+0001, `qc03` NUL, `qc04` U+001F, `qc05` CR (value position), `qc06` key, `qc07` substitution path (the key exists, written with an escaped tab, so a lenient parser resolves it instead of failing for an unrelated reason), `qc08` `include`. SUCCESS guards: `qc09` the same controls written as escapes (value and key), `qc10` DEL / C1 (outside the C0 range), `qc11` triple-quoted (S9.1, kept verbatim), `qc12` unquoted (S8.8). The `.conf` files hold raw control bytes — edit them with a script, not an editor |
-| `rv001`–`rv153` | `resolution-model/` | [resolution-model.md](resolution-model.md) (#67 / #125–#128 window) — merge stacks (§2), look-back views (§4), restricted lookup (§3), memo (§5) the interim cycle rule (§6) and the limits after a cycle break (§10.3). 138 Lightbend-aligned under 1.4.10 (112 json, 26 `.error`: `rv001`–`rv112`, `rv123`–`rv130`, `rv132`–`rv139`, `rv141`, `rv143`–`rv146`, `rv148`, `rv150`–`rv153`), 14 E23 / o3co (`rv113`–`rv120`, `rv122`, `rv131`, `rv140`, `rv142`, `rv147`, `rv149`, each with an `.expectation.md`), 1 `-pending-step-b` (`rv121`). In `HERMETIC_NO_ENV_GROUPS`. See "Resolution-model fixtures" above |
+| `rv001`–`rv155` | `resolution-model/` | [resolution-model.md](resolution-model.md) (#67 / #125–#128 window) — merge stacks (§2), look-back views (§4), restricted lookup (§3), memo (§5) the interim cycle rule (§6) and the limits after a cycle break (§10.3). 138 Lightbend-aligned under 1.4.10 (112 json, 26 `.error`: `rv001`–`rv112`, `rv123`–`rv130`, `rv132`–`rv139`, `rv141`, `rv143`–`rv146`, `rv148`, `rv150`–`rv153`), 16 E23 / o3co (`rv113`–`rv120`, `rv122`, `rv131`, `rv140`, `rv142`, `rv147`, `rv149`, `rv154`, `rv155`, each with an `.expectation.md`), 1 `-pending-step-b` (`rv121`). In `HERMETIC_NO_ENV_GROUPS`. See "Resolution-model fixtures" above |
 
 ### Sibling include-target files
 

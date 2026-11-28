@@ -169,6 +169,8 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv148-limit-budget-escaped-surrogates-loads` | lightbend (json) | §10.3: text is weighed after escape decoding (`\uD83D\uDE00` is one 4-byte character); 48 values, 475,163 built, loads |
 | `rv149-limit-budget-escaped-surrogates-fails` | o3co-limit (`.error`) | §10.3: rv148 with 47 values; fails with the weight limit |
 | `rv150-created-subst-marker-reader-first` | lightbend (json) | §6.1 / §10.1: a reference §5.5 creates is one marker (origin, path) however often it is created; ts.hocon#249 / fuzz fzA/013446 (the model, py and ts recursed without bound) |
-| `rv151-created-subst-marker-reader-last` | lightbend (json) | rv150 with the reader written last |
+| `rv151-created-subst-marker-reader-last` | lightbend (json) | rv150 with the reader written last: an order guard (it never recursed) |
 | `rv152-created-subst-marker-other-field` | lightbend (json) | the rv150 shape across two fields (sibling search) |
 | `rv153-created-subst-marker-pluseq` | lightbend (json) | the rv150 shape with `+=` in the concatenated object (sibling search) |
+| `rv154-j8-created-reentry-required` | o3co-J8 (`.error`) | J8's cost: a cycle error where Lightbend gives `{d: {k: [1]}, p: [1]}` (#149) |
+| `rv155-j8-created-reentry-optional` | o3co-J8 (json) | rv154 with optional self-references: `p` absent where Lightbend gives `[1]` (#149) |

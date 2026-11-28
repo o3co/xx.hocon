@@ -2,7 +2,7 @@
 #
 # dr43 with the reader written (and named) first, so it runs before `t` is resolved and
 # the walk sees the raw `x = ${r}`: NotResolved (resolution-model §5.3, J7). Lightbend
-# 1.4.10 agrees in this order, so this order is Lightbend-generated; dr43 is the other.
+# 1.4.10 agrees with these key names, so this case is Lightbend-generated; dr43 is the other.
 
 description: allowUnresolved; ${?c.x} through a kept merge stack whose object entry is ${t} with t.x = ${r}, reader first, fails with NotResolved (Lightbend agrees).
 xref: [E12, resolution-model-8.2, resolution-model-J7, xx.hocon#146]

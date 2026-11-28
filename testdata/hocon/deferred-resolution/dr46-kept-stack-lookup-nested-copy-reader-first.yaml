@@ -1,7 +1,7 @@
 # dr46 — the key is judged on its raw stack through a nested copy (reader first)
 #
 # dr44 with the reader written (and named) first: NotResolved (resolution-model §5.3,
-# J7). Lightbend 1.4.10 agrees in this order, so this order is Lightbend-generated;
+# J7). Lightbend 1.4.10 agrees with these key names, so this case is Lightbend-generated;
 # dr44 is the other.
 
 description: allowUnresolved; ${?d.c.x} through a copy d.c of a kept merge stack whose object entry is ${t} with t.x = ${r}, reader first, fails with NotResolved (Lightbend agrees).

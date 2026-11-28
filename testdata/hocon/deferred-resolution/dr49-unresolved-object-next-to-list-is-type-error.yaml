@@ -26,6 +26,9 @@ build:
   - { op: take, source: receiver, as: r0 }
   - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
 
+# The error is required at the resolve step (step 1), where Lightbend raises it: a parser that
+# checked `${x}` despite resolveSubstitutions: false would not exercise allowUnresolved.
 expect:
   outcome: error
   errorCategory: TypeError
+  errorAt: 1

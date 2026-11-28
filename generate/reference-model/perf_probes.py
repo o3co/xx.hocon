@@ -14,9 +14,16 @@ and the growth factor per doubling.
 | subst_patch   | N readers `r_i = ${p.k_i.v}`, `p = ${o}`, o width-N with one unresolved key | O(N)   | ~2     |
 | subst_overlay | the same readers, `p = ${o}`, `o = ${base}` / `o { u = ${?nope} }`         | O(N)   | ~2     |
 | shared_overlay| N levels `o_i = ${o_(i-1)}` written twice (each level merges one object twice) | O(N^2) | ~4     |
-| selfcat_large | selfcat at larger N: an overlay lists keys through §5.5 wrappers (item 6)   | O(N^2) | ~4     |
+| selfcat_large | selfcat at larger N: an overlay lists keys once, through §5.5 wrappers (item 6) | O(N^2) | ~4 |
+| chain_override | `b_i = ${b_(i-1)} { x = i }`, N levels (item 6)                             | O(N)   | ~2     |
+| chain_override_rev | the same chain written top-down (item 6)                                | O(N)   | ~2     |
 | subst_patch_nested | N readers `r_i = ${p.a.k_i.v}`, `p = ${o}`, `o.a` width-N, one unresolved (item 7) | O(N) | ~2 |
-| many_writes   | `k = [${?u}]` written N times: parse-time writes do not copy the stack (item 8) | O(N) | ~2 |
+| subst_overlay_nested | the same with `o.a` an overlay: `o { a = ${base} }` / `o { a { u = ${?nope} } }` (item 7) | O(N) | ~2 |
+| many_writes   | `k = [${?u}]` written N times (item 8)                                      | O(N)   | ~2     |
+| nested_writes | `a.k = [${?u}]` written N times: F5 at parse time (item 8)                  | O(N)   | ~2     |
+| path_widen    | `a.k_i = i` for N keys: F5 at parse time (item 8)                           | O(N)   | ~2     |
+| list_alias_chain | `${?o.x.y}` first, `t0 = [${r}]`, `t_i = ${t_(i-1)}` written twice, N levels (item 9) | O(N^2) at most | |
+| deep_path     | one reader `${a.k.k...}` of an N-level object (item 10)                     | O(N)   | ~2     |
 
 The four implementations run the same shapes in their own benchmarks and must stay within
 the same bounds. A factor clearly above them means a merge, a restricted object or a
@@ -67,14 +74,31 @@ SHAPES = {
                            lambda r, n: r['r%d' % (n - 1)] == n - 1, (1000, 2000, 4000), (500, 1000)),
     # §10.2 item 8: parse-time writes to one key do not copy its stack
     'many_writes': (lambda n: 'k = [${?u}]\n' * n, lambda r, n: r['k'] == [], (7000, 14000, 28000), (3500, 7000)),
+    'chain_override': (lambda n: 'b0 = {x = 0}\n' + ''.join('b%d = ${b%d} { x = %d }\n' % (i, i - 1, i) for i in range(1, n)),
+                       lambda r, n: r['b%d' % (n - 1)] == {'x': n - 1}, (1000, 2000, 4000), (500, 1000)),
+    'chain_override_rev': (lambda n: ''.join('b%d = ${b%d} { x = %d }\n' % (i, i - 1, i) for i in range(n - 1, 0, -1)) + 'b0 = {x = 0}\n',
+                           lambda r, n: r['b%d' % (n - 1)] == {'x': n - 1}, (500, 1000, 2000), (250, 500)),   # depth N: the model's recursion limit
+    'subst_overlay_nested': (lambda n: ''.join('r%d = ${p.a.k%d.v}\n' % (i, i) for i in range(n))
+                             + 'p = ${o}\no { a = ${base} }\no { a { u = ${?nope} } }\nbase = { %s }\n' % ', '.join('k%d { v = %d }' % (i, i) for i in range(n)),
+                             lambda r, n: r['r%d' % (n - 1)] == n - 1, (1000, 2000, 4000), (500, 1000)),
+    'nested_writes': (lambda n: 'a.k = [${?u}]\n' * n, lambda r, n: r['a'] == {'k': []}, (7000, 14000, 28000), (3500, 7000)),
+    'path_widen': (lambda n: ''.join('a.k%d = %d\n' % (i, i) for i in range(n)), lambda r, n: len(r['a']) == n, (4000, 8000, 16000), (2000, 4000)),
+    # §10.2 item 9: a restricted walk stops at a raw list (2^N entries otherwise, strict mode too)
+    'list_alias_chain': (lambda n: 'z = ${?o.x.y}\nt0 = [${r}]\nr = 5\n' + ''.join('t%d = ${t%d}\nt%d = ${t%d}\n' % (i, i - 1, i, i - 1) for i in range(1, n + 1))
+                         + 'o = {x = ${t%d}}\n' % n, lambda r, n: 'z' not in r and r['o'] == {'x': [5]}, (100, 200, 400), (50, 100)),
+    # §10.2 item 10: one reader of an N-level path is looked up once per level
+    'deep_path': (lambda n: 'z = ${%s}\na = %s1%s\n' % ('.'.join(['a'] + ['k'] * n), '{k = ' * n, '}' * n),
+                  lambda r, n: r['z'] == 1, (400, 800, 1600), (200, 400)),
 }
 
 
 def main():
     quick = '--quick' in sys.argv[1:]
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
     sys.setrecursionlimit(100000)
     with tempfile.TemporaryDirectory() as d:
         for name, (gen, check, sizes, quick_sizes) in SHAPES.items():
+            if only and name not in only: continue
             prev = None
             for n in (quick_sizes if quick else sizes):
                 path = os.path.join(d, '%s-%d.conf' % (name, n))
@@ -87,7 +111,7 @@ def main():
                     best = dt if best is None else min(best, dt)
                 if not isinstance(result, dict) or not check(result, n):
                     print('ERROR: %s N=%d gave a wrong result: %s' % (name, n, str(result)[:100])); sys.exit(1)
-                print('%-14s N=%-6d %7.2f s cpu%s' % (name, n, best, '' if prev is None else '  x%.1f' % (best / prev)))
+                print('%-14s N=%-6d %7.2f s cpu%s' % (name, n, best, '' if prev is None else '  x%.1f' % (best / prev)), flush=True)
                 prev = best
 
 

@@ -510,7 +510,9 @@ public class GenerateExpected {
         "resolution-model/rv146-limit-budget-62-values-edge-cases.conf",
         "resolution-model/rv148-limit-budget-escaped-surrogates-loads.conf",
         // rv150-rv153: a reference §5.5 creates is one marker however often it is created
-        // (resolution-model §6.1 / §10.1, round 3; recursed without bound in the model, py and ts)
+        // (resolution-model §6.1 / §10.1 / J8, round 3; rv150, rv152, rv153 recursed without bound in
+        // the model, py and ts; rv151 is the reader-last order guard). rv154 / rv155 (J8's cost) are
+        // model-generated, see their .expectation.md
         "resolution-model/rv150-created-subst-marker-reader-first.conf",
         "resolution-model/rv151-created-subst-marker-reader-last.conf",
         "resolution-model/rv152-created-subst-marker-other-field.conf",

@@ -51,7 +51,7 @@ python3 generate/reference-model/perf_probes.py     # fwd up to N=4000, selfcat 
 python3 generate/reference-model/limit_probes.py    # §10.3; --quick skips the large shapes (minutes in Python)
 ```
 
-These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `fwd_subst`, `selfcat`, `pluseq_merged`, `subst_patch`, `subst_overlay`, `shared_overlay`). They are not fixtures. The script prints the run time per N and the factor per doubling: about 2 for the O(N) shapes and about 4 for the O(N²) ones (`selfcat`, `pluseq_merged`, `shared_overlay`). The model implements the §10.2 mechanisms (lazy overlay merges, lazy restricted patches, lazy substitutes, journalled memo, "resolved" without a field map), so it doubles as their reference.
+These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `fwd_subst`, `selfcat`, `pluseq_merged`, `subst_patch`, `subst_overlay`, `shared_overlay`, `selfcat_large`, `chain_override`, `chain_override_rev`, `subst_patch_nested`, `subst_overlay_nested`, `many_writes`, `nested_writes`, `path_widen`, `list_alias_chain`, `deep_path`). They are not fixtures. The script prints the run time per N and the factor per doubling: about 2 for the O(N) shapes and about 4 for the O(N²) ones (`selfcat`, `selfcat_large`, `pluseq_merged`, `shared_overlay`). The model implements the §10.2 mechanisms (lazy overlay merges, lazy restricted patches, lazy substitutes, journalled memo, "resolved" without a field map), so it doubles as their reference.
 
 The model does not wrap a §5.5 substituted object again when a substitution returns it, nor a child that already is one, as py.hocon does. A chain of wrappers made each access O(depth), so the model alone was O(N³) on `cyclic_chain` (615 s at N = 2000). py.hocon is O(N²), the floor of that shape's N²/2 output.
 
@@ -63,7 +63,7 @@ The model does not wrap a §5.5 substituted object again when a substitution ret
 
 | field | meaning |
 | --- | --- |
-| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-limit` (§10.3), or `pending-step-b` |
+| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-J8`, `o3co-limit` (§10.3), or `pending-step-b` |
 | `lightbend-1.4.10` | Lightbend's result (for the record; `ERR` for an error) |
 | `e23-final` | `pending-step-b` only: the E23 final value, which becomes the expected file |
 | `interim` | `pending-step-b` only: the value this step produces (`ERR` or JSON). The generator checks the model still gives it. |
@@ -80,7 +80,7 @@ What the generator writes:
 
 - When `docs/resolution-model.md` changes, change `resolution_model.py` in the same PR and run
   `make generate-model`.
-- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (279 cases). It agrees on every
+- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (281 cases). It agrees on every
   case except the classified E23 / o3co ones; `window-corpus.json` lists each case with both results and
   its verdict.
 - A case the model and Lightbend disagree on, but that no E23 rule or §11 decision explains, is a bug
