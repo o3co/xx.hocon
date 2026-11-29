@@ -90,6 +90,11 @@ public class DeferredResolutionRunner {
 
         System.out.println();
         System.out.printf("Done. Scenarios OK: %d, Errors: %d, Skipped: %d%n", okCount, errCount, skipCount);
+        if (errCount > 0) {
+            // A schema error (an unknown key, a wrong value type) or an UNEXPECTED
+            // mismatch fails `make generate`, after every scenario has been reported.
+            throw new IllegalStateException(errCount + " deferred-resolution scenario(s) failed; see the Error / UNEXPECTED lines above");
+        }
     }
 
     /**
@@ -103,6 +108,10 @@ public class DeferredResolutionRunner {
         if (doc == null) {
             throw new RuntimeException("Empty/null YAML document in " + yamlFile);
         }
+
+        // Unknown expect / getter keys fail the scenario, skipped ones included:
+        // a key nobody reads would otherwise pass unchecked.
+        rejectUnknownKeys(doc, yamlFile);
 
         // --- lightbendSkip check ---
         Object lightbendSkip = doc.get("lightbendSkip");
@@ -609,6 +618,43 @@ public class DeferredResolutionRunner {
         }
 
         return new GetterRecord(label, result, expected.equals(result) ? null : expected);
+    }
+
+    private static final Set<String> EXPECT_BLOCK_KEYS = Set.of(
+        "outcome", "json", "isResolved", "getter", "errorAt", "errorCategory", "errorContains");
+
+    /**
+     * Fails on any key of `expect:` or of a getter assertion that this runner does not
+     * know (docs/fixture-conventions.md "Getter assertions"): a misspelt or newer key
+     * must stop the run, not be skipped.
+     */
+    static void rejectUnknownKeys(Map<String, Object> doc, Path yamlFile) {
+        Object expectObj = doc.get("expect");
+        if (!(expectObj instanceof Map)) return; // reported as a missing 'expect' later
+        @SuppressWarnings("unchecked")
+        Map<String, Object> expect = (Map<String, Object>) expectObj;
+        for (String k : expect.keySet()) {
+            if (!EXPECT_BLOCK_KEYS.contains(k)) {
+                throw new RuntimeException("Unknown expect key '" + k + "' in " + yamlFile
+                    + " (known: " + new TreeSet<>(EXPECT_BLOCK_KEYS) + ")");
+            }
+        }
+        Object getterObj = expect.get("getter");
+        if (getterObj == null) return;
+        if (!(getterObj instanceof List)) {
+            throw new RuntimeException("expect.getter must be a list in " + yamlFile);
+        }
+        for (Object gObj : (List<?>) getterObj) {
+            if (!(gObj instanceof Map)) {
+                throw new RuntimeException("A getter assertion must be a map in " + yamlFile + ", got: " + gObj);
+            }
+            for (Object k : ((Map<?, ?>) gObj).keySet()) {
+                if (!"path".equals(k) && !"probe".equals(k) && !EXPECT_KEYS.contains(k)) {
+                    throw new RuntimeException("Unknown getter key '" + k + "' on '" + ((Map<?, ?>) gObj).get("path")
+                        + "' in " + yamlFile + " (known: path, probe, " + EXPECT_KEYS + ")");
+                }
+            }
+        }
     }
 
     private static void requireType(Map<String, Object> g, String key, Class<?>... types) {
