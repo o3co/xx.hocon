@@ -601,9 +601,9 @@ EXP_PLUS = re.compile(r'-?[0-9]+(\.[0-9]*)?[eE]\+[0-9]+')     # parseDouble take
 TRAILING_DOT = re.compile(r'-?[0-9]+\.([eE][+-]?[0-9]+)?')    # `1.`, `1.e5`: Java's parseDouble reads a number
 
 def whole_long(v):
-    """Lightbend's ConfigNumber.newNumber turns a double into a long when `(long) v == v`: whole and within
-    long (2^63 itself saturates to Long.MAX_VALUE, and is refused too). Past that it stays a double."""
-    return v.is_integer() and abs(v) <= 2 ** 63
+    """Lightbend's ConfigNumber.newNumber turns a whole double within long into a long: -2^63 is a long,
+    +2^63 and beyond stay a double (measured on 1.4.10), which the model writes the same way."""
+    return v.is_integer() and -2 ** 63 <= v < 2 ** 63
 
 def plus_as_text(t):
     """True when the token's only '+' is the exponent sign of the number it starts with, and that number
