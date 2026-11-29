@@ -9,6 +9,10 @@ armed, the CPU time, and the outcome, and it checks the outcome the shape must h
 - `limit`: the resolve fails with "resolution limit exceeded after a cycle break" (a runaway that
   Lightbend 1.4.10 runs for minutes or until it is out of memory).
 
+A shape may also pin the weight counted while armed, where the weight is what is being checked; the
+outcome and the weight must then both match (a
+kept form's entries under allowUnresolved: §10.2 item 9, §11 J10).
+
 The four implementations run the same shapes in their own tests and must give the same outcomes,
 measured with their host's or their own nesting-depth guard lifted: such a guard (py's ParseError at
 about 250 levels under Python's default recursion limit) is per implementation and outside §10.3.
@@ -71,7 +75,7 @@ def big_app(n):                    # one real cycle and n optional substitutions
 CYCLE = 'p = ${?q}\nq = ${?p}\n'
 X64, Y64 = 'x' * 64, 'y' * 64
 SHAPES = [
-    # name, document, expected outcome, in --quick[, resolved with allowUnresolved]
+    # name, document, expected outcome, in --quick[, resolved with allowUnresolved[, expected weight]]
     ('dense4', lambda: dense(4), 'loads', True),
     ('dense5', lambda: dense(5), 'limit', True),
     ('dense6', lambda: dense(6), 'limit', True),
@@ -103,6 +107,26 @@ SHAPES = [
     ('ring_arr_unresolved8', lambda: ring(8, '[${?a%d}, ${?a%d}, ${missing}]'), 'loads', True, True),
     ('ring_arr_unresolved12', lambda: ring(12, '[${?a%d}, ${?a%d}, ${missing}]'), 'limit', True, True),
     ('readers60k_home_cycle', lambda: readers(60000, 'HOME = ${?HOME}\n' + CYCLE * 2), 'loads', False),
+    # §10.2 item 9: a kept form keeps every entry. `a` folds the object of the kept stack `b` under itself
+    # next to its kept entries; all four are kept and weighed, as Lightbend writes them (24; 20 if the
+    # duplicate object were skipped).
+    ('kept_duplicate_object', lambda: 'p = ${?q}\nq = ${?p}${a}\nb = ${missing}\nb = {x=1}\na = ${b}\na = ${b}\n',
+     'loads', True, True, 24),
+    # §11 J10: a document list folded under itself in an overlay is kept once, though its substitution
+    # stays unresolved (Lightbend 1.4.10 and the round-2 model keep both copies: weight 17). dr53 holds the
+    # same shape without the cycle.
+    ('j10_document_list_folded_once', lambda: 'p = ${?q}\nq = ${?p}${a}\na = ${c.y}\nc.y {x : [${m}]}\nc : ${?c}\n',
+     'loads', True, True, 11),
+    # §10.2 item 9, the guard "a kept value met earlier", in a merge walk: `d` keeps its unresolved
+    # `1${b.y.k}` and then meets entries it has already folded; with a value kept, they are kept again
+    # (Lightbend 1.4.10 writes d's four entries: weight 26; 24 if they were skipped).
+    ('kept_guard_after_kept_value', lambda: 'p = ${?q}\nq = ${?p}${d}\nd = 1${b.y.k}\nd : ${?b} {}\nd = ${d}\n',
+     'loads', True, True, 26),
+    # ... and in the fold of an overlay's field: `b.x` keeps `${c.k.x}` and then meets the layer it has
+    # already folded; it is kept again (Lightbend 1.4.10 writes b.x's four entries: weight 37; 31 if skipped).
+    ('kept_guard_overlay_field', lambda: 'p = ${?q}\nq = ${?p}${b}\nc {x {x = {} {}, y : 1}}\nb = ${?c}\n'
+                                         'b : {y {}, k {}, x = ${c.k.x}}\nb : {}${?b}\n',
+     'loads', True, True, 37),
 ]
 
 
@@ -135,8 +159,9 @@ def main():
     print('%-44s %8s %12s %9s %12s %8s  %s' % ('shape', 'V', 'B', 'lookups', 'weight', 'cpu', 'outcome'))
     for name, gen, want, in_quick, *opt in SHAPES:
         if (args and name.strip() not in args) or (quick and not in_quick): continue
-        v, b, lookups, weight, dt, got = run(gen(), *opt)
-        ok = got == want
+        v, b, lookups, weight, dt, got = run(gen(), *opt[:1])
+        ok = got == want and (len(opt) < 2 or weight == opt[1])
+        if got == want and not ok: got = '%s, weight %d' % (got, weight); want = '%s, weight %d' % (want, opt[1])
         bad += not ok
         print('%-44s %8d %12d %9d %12d %7.2fs  %s%s' % (name, v, b, lookups, weight, dt, got, '' if ok else '  WRONG (want %s)' % want),
               flush=True)

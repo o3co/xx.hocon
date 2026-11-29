@@ -7,3 +7,7 @@ differential/corpus/
 differential/report/
 differential/fuzz-work/
 differential/fuzz-findings/
+
+# Python bytecode (reference model / probes)
+__pycache__/
+*.pyc

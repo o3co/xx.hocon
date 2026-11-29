@@ -11,6 +11,7 @@ The environment is empty (the fixtures are hermetic); run_file(path, env) takes 
 Section numbers in comments (§n) refer to docs/resolution-model.md.
 """
 import json, os, sys, re
+from collections import deque
 
 # ================================================================ §1 values
 class Val: pass
@@ -21,7 +22,7 @@ class Scalar(Val):
 class Ws(Scalar):                                   # whitespace between concatenation pieces
     def __init__(s, text): Scalar.__init__(s, 'str', text, text, False)
 class Lst(Val):
-    def __init__(s, items): s.items = items
+    def __init__(s, items): s.items, s.built = items, PHASE[0] == 'resolve'
     def __repr__(s): return 'L%r' % (s.items,)
 class Field:
     """A slot: (object, key). `stack` is top first. synth=True: a merged leaf built while resolving (§3.5),
@@ -51,18 +52,31 @@ class Obj(Val):
     def get_field(s, k): return s.fields.get(k)
     def has_key(s, k): return s.get_field(k) is not None
     def keys(s): return list(s.fields)
+    def nkeys(s):
+        """The number of keys, without listing them (§10.2 item 7: choosing the widest layer)."""
+        return len(s.fields)
+    # Parse-time answers are never kept: the parser still writes into its objects in place (§10.2
+    # item 8), so only an answer computed while resolving, when nothing changes, is cached.
     def is_resolved(s):
-        if s._res is None or PHASE[0] != 'resolve':
-            s._res = all(field_resolved(f) for f in s.fields.values())
+        if PHASE[0] != 'resolve': return all(field_resolved(f) for f in s.fields.values())
+        if s._res is None: s._res = all(field_resolved(f) for f in s.fields.values())
         return s._res
     def carries(s):
-        if s._car is None or PHASE[0] != 'resolve':
-            s._car = s.flag or any(carries_stack(f.stack) for f in s.fields.values())
+        if PHASE[0] != 'resolve': return s.flag or next(s.carrying(), None) is not None
+        if s._car is None: s._car = s.flag or next(s.carrying(), None) is not None
         return s._car
+    def carrying(s):
+        """The keys whose stack carries ignored fallbacks (§5.5), lazily: a patch answers without a field
+        map (§10.2 item 7)."""
+        if PHASE[0] != 'resolve': return iter([k for k, f in s.fields.items() if carries_stack(f.stack)])
+        if s.__dict__.get('_carl') is None:
+            s._carl = [k for k, f in s.fields.items() if carries_stack(f.stack)]   # once per object
+        return iter(s._carl)
     def unresolved(s):
         """The keys whose field is not resolved (§10.2). A plain object lists them once; the objects
         built while resolving (Overlay, Patch, Substituted) yield them lazily, without a field map."""
-        if s._unres is None or PHASE[0] != 'resolve':
+        if PHASE[0] != 'resolve': return iter([k for k, f in s.fields.items() if not field_resolved(f)])
+        if s._unres is None:
             s._unres = [k for k, f in s.fields.items() if not field_resolved(f)]
         return iter(s._unres)
 
@@ -73,41 +87,63 @@ class Overlay(Obj):
     def __init__(s, layers, flag=None):
         Obj.__init__(s, None, False)
         s.layers, s._flag, s._fields, s._cache = layers, flag, None, {}
+        s._keys = s._carl = s._kref = None
     @property
     def flag(s): return s.layers[-1].flag if s._flag is None else s._flag    # F5: the bottom layer's flag
     @flag.setter
     def flag(s, v): pass
     def append(s, layer):                     # only while a walk still owns this overlay (§3.2 W5)
-        s.layers.append(layer); s._cache = {}; s._fields = None; s._res = s._car = None
+        s.layers.append(layer); s._cache = {}; s._fields = None; s._res = s._car = s._keys = s._carl = s._kref = None
     def get_field(s, k):
         if s._fields is not None: return s._fields.get(k)
         if k in s._cache: return s._cache[k]
         first, st, owned = None, None, False
+        seen, kept = {}, False                    # the entries folded so far, by identity; a kept one met
         for layer in s.layers:
             f = layer.get_field(k)
             if f is None: continue
+            step(len(f.stack))
             if first is None:
                 first, st = f, f.stack
+            elif not kept and all(seen.get(id(x)) is x and inert(x) for x in f.stack):
+                continue          # §10.2 item 9: an inert value folded under itself adds nothing
             else:
                 if not owned: st, owned = list(st), True
                 st = fold_into(st, f.stack)
+            for x in f.stack: seen[id(x)] = x
+            kept = kept or any(isinstance(x, Unres) for x in f.stack)
             if ignores_stack(st): break
         # §2.1: a key whose fold leaves one layer's stack as it is keeps that layer's slot
         r = None if first is None else first if not owned else Field(k, st, first.path, True)
         s._cache[k] = r
         return r
     def keys(s):
-        out, seen, done = [], set(), set()
-        def walk(o):                          # bottom layer first: existing keys keep their position (F5)
-            if id(o) in done: return
-            done.add(id(o))
-            if isinstance(o, Overlay):
-                for layer in reversed(o.layers): walk(layer)
-            else:
-                for k in o.fields:
+        # §10.2 item 6: bottom layer first, so existing keys keep their position (F5). One walk through
+        # the layers: a §5.5 wrapper is walked through to its base (no field map is built), a layer met
+        # twice is walked once, and a nested overlay whose keys are known is not walked again. A nested
+        # overlay walked first (nothing listed before it) leaves its keys as a prefix of this list, so
+        # it records that prefix instead of a copy: no walk ever repeats, and no list is copied per level.
+        if s._keys is None:
+            if s._kref is not None:
+                s._keys = s._kref[0][:s._kref[1]]
+                return s._keys
+            out, seen, done = [], set(), set()
+            def add(ks):
+                for k in ks:
                     if k not in seen: seen.add(k); out.append(k)
-        walk(s)
-        return out
+            def walk(o):
+                while isinstance(o, Substituted): o = o.base
+                if id(o) in done: return
+                done.add(id(o))
+                if not isinstance(o, Overlay): add(o.keys() if isinstance(o, Patch) else o.fields); return
+                if o is not s and (o._keys is not None or o._kref is not None): add(o.keys()); return
+                first = not out
+                for layer in reversed(o.layers): walk(layer)
+                if first and o is not s: o._kref = (out, len(out))
+            walk(s)
+            s._keys = out
+        return s._keys
+    def nkeys(s): return len(s.keys())
     @property
     def fields(s):
         if s._fields is None:
@@ -133,8 +169,19 @@ class Overlay(Obj):
     def carries(s):
         if s._car is None:
             # exact: the fold itself can flag a child (F6), so look at the merged fields
-            s._car = s.flag or any(carries_stack(s.get_field(k).stack) for k in s.keys())
+            s._car = s.flag or next(s.carrying(), None) is not None
         return s._car
+    def carrying(s):
+        # §10.2 item 7: a key that only the widest layer holds keeps that layer's slot, so it carries
+        # exactly when it carries there; every other key is merged and looked at. Once per object.
+        if s._carl is None:
+            widest = max(s.layers, key=lambda l: l.nkeys())
+            cand, seen = [], set()
+            for l in s.layers:
+                for k in (l.carrying() if l is widest else l.keys()):
+                    if k not in seen: seen.add(k); cand.append(k)
+            s._carl = [k for k in cand if carries_stack(s.get_field(k).stack)]
+        return iter(s._carl)
 
 class Patch(Obj):
     """§3.4 restricted object: `base` with one key replaced (field) or removed (None), without copying."""
@@ -159,6 +206,20 @@ class Patch(Obj):
     def is_resolved(s):
         if s._res is None: s._res = next(s.unresolved(), None) is None
         return s._res
+    def nkeys(s):                             # a removed key is one fewer; a replaced key is the same count
+        return s.base.nkeys() - (1 if s.field is None and s.base.get_field(s.key) is not None else 0)
+    def keys(s):
+        if s.__dict__.get('_keys') is None:       # the base's keys, the removed one left out (once)
+            s._keys = [k for k in s.base.keys() if k != s.key or s.field is not None]
+        return s._keys
+    def carrying(s):
+        # §10.2 item 7: only the replaced key can differ from the base
+        for k in s.base.carrying():
+            if k != s.key: yield k
+        if s.field is not None and carries_stack(s.field.stack): yield s.key
+    def carries(s):
+        if s._car is None: s._car = s.flag or next(s.carrying(), None) is not None
+        return s._car
 
 class Substituted(Obj):
     """§5.5 lazily: `base` as a substitution returns it. Flags are cleared, and in an unresolved base a
@@ -167,6 +228,11 @@ class Substituted(Obj):
     def __init__(s, base, S, path):
         Obj.__init__(s, None, False)
         s.base, s.S, s.path, s._fields, s._cache = base, S, path, None, {}
+    def created_mark(s, k):
+        """§6.1 / §10.1: the marker identity of the Subst created for child k: the document Subst at the
+        root of the chain of substitutions that produced this object, and the created path."""
+        root = s.S.mark[1] if isinstance(s.S.mark, tuple) else s.S.mark
+        return ('created', root, s.path + (k,))
     def get_field(s, k):
         # One rule for a resolved and an unresolved base: for a resolved base it gives the same
         # children (every child object is resolved, and nothing else carries), without asking
@@ -181,11 +247,12 @@ class Substituted(Obj):
             elif single and (f.stack[0].is_resolved() or carries_stack(f.stack)):
                 f = Field(k, [Substituted(f.stack[0], s.S, s.path + (k,))], f.path, f.synth, f.origin)
             elif carries_stack(f.stack):
-                f = Field(k, [Subst(s.path + (k,), s.S.optional, s.S.prefix)], f.path, True)
+                f = Field(k, [Subst(s.path + (k,), s.S.optional, s.S.prefix, s.created_mark(k))], f.path, True)
                 KEEP.append(f)                      # transient substitutions: ids must stay unique
         s._cache[k] = f
         return f
     def keys(s): return s.base.keys()
+    def nkeys(s): return s.base.nkeys()
     @property
     def fields(s):
         if s._fields is None:
@@ -194,10 +261,14 @@ class Substituted(Obj):
     def is_resolved(s): return s.base.is_resolved()
     def unresolved(s): return s.base.unresolved()     # the rewrite keeps each child resolved or not
     def carries(s): return False
+    def carrying(s): return iter(())
 
 class Subst(Val):
-    def __init__(s, path, optional, prefix=0):
+    def __init__(s, path, optional, prefix=0, origin=None):
         s.path, s.optional, s.prefix = tuple(path), optional, prefix
+        # §6.1 marker identity: a document Subst is itself; one that §5.5 creates is (the document Subst
+        # its object came from, its path), the same however many times it is created (§10.1)
+        s.mark = id(s) if origin is None else origin
     def __repr__(s): return '${%s%s}' % ('?' if s.optional else '', '.'.join(s.path))
 class Concat(Val):
     def __init__(s, pieces, fpath=()):
@@ -216,6 +287,12 @@ MISSING = object()
 KEEP = []                                           # values whose ids key a memo
 NOTES = set()                                       # parse-time notes (e.g. a missing include target)
 PHASE = ['parse']
+STEPS = [0]        # entries walked, entries folded (walk, overlay, child): a deterministic cost (perf_probes.py)
+STEP_CAP = [None]  # perf_probes.py: stop a run whose steps pass this (an exponential row fails fast)
+
+def step(n):
+    STEPS[0] += n
+    if STEP_CAP[0] is not None and STEPS[0] > STEP_CAP[0]: raise HardError('step cap exceeded (perf_probes)')
 
 def resolved(v):
     if isinstance(v, Scalar): return True
@@ -233,9 +310,32 @@ def ignores(v):                                     # §1.2
 
 def ignores_stack(st): return ignores(st[-1])     # a stack ignores fallbacks iff its last entry does
 
+
+
+# §10.2 item 9: a value that folding under itself cannot change. It holds no substitution or
+# concatenation that a look-back could reach through the stack that holds it: a scalar; a document
+# list (a list's items look back through their own fields, never through the stack that holds the
+# list); a list built while resolving only when resolved (under allowUnresolved it may be a kept form,
+# which keeps every entry, as Lightbend writes it); an object when every entry of every field is.
+INERT = {}
+def inert(v):
+    if isinstance(v, Scalar): return True
+    if isinstance(v, Lst): return not v.built or resolved(v)
+    if not isinstance(v, Obj): return False
+    r = INERT.get(id(v))
+    if r is not None and r[0] is v: return r[1]
+    ok = True
+    for k in v.keys():
+        f = v.get_field(k)
+        if f is not None and not all(inert(e) for e in f.stack): ok = False; break
+    INERT[id(v)] = (v, ok)
+    return ok
+
 # ================================================================ §2 fallback
 def fallback(top, existing):
     if existing is None: return top                                     # F1
+    if not isinstance(existing, list): existing = list(existing)        # a parse-time deque reaching
+    if not isinstance(top, list): top = list(top)                       # a join (§1.4 consolidation)
     if ignores_stack(top): return top                                   # F2
     if len(top) > 1: return top + existing                              # F3
     t = top[0]
@@ -276,6 +376,27 @@ def merge_obj(t, e):
 class P:
     def __init__(s, text, fname):
         s.t, s.i, s.fname, s.depth = text, 0, fname, 0
+        s.deques = []                         # fields whose stack is a parse-time deque (freeze)
+    def write(s, obj, k, top, path):
+        """§2.2: stack(k) := fallback(top, stack(k)), in place: the parser owns every object and stack it
+        builds, so F3/F4 put the new entries on top of the existing stack and F5 merges the new object
+        into the existing one, without copying either (§10.2 item 8). Same result as fallback()."""
+        ex = obj.fields.get(k)
+        if ex is None:
+            obj.fields[k] = f = Field(k, top, tuple(path) + (k,))
+            if not isinstance(top, list): s.deques.append(f)              # a deque moved by F5
+            return
+        st = ex.stack
+        if ignores_stack(top):                                           # F2
+            ex.stack = list(top); return
+        if len(top) > 1 or len(st) > 1 or isinstance(st[0], (Subst, Concat)):   # F3 / F4
+            if not isinstance(st, deque): ex.stack = st = deque(st); s.deques.append(ex)
+            st.extendleft(reversed(top)); return
+        t, e = top[0], st[0]
+        if isinstance(t, Obj) and isinstance(e, Obj):                    # F5, into e
+            for kk, tf in t.fields.items(): s.write(e, kk, tf.stack, ex.path)
+            return
+        ex.stack = fallback(list(top), list(st))                         # F6 / F7 (two entries at most)
     def peek(s, n=0): return s.t[s.i + n] if s.i + n < len(s.t) else ''
     def err(s, m): raise SyntaxError('%s at %d in %s' % (m, s.i, os.path.basename(s.fname)))
     def skip_ws(s, nl=False):
@@ -317,10 +438,7 @@ class P:
             for j in range(len(keys) - 1, 0, -1):
                 inner = Obj({keys[j]: Field(keys[j], [inner], tuple(path) + tuple(keys[:j+1]))})
             v = inner
-        ex = obj.fields.get(k)
-        st = fallback([v], ex.stack if ex else None)
-        if ex: ex.stack = st
-        else: obj.fields[k] = Field(k, st, tuple(path) + (k,))
+        s.write(obj, k, [v], path)
     def include(s, obj, fn, path):
         full = os.path.join(os.path.dirname(s.fname), fn)
         if not os.path.exists(full):              # Lightbend ignores a missing non-required include
@@ -329,9 +447,7 @@ class P:
         if s.depth > 0 and not resolved(sub): s.err('include with substitutions inside a list')
         if path: sub = relativize(sub, tuple(path))
         for k, f in sub.fields.items():
-            ex = obj.fields.get(k)
-            if ex: ex.stack = fallback(f.stack, ex.stack)
-            else: obj.fields[k] = Field(k, f.stack, tuple(path) + (k,))
+            s.write(obj, k, f.stack, path)
     def keypath(s):
         keys = []; cur = ''
         while True:
@@ -530,8 +646,11 @@ def parse_file(fname, text=None):
     """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`)."""
     p = P(open(fname).read() if text is None else text, fname)
     p.skip_ws(nl=True)
-    if p.peek() == '{': p.i += 1; return p.body((), '}')
-    return p.body((), '')
+    if p.peek() == '{': p.i += 1; root = p.body((), '}')
+    else: root = p.body((), '')
+    for f in p.deques:                    # the parse-time deques of write() become lists again, once
+        if not isinstance(f.stack, list): f.stack = list(f.stack)
+    return root
 
 def has_path(v, path):
     """True if a resolved value has the whole path (§5.3 presence)."""
@@ -612,6 +731,7 @@ class View:
 class Resolver:
     def __init__(s, root, env, allow_unresolved=False):
         s.root, s.env, s.allow_unresolved = root, env, allow_unresolved
+        INERT.clear()
         s.smemo, s.cmemo, s.stmemo = {}, {}, {}
         s.smemo_view = {}
         s.active = set()
@@ -686,10 +806,12 @@ class Resolver:
 
     def walk(s, F, st, view, restrict):                   # §3.2
         merged, own = None, None
+        seen, kept = {}, False                    # §10.2 item 9: the entries folded so far, by identity
         if F.synth and len(st) > 1:
             # a merged leaf is rebuilt by every lookup: intern it by content, once per walk (§3.5, §10.2)
             st = s.intern.setdefault(tuple(id(x) for x in st), st)
         for idx, e in enumerate(st):
+            step(1)
             if merged is not None and ignores_stack(merged): break                       # W1 cut
             if isinstance(e, (Subst, Concat)):
                 if len(st) > 1: v2 = view.with_(F, s.substitute(st, idx + 1, F.synth))   # W3 look-back
@@ -702,6 +824,19 @@ class Resolver:
                 r = s.resolve(e, view, restrict)                                          # W4 forward
             if r is MISSING: continue                                                     # W5
             rs = r.stack if isinstance(r, Partial) else [r]
+            step(len(rs))
+            if merged is not None:
+                # §10.2 item 9: an inert entry already folded in this walk (the same instance) adds
+                # nothing. Without this, a restricted walk over twice-written aliases of a list kept
+                # both copies at every level (2^n). A value that is not inert is folded again: its
+                # copy can be reached by a look-back (rv159, rv160). Once a value kept unresolved
+                # (§8.2) is met, nothing after it is skipped: the kept form keeps every entry, as
+                # Lightbend writes it. Membership is by identity in a map, so each step stays O(1).
+                if not kept:
+                    rs = [x for x in rs if not (seen.get(id(x)) is x and inert(x))]
+                    if not rs: continue
+            for x in rs: seen[id(x)] = x
+            kept = kept or any(isinstance(x, Unres) for x in rs)
             if (merged is not None and len(merged) == 1 and len(rs) == 1 and isinstance(merged[0], Obj)
                     and isinstance(rs[0], Obj) and not merged[0].flag):
                 # F5 object over object: one overlay per walk, extended in place (§10)
@@ -724,7 +859,7 @@ class Resolver:
         if isinstance(v, Obj): return s.resolve_obj(v, view, restrict)
         if isinstance(v, Subst): return s.resolve_subst(v, view, restrict)
         if isinstance(v, Concat): return s.resolve_concat(v, view)
-        if isinstance(v, Unres): return v                  # §8.2: an unresolved value read again stays itself
+        if isinstance(v, (Unres, Partial)): return v       # §8.2: an unresolved value or kept stack read again stays itself
         raise HardError('internal resolve %r' % (v,))
 
     def resolve_concat(s, c, view):                       # §1.3, §5.2
@@ -734,10 +869,16 @@ class Resolver:
         for p in c.pieces:
             r = s.resolve(p, view, None)
             if r is not MISSING: out.append(r)
+        # a kept concatenation as a piece is flattened into this one, as Lightbend flattens nested
+        # concatenations: its known pieces then meet their new neighbours (§8.2)
+        out = [p for x in out for p in (x.pieces if isinstance(x, Unres) and isinstance(x.src, Concat) else [x])]
         if not out: r = MISSING
         elif any(isinstance(x, (Unres, Partial)) for x in out):
-            # §8.2: kept, not joined. It weighs 1 + each piece it keeps, each resolved piece on its own
-            # (§10.3). A type error among adjacent resolved pieces is still raised (E12): the runs are
+            # §8.2: kept, not joined, when a piece is an unresolved substitution or a kept stack. (An
+            # unresolved object or list is still joined as §1.3 joins it: objects merge, lists
+            # concatenate, and an object next to a list is a type error, as in Lightbend.) It weighs
+            # 1 + each piece it keeps, each resolved piece on its own, and nothing is charged at a join
+            # (§10.3). A type error among adjacent joinable pieces is still raised (E12): the runs are
             # joined only to check that, and the joined values are dropped (not kept, not charged).
             run = []
             for x in out + [None]:
@@ -774,7 +915,17 @@ class Resolver:
             return Patch(o, k, Field(k, m, F.path, F.synth, F.origin))   # §3.4: the view's stack, the same slot
         r = s.value_of(F, view, rest, need_path=rest)
         if r is MISSING: return Patch(o, k, None)
-        return Patch(o, k, Field(k, r.stack if isinstance(r, Partial) else [r], F.path, True))
+        nf = Field(k, r.stack if isinstance(r, Partial) else [r], F.path, True)
+        # §10.2 item 10: this slot already holds the value restricted to `rest`. find (§3.3) descends
+        # into it and asks exactly that next, so record it: otherwise each step of a deep path
+        # re-walks every level below it (O(n^2) for one reader of an n-level path).
+        # Only a single-entry result is recorded. A multi-entry result is walked again: its entries
+        # are the slot's stack, and a merged leaf is mapped by its entries (§3.5), so handing the
+        # same instances to a second descent changes which views apply (rv161).
+        if not isinstance(r, Partial):
+            s.remember(s.rawst if s.raw else s.stmemo, (id(nf), id(nf.stack), view.below(nf.path), rest), r)   # the memo value_of reads (J7)
+        s.keep.append((nf, nf.stack))
+        return Patch(o, k, nf)
 
     def child(s, v, key, path):                           # §3.4 descend one key
         if isinstance(v, Obj): return v.get_field(key)
@@ -792,6 +943,7 @@ class Resolver:
                     break                                     # J1: a resolved non-object ends the objects
                 f = layer.get_field(key)
                 if f is None: continue
+                step(len(f.stack))
                 st = f.stack if st is None else fallback(st, f.stack)
                 if ignores_stack(st): break                   # cut (W1): nothing below can contribute
             if st is None: return None
@@ -834,7 +986,7 @@ class Resolver:
             view = s.smemo_view[id(S)]
         rk = (id(S), view.key, restrict) if s.raw and restrict else None
         if rk is not None and rk in s.rawsub: return s.rawsub[rk]     # J7: computed within this descent
-        mk = (id(S), view.slot_key)                  # §6.1: path mappings never make a marker fresh
+        mk = (S.mark, view.slot_key)                 # §6.1: path mappings never make a marker fresh
         if mk in s.active: raise ReEntry('marker', mk)
         if s.armed:                                   # §10.3: a lookup started while armed
             s.lookups += 1
@@ -902,7 +1054,11 @@ class Resolver:
                 key = (id(r), id(S))
                 if key not in s.subst_cache: s.subst_cache[key] = (Substituted(r, S, S.path), r)
                 r = s.subst_cache[key][0]
-        if r is MISSING and not S.optional: raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
+        if r is MISSING and not S.optional:
+            # §8.2 [LB ConfigReference.java:107-111, `v == null`]: under allowUnresolved a required
+            # substitution that resolves to nothing stays itself, as an undefined one does
+            if s.allow_unresolved: return Unres(S, [])
+            raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
         return r
 
 def to_json(v):

@@ -21,7 +21,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 TESTDATA = os.path.join(ROOT, 'testdata', 'hocon')
 EXPECTED = os.path.join(ROOT, 'expected', 'hocon')
 GENERATE_EXPECTED = os.path.join(ROOT, 'generate', 'src', 'main', 'java', 'GenerateExpected.java')
-KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-limit', 'pending-step-b'}
+KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-J8', 'o3co-J10', 'o3co-limit', 'pending-step-b'}
 MARKER = 'Exception class: o3co reference model (generate/reference-model, not Lightbend)'
 
 spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
@@ -88,9 +88,14 @@ def read_scenario(path):
         expect:
           outcome: error             with errorCategory and errorAt: 1 (the resolve step; the source must parse)
           outcome: success           with json: |- (a resolved result), and isResolved: true if given
+          outcome: success           with isResolved: false (allowUnresolved: true only), and at most a
+                                     getter list of { path: "<dotted path>", expectError: NotResolved },
+                                     { path: ..., expectError: TypeError } or { path: ..., expectInt: <integer> },
+                                     read as the runner's string-getter probe reads them (getter() below)
 
     Each section is read only from its own top-level block, and the HOCON text is opaque.
-    Returns (document text, allowUnresolved, outcome, category or expected JSON)."""
+    Returns (document text, allowUnresolved, outcome, category, expected JSON or the getter paths).
+    The outcome is 'error', 'success' or 'kept' (success with isResolved: false)."""
     lines = open(path, encoding='utf-8').read().split('\n')
     sections, cur = {}, None
     for l in lines:
@@ -161,6 +166,9 @@ def read_scenario(path):
         if m:
             if m.group(1) in fields: fail('%s: expect.%s given twice' % (path, m.group(1)))
             fields[m.group(1)] = (i, m.group(2).strip())
+        elif l.strip() and not l.strip().startswith('#') and len(l) - len(l.lstrip(' ')) <= 2:
+            # e.g. an indentless list (`  - {...}` under `  getter:`): refused, never skipped
+            fail('%s: expect line %r is outside the modelled subset (list items must be indented under their field)' % (path, l.strip()))
     outcome = fields.get('outcome', (0, None))[1]
     if outcome == 'error':
         if set(fields) - {'outcome', 'errorCategory', 'errorAt'}:
@@ -171,6 +179,26 @@ def read_scenario(path):
         if cat not in ('NotResolved', 'ResolveError', 'TypeError', 'CycleError'):
             fail('%s: errorCategory %r is outside the modelled subset' % (path, cat))
         return doc, au, 'error', cat
+    if outcome == 'success' and fields.get('isResolved', (0, None))[1] == 'false':
+        if not au: fail('%s: isResolved: false needs allowUnresolved: true' % path)
+        if set(fields) - {'outcome', 'isResolved', 'getter'}:
+            fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - {'outcome', 'isResolved', 'getter'})))
+        paths = []
+        if 'getter' in fields:
+            i, head = fields['getter']
+            if head: fail('%s: expect.getter must be a block list' % path)
+            item_ind = None
+            for l in exp[i + 1:]:
+                if not l.strip() or l.strip().startswith('#'): continue        # YAML comments do not end the list
+                n = len(l) - len(l.lstrip(' '))
+                if n <= 2: break
+                if item_ind is None: item_ind = n
+                if n != item_ind: fail('%s: getter items are not aligned (%d and %d spaces)' % (path, item_ind, n))
+                g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_.]+)", (expectError: (?:NotResolved|TypeError)|expectInt: -?[0-9]+) \}', l.strip())
+                if not g: fail('%s: getter %r is outside the modelled subset (expectError NotResolved or TypeError, or expectInt)' % (path, l.strip()))
+                paths.append((g.group(1), g.group(2)))
+            if not paths: fail('%s: expect.getter is empty' % path)
+        return doc, au, 'kept', paths
     if outcome == 'success':
         if set(fields) - {'outcome', 'json', 'isResolved'} or fields.get('isResolved', (0, 'true'))[1] != 'true':
             fail('%s: a success scenario must be a resolved json (no getters, isResolved: true if given)' % path)
@@ -180,13 +208,71 @@ def read_scenario(path):
     fail('%s: outcome %r' % (path, outcome))
 
 
+def probe(out, segs, model=model):
+    """What the runner's getter probe sees at the dotted path (docs/fixture-conventions.md "Getter
+    assertions", as DeferredResolutionRunner probes Lightbend: the string getter first): ('value', scalar),
+    ('error', 'TypeError' | 'NotResolved') or ('missing',). The final value: an object, a list, or a kept
+    stack whose top entry is an object is TypeError, resolved or not; any other value kept unresolved is
+    NotResolved; a scalar is its value. On the way there, a path passes through an object; through a kept
+    stack whose top entry is an object only where the key's stack in that object ignores fallbacks
+    (Lightbend's peek, J7), and is NotResolved otherwise; below a scalar or a list it is TypeError.
+    sibling_gate.py uses this same definition for its dump."""
+    cont = [out]                                   # the entries the next key is looked up in
+    for i, seg in enumerate(segs):
+        if len(cont) > 1:                          # a kept stack with an object on top
+            f = cont[0].get_field(seg)
+            if f is None or not model.ignores_stack(f.stack): return ('error', 'NotResolved')
+        else:
+            f = cont[0].get_field(seg) if isinstance(cont[0], model.Obj) else None
+            if f is None: return ('missing',)
+        st = f.stack
+        if i == len(segs) - 1:
+            if len(st) > 1: return ('error', 'TypeError' if isinstance(st[0], model.Obj) else 'NotResolved')
+            x = st[0]
+            if isinstance(x, (model.Obj, model.Lst)): return ('error', 'TypeError')
+            if isinstance(x, model.Scalar): return ('value', x)
+            return ('error', 'NotResolved')
+        if isinstance(st[0], model.Obj): cont = list(st) if len(st) > 1 else [st[0]]; continue
+        if len(st) > 1 or not isinstance(st[0], (model.Scalar, model.Lst)): return ('error', 'NotResolved')
+        return ('error', 'TypeError')              # a path below a scalar or a list: Lightbend's WrongType
+
+
+def getter(out, segs):
+    """probe() written as a scenario getter expectation."""
+    r = probe(out, segs)
+    if r[0] == 'missing': return 'missing'
+    if r[0] == 'error': return 'expectError: %s' % r[1]
+    x = r[1]
+    return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
+
+
 def check_scenario(path, rel):
     doc, au, outcome, want = read_scenario(path)
     # The source must parse: an error then comes from the resolve step (errorAt 1), not from parseString.
     model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
-    try: model.parse_file(path, doc)
+    try: root = model.parse_file(path, doc)
     except (SyntaxError, model.HardError) as e:
         fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
+    if outcome == 'kept':
+        # The resolve must succeed and leave something unresolved (isResolved false), and each
+        # getter's root field must contain an unresolved value: a getter on it raises NotResolved
+        # (E12 decision 12: a path whose value, or any parent, contains one).
+        sys.setrecursionlimit(20000)                  # as run_file does
+        model.PHASE[0] = 'resolve'
+        R = model.Resolver(root, {}, True)
+        R.notes |= model.NOTES
+        try: out = R.resolve_obj(root, model.View(), None)
+        except model.HardError as e: fail('%s: the scenario expects success (isResolved: false), the model gives ERR %s' % (rel, e))
+        except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
+        if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
+        if all(model.field_resolved(f) for f in out.fields.values()):     # stops at the first unresolved field
+            fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
+        for p, expect in want:                                             # only the paths the getters name
+            got = getter(out, p.split('.'))
+            if got != expect:
+                fail('%s: the getter on %r expects %s, the model gives %s' % (rel, p, expect, got))
+        print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
+        return
     result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
     if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
     if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
@@ -216,8 +302,8 @@ def main():
             scenario = os.path.join(dirpath, name + '.yaml')
             if not os.path.exists(conf) and os.path.exists(scenario):
                 kind = read_expectation(os.path.join(dirpath, f))['kind']
-                if not kind.startswith('o3co-J'):
-                    fail('%s: a scenario sidecar must be an o3co-J* decision, not %r' % (f, kind))
+                if not (kind.startswith('o3co-J') or kind == 'e23-order'):
+                    fail('%s: a scenario sidecar must be an o3co-J* decision or an e23-order case, not %r' % (f, kind))
                 check_scenario(scenario, '%s/%s.yaml' % (group, name))
                 scenarios += 1
                 continue

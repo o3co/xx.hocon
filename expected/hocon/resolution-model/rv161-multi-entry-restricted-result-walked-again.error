@@ -1,0 +1,2 @@
+Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Message: ../testdata/hocon/resolution-model/rv161-multi-entry-restricted-result-walked-again.conf: 7: Could not resolve substitution to a value: ${b.x.y}

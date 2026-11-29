@@ -509,6 +509,27 @@ public class GenerateExpected {
         "resolution-model/rv145-limit-region-ends-with-outermost-frame.conf",
         "resolution-model/rv146-limit-budget-62-values-edge-cases.conf",
         "resolution-model/rv148-limit-budget-escaped-surrogates-loads.conf",
+        // rv150-rv153: a reference §5.5 creates is one marker however often it is created
+        // (resolution-model §6.1 / §10.1 / J8, round 3; rv150, rv152, rv153 recursed without bound in
+        // the model, py and ts; rv151 is the reader-last order guard). rv154 / rv155 (J8's cost) are
+        // model-generated, see their .expectation.md
+        "resolution-model/rv150-created-subst-marker-reader-first.conf",
+        "resolution-model/rv151-created-subst-marker-reader-last.conf",
+        "resolution-model/rv152-created-subst-marker-other-field.conf",
+        "resolution-model/rv153-created-subst-marker-pluseq.conf",
+        // rv156-rv158: an object concatenation joined while parsing, with several entries per key
+        // (resolution-model §10.2 item 8; the round-3 review found the model crashing on rv156)
+        "resolution-model/rv156-parse-concat-multi-entry-stacks.conf",
+        "resolution-model/rv157-parse-concat-multi-entry-stacks-both.conf",
+        "resolution-model/rv158-parse-concat-multi-entry-stacks-list.conf",
+        // rv159, rv160, rv162: §10.2 items 8-9 must not change an outcome (ts#249's round-3 alignment
+        // found the model's item 9 and item 8 doing so; rv161 is the item 10 case, an error, below)
+        "resolution-model/rv159-fold-object-holding-look-back.conf",
+        "resolution-model/rv160-fold-alias-object-holding-look-back.conf",
+        "resolution-model/rv162-in-place-write-after-resolved-check.conf",
+        // rv164: §11 J10's document-list shape where Lightbend and the reference model agree (rv163, where
+        // they differ, is model-generated; see its .expectation.md); rv165 (an error) is below
+        "resolution-model/rv164-document-list-copy-count-reader-whole.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl
@@ -740,6 +761,11 @@ public class GenerateExpected {
         "optional-cycle-repeat/oc02-required-cycle-twice.conf",
         // resolution-model/: Lightbend-aligned error cases (see SUCCESS_CONFS).
         "resolution-model/rv011-br-top-seen.conf",
+        // rv161: §10.2 item 10 must not turn this error into a value (ts#249's round-3 alignment); the
+        // category differs (model CycleError, Lightbend ResolveError: agrees-except-category, #153)
+        "resolution-model/rv161-multi-entry-restricted-result-walked-again.conf",
+        // rv165: §11 J10's document-list shape; the error is Lightbend's unresolved ${m}
+        "resolution-model/rv165-document-list-copy-count-error-category.conf",
         "resolution-model/rv021-fo-rv-restricted-then-full.conf",
         "resolution-model/rv033-pye-13.conf",
         "resolution-model/rv034-pye-14.conf",
