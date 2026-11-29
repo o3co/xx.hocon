@@ -32,7 +32,9 @@ matches `<name>-expected.json`.
 Each failure is printed as `FAILED: <fixture>: <reason>` when it happens, and listed again at the end. The other
 fixtures (and the deferred-resolution scenarios) are still generated first, and the failed fixture's expected file
 is not written, so the committed file stays as it was and `git status` shows nothing for it: the exit status is
-the signal. An expected-error fixture that errors as intended is OK.
+the signal. An expected-error fixture that errors as intended is OK. Two things still stop the run at once,
+before anything is written: a listed case that has an `.expectation.md` (its expected file belongs to the
+reference model), and an I/O error while writing an expected file.
 
 ### ERROR_CONFS (legacy — JSON sidecar)
 
