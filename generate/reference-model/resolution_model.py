@@ -673,7 +673,7 @@ def relativize(v, prefix):             # §7.1 [LB relativized]
 
 def parse_file(fname, text=None):
     """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`)."""
-    p = P(open(fname).read() if text is None else text, fname)
+    p = P(open(fname, encoding='utf-8', newline='').read() if text is None else text, fname)
     p.skip_ws(nl=True)
     if p.peek() == '{': p.i += 1; root = p.body((), '}')
     else: root = p.body((), '')
