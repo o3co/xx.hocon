@@ -60,8 +60,22 @@ Pieces are joined left to right. Each step joins the last built value `L` with t
 0. If one side is an object and the other a list, the object is first converted to a list by the S15 numeric-key conversion (S15.3–S15.5: non-integer keys are ignored, and there is no conversion when no eligible key remains), as in `numeric-obj-array/`. [LB ConfigConcatenation.java:98-104, DefaultTransformer]
 1. `L` and `R` are both objects: the result is `fallback([R], [L])` (§2.1). The right piece is on top.
 2. `L` and `R` are both lists: the result is their concatenation.
-3. `L` is a list or an object, and `R` is an unquoted string that is **whitespace only** (every character is a Java whitespace character, U+00A0, U+2007, U+202F or U+FEFF) [LB ConfigImplUtil.isWhitespace]: `R` is dropped. Any other text after a list or an object (`[1] s`, `{ b: 1 } x`, a substituted `s`) falls through to rule 4 and is a WrongType error. This applies to the parse-time joins of §1.4 and to the resolve-time joins alike [E5; LB 1.4.10 ConfigConcatenation.java:84-89, 114-116, lightbend/config#862]. 1.4.9 dropped any unquoted text here (zig 051 resolved); 1.4.10 rejects it (zig 051 and 067 are errors).
+3. `L` is a list or an object, and `R` is an unquoted string that is **whitespace only** (every character is whitespace, as defined below) [LB ConfigImplUtil.unicodeTrim]: `R` is dropped. Any other text after a list or an object (`[1] s`, `{ b: 1 } x`, a substituted `s`) falls through to rule 4 and is a WrongType error. This applies to the parse-time joins of §1.4 and to the resolve-time joins alike [E5; LB 1.4.10 ConfigConcatenation.java:84-89, 114-116, lightbend/config#862]. 1.4.9 dropped any unquoted text here (zig 051 resolved); 1.4.10 rejects it (zig 051 and 067 are errors).
 4. Otherwise both are rendered to strings and joined. If either is an object or a list, the result is a WrongType error, which aborts the resolve.
+
+**Whitespace** is exactly these 29 code points, the set of Lightbend 1.4.10's `ConfigImplUtil.isWhitespace` [LB ConfigImplUtil.java:104-121: ' ', '\n', U+00A0, U+2007, U+202F and U+FEFF, then `Character.isWhitespace`], enumerated over U+0000–U+10FFFF on JDK 17, 21 and 26 (#168):
+
+| class | code points |
+|---|---|
+| ASCII controls | U+0009 (tab), U+000A (LF), U+000B (VT), U+000C (FF), U+000D (CR) |
+| C0 separators | U+001C, U+001D, U+001E, U+001F |
+| space separators (Zs) | U+0020, U+00A0, U+1680, U+2000–U+200A, U+202F, U+205F, U+3000 |
+| line and paragraph separators (Zl, Zp) | U+2028, U+2029 |
+| byte order mark | U+FEFF |
+
+Lightbend uses this one set (ConfigImplUtil.isWhitespace and unicodeTrim, ConfigImplUtil.java:104-169) wherever it decides whitespace: between tokens, inside `${…}` too (Tokenizer.java:175-181, 216), where an unquoted string ends (Tokenizer.java:317), the whitespace-only check of an unquoted token (ConfigDocumentParser.java:293-305), rule 3, the trim of an API path (PathParser.java:273), and the trim of a duration, period or size string (SimpleConfig.java:657, 741, 887). Inside a substitution only the whitespace before the first token and before `}` is dropped; whitespace between two tokens, next to a dot too, is part of the path (`${a. b}` is `a." b"`). It is also the whitespace of spec-checklist S6.1–S6.4. A newline is U+000A alone (S6.5): CR, U+2028, U+2029 and the C0 separators are whitespace, not newlines. Every other code point is text, in particular U+0085 (NEL, [E1](extra-spec-conventions.md#e1)), U+180E, U+200B–U+200D, U+2060 and the other C0 and C1 controls: `[1] <U+0085> [2]` is a WrongType error under rule 4, and an unquoted string that ends in U+0085 keeps it (`whitespace-predicate/` wp01–wp16).
+
+No standard predicate gives this set. Python's `str.isspace()` adds U+0085 and leaves out U+FEFF; Go's `unicode.IsSpace` and Rust's `char::is_whitespace` (and so `trim`) add U+0085 and leave out U+001C–U+001F and U+FEFF; JavaScript's `String.prototype.trim` leaves out U+001C–U+001F; Java's own `Character.isWhitespace` leaves out U+00A0, U+2007, U+202F and U+FEFF, which Lightbend adds back. The set depends on the JDK's Unicode data only through `Character.isWhitespace`; U+180E was a space separator before Unicode 6.3, so Lightbend on JDK 8 also counts it, and the fixtures are generated on JDK 21.
 
 An optional piece that resolves to MISSING is omitted. If every piece is omitted, the concatenation is MISSING. [LB ConfigConcatenation.java:184-234]
 

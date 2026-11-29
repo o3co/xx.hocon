@@ -34,6 +34,13 @@ def fail(msg):
     sys.exit(1)
 
 
+def strict_json(value, rel, source='the model gives', **kw):
+    """JSON text of a model result; a non-finite number (E19 is not modelled, e.g. `${?nope}1e999`) fails
+    the run naming the case, before anything is written."""
+    try: return json.dumps(value, sort_keys=True, allow_nan=False, **kw)
+    except ValueError: fail('%s: %s a non-finite number (%r); E19 is outside the modelled subset' % (rel, source, value))
+
+
 def read_expectation(path):
     """The fields are the `key: value` lines of the first block (up to the first blank line after them)."""
     fields, started = {}, False
@@ -280,7 +287,7 @@ def check_scenario(path, rel):
     if outcome == 'error':
         ok = isinstance(result, str) and category_matches(want, result[len('ERR '):])
     else:
-        ok = not isinstance(result, str) and json.dumps(result, sort_keys=True) == json.dumps(want, sort_keys=True)
+        ok = not isinstance(result, str) and strict_json(result, rel) == json.dumps(want, sort_keys=True)
     if not ok:
         fail('%s: the scenario expects %s %s, the model gives %s' % (rel, outcome, want, result))
     print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
@@ -318,15 +325,15 @@ def main():
             if is_err and result.startswith(('ERR parse', 'ERR internal')):
                 fail('%s: the model cannot evaluate this case (%s); it is outside the modelled subset' % (rel, result))
             if fields['kind'] == 'pending-step-b':
-                got = 'ERR' if is_err else json.dumps(result, sort_keys=True)
+                got = 'ERR' if is_err else strict_json(result, rel)
                 want = fields['interim'] if fields['interim'] == 'ERR' else json.dumps(json.loads(fields['interim']), sort_keys=True)
                 if got != want:
                     fail('%s: the model gives %s for the interim, the sidecar records %s' % (rel, got, fields['interim']))
-                planned.append((group, name, 'json', json.loads(fields['e23-final'])))
+                planned.append((group, name, 'json', strict_json(json.loads(fields['e23-final']), rel, 'the e23-final field of %s.expectation.md has' % name, indent=2, ensure_ascii=False) + '\n'))
             elif is_err:
                 planned.append((group, name, 'error', result))
-            else:
-                planned.append((group, name, 'json', result))
+            else:                                   # serialized now: a failure leaves every file untouched
+                planned.append((group, name, 'json', strict_json(result, rel, indent=2, ensure_ascii=False) + '\n'))
 
     changed = []
     owned = set()
@@ -336,7 +343,7 @@ def main():
         err_path = os.path.join(out_dir, name + '.error')
         if kind == 'json':
             path, other = json_path, err_path
-            text = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+            text = value
         else:
             path, other = err_path, json_path
             text = MARKER + '\nMessage: ' + value[len('ERR '):] + '\n'

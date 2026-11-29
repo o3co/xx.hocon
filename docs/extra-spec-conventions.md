@@ -38,11 +38,11 @@ Same glyphs as `spec-checklist.md`:
 | Impl | Status | Test | Notes |
 |---|---|---|---|
 | ts.hocon | 🤷 | (followup — to be added) | Hardcoded ASCII whitespace set; JS regex `\s` is not used. NEL has always been an ordinary char. |
-| rs.hocon | 🤷 | (followup — to be added) | Hardcoded match arm; Rust `char::is_whitespace()` is not used. NEL has always been an ordinary char. |
+| rs.hocon | ❌ | `whitespace-predicate/` wp03–wp10 | The lexer's whitespace predicate (`is_hocon_whitespace`) is a hardcoded match arm without NEL, but the unquoted-string run is then cut with `str::trim_end()`, which strips Unicode `White_Space` and so a trailing NEL: `a = x<NEL>` gives `"x"`, `a<NEL> = 1` the key `a`, `[<NEL>]` `[""]` (xx.hocon#168; released 1.14.x too). |
 | go.hocon | ✅ | `internal/lexer/lexer_test.go` (`TestSpecS8_8_NELAllowedInUnquoted`) | Reached convergence on 2026-05-15 via [#78](https://github.com/o3co/go.hocon/pull/78); `isUnquotedForbidden` was previously routed through `unicode.IsSpace()` and silently treated NEL as whitespace. The S6 work replaced that with the spec-faithful `isHoconWhitespace()` predicate. |
 | py.hocon | 🤷 | (followup — to be added) | Hardcoded set in `_is_hocon_whitespace` (`src/hocon/_internal/lexer/lexer.py`); Python `str.isspace()`, which includes NEL, is not used. |
 
-The three `🤷` are due to absent test coverage, not divergent behavior — followup PRs will add explicit NEL regression tests in ts.hocon, rs.hocon and py.hocon to flip those to ✅.
+The two remaining `🤷` (ts, py) are due to absent test coverage, not divergent behavior: both pass wp01–wp10. **Fixtures**: `testdata/hocon/whitespace-predicate/` wp01–wp10 pin NEL in every position (Lightbend-generated; xx.hocon#168), and resolution-model.md §1.3 gives the whole whitespace set.
 
 ### E2 — Numeric-key array conversion: leading-zero key forms rejected (`"00"` ≠ `"0"`)
 
@@ -1198,3 +1198,5 @@ Not implemented in any implementation yet. Today all four fail most of these row
 2026-11-29 — E12 decision 12 gains the kept-stack lookup clause: under `AllowUnresolved=true`, a substitution that looks a key up through a kept merge stack and reaches the kept unresolved value first makes `Resolve()` raise `NotResolved` (resolution-model §8.2 / §11 J7, [#146](https://github.com/o3co/xx.hocon/issues/146)). Fixtures dr36–dr48 (dr42–dr44 and dr47 `lightbendSkip`, o3co-J7).
 
 2026-11-29 — E12 decision 12: a typed getter checks the type first. The string getter on an object or a list raises WrongType whether or not it is resolved, as in Lightbend 1.4.10, and the deferred-resolution scenarios probe that way (`expectError: TypeError`; docs/fixture-conventions.md "Getter assertions"). No getter outcome changes for a scalar path; dr50's getter on the kept stack `b` is TypeError accordingly.
+
+2026-11-30 — E1 gains fixtures `whitespace-predicate/` wp01–wp10 (Lightbend-generated) and resolution-model.md §1.3 gives the whole whitespace set, measured over every code point (xx.hocon#168). rs.hocon 🤷 → ❌: its lexer cuts an unquoted run with `str::trim_end()`, which strips a trailing NEL (released 1.14.x too). ts / py stay 🤷 (no NEL test of their own, but both pass the fixtures); go stays ✅.

@@ -10,7 +10,7 @@ Prints one JSON line per file: {"file":..., "result": <json or "ERR ...">, "note
 The environment is empty (the fixtures are hermetic); run_file(path, env) takes one for tests.
 Section numbers in comments (§n) refer to docs/resolution-model.md.
 """
-import json, os, sys, re
+import json, math, os, sys, re
 from collections import deque
 
 # ================================================================ §1 values
@@ -413,7 +413,7 @@ class P:
     def skip_ws(s, nl=False):
         while True:
             c = s.peek()
-            if c and (c in ' \t\r' or (nl and c in '\n,')): s.i += 1
+            if c and ((c != '\n' and is_ws(c)) or (nl and c in '\n,')): s.i += 1
             elif c == '#' or (c == '/' and s.peek(1) == '/'):
                 while s.peek() not in ('\n', ''): s.i += 1
             else: return
@@ -426,7 +426,7 @@ class P:
                 if c: s.i += 1
                 return obj
             if c == '': s.err('eof')
-            if s.t.startswith('include', s.i) and s.t[s.i+7:s.i+8] in ' \t"':
+            if s.t.startswith('include', s.i) and (s.t[s.i+7:s.i+8] == '"' or (s.t[s.i+7:s.i+8] not in ('', '\n') and is_ws(s.t[s.i+7]))):
                 s.i += 7; s.skip_ws()
                 s.include(obj, s.qstring(), path); continue
             keys = s.keypath(); s.skip_ws(); c = s.peek()
@@ -465,7 +465,7 @@ class P:
             c = s.peek()
             if c == '"': cur += s.qstring()
             elif c == '.': keys.append(cur); cur = ''; s.i += 1
-            elif c and c not in ' \t\n:={}+[],#$"' and not (c == '/' and s.peek(1) == '/'): cur += c; s.i += 1
+            elif c and not is_ws(c) and c not in ':={}+[],#$"' and not (c == '/' and s.peek(1) == '/'): cur += c; s.i += 1
             else: break
         keys.append(cur)
         if not keys[0] and len(keys) == 1: s.err('empty key')
@@ -478,9 +478,12 @@ class P:
         while s.peek() != '"':
             c = s.peek()
             if c == '' or c == '\n': s.err('unterminated string')
+            if c < ' ': s.err('raw control character in a quoted string')   # S1.2.4 [LB Tokenizer.java:505-507]
             if c == '\\' and s.peek(1) == 'u':
                 out += s.unicode_escape()
-            elif c == '\\': out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
+            elif c == '\\':
+                if s.peek(1) not in ('"', '\\', '/', 'b', 'f', 'n', 'r', 't'): s.err('invalid escape')   # S1.2.2 [LB Tokenizer]
+                out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
             else: out += c; s.i += 1
         s.i += 1
         return out
@@ -503,9 +506,9 @@ class P:
         while True:
             c = s.peek()
             if c in ('', '\n', ',', '}', ']') or c == '#' or (c == '/' and s.peek(1) == '/'): break
-            if c in ' \t':
+            if c != '\n' and is_ws(c):
                 j = s.i
-                while s.peek() and s.peek() in ' \t': s.i += 1
+                while s.peek() and s.peek() != '\n' and is_ws(s.peek()): s.i += 1
                 pieces.append(Ws(s.t[j:s.i])); continue
             if c == '{': s.i += 1; pieces.append(s.body(path, '}'))
             elif c == '[': s.i += 1; s.depth += 1; pieces.append(s.array(path)); s.depth -= 1
@@ -513,18 +516,22 @@ class P:
             elif c == '$' and s.peek(1) == '{':
                 s.i += 2; opt = False
                 if s.peek() == '?': opt = True; s.i += 1
-                j = s.t.index('}', s.i); expr = s.t[s.i:j].strip(); s.i = j + 1
-                if expr.replace(' ', '').endswith('[]'): s.err('${X[]} list expansion is not modelled')
+                j = s.t.index('}', s.i)
+                expr = s.t[s.i:j].strip(WS_NOT_NL); s.i = j + 1   # only the ends: whitespace next to a dot stays
+                if ''.join(ch for ch in expr if not is_ws(ch)).endswith('[]'): s.err('${X[]} list expansion is not modelled')
                 pieces.append(Subst(tuple(split_path(expr)), opt, 0))
             else:
                 j = s.i
-                while s.peek() and s.peek() not in ' \t\n,}]$"{[#' and not (s.peek() == '/' and s.peek(1) == '/'): s.i += 1
+                while s.peek() and not is_ws(s.peek()) and s.peek() not in ',}]$"{[#' and not (s.peek() == '/' and s.peek(1) == '/'): s.i += 1
                 if j == s.i: s.err('bad char %r' % c)
                 pieces.append(unquoted(s.t[j:s.i]))
         while pieces and isinstance(pieces[-1], Ws): pieces.pop()
         while pieces and isinstance(pieces[0], Ws): pieces.pop(0)
         if not pieces: s.err('empty value')
         v = make_concat(pieces)
+        if isinstance(v, Scalar) and v.kind == 'num' and not finite(v.v):
+            s.err('invalid float %r (E19)' % v.text)      # refused: E19's overflow rule is not modelled; as text
+                                                          # in a concatenation the number is fine (`${a}1e999`)
         if isinstance(v, Concat): v.fpath = tuple(path)
         return v
     def array(s, path):
@@ -535,22 +542,34 @@ class P:
             items.append(s.value(path))
 
 def split_path(expr):
+    """The segments of a substitution path whose ends are already trimmed. Whitespace inside it is part of
+    a segment, next to a dot too (`${a. b}` is a." b"), as Lightbend keeps the whitespace between tokens."""
     out = []; cur = ''; i = 0
     while i < len(expr):
         c = expr[i]
         if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
             q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
-        elif c == '.': out.append(cur.strip()); cur = ''; i += 1
-        else: cur += c; i += 1
-    out.append(cur.strip())
+        elif c == '.': out.append(cur); cur = ''; i += 1
+        else:
+            k = i
+            while i < len(expr) and expr[i] not in '".': i += 1
+            if '\n' in expr[k:i]: raise SyntaxError('newline in a substitution path')   # [LB: BadPath]
+            cur += expr[k:i]
+    out.append(cur)
     return out
 
-NUM = re.compile(r'^-?\d+(\.\d+)?([eE][+-]?\d+)?$')
+def finite(n):
+    try: return math.isfinite(float(n))
+    except OverflowError: return False
+
+NUM = re.compile(r'^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$')     # ASCII digits only
 def unquoted(t):
     if t == 'true': return Scalar('bool', True, t)
     if t == 'false': return Scalar('bool', False, t)
     if t == 'null': return Scalar('null', None, t)
-    if NUM.match(t): return Scalar('num', json.loads(t), t)
+    if NUM.match(t):
+        v = int(t) if re.fullmatch(r'-?[0-9]+', t) else float(t)        # 01 is 1 (leading-zero-value/)
+        return Scalar('num', v, t)
     return Scalar('str', t, t, False)
 
 def to_string(v):
@@ -608,8 +627,17 @@ def join_weight(pieces):
         prev = v
     return w
 
-def is_ws(c):                                        # [LB ConfigImplUtil.isWhitespace]
-    return c in ' \n\u00a0\u2007\u202f\ufeff' or c.isspace()
+# §1.3 whitespace: exactly the 29 code points of Lightbend's ConfigImplUtil.isWhitespace [LB 1.4.10
+# ConfigImplUtil.java:104-121: ' ', '\n', U+00A0, U+2007, U+202F, U+FEFF, then Character.isWhitespace],
+# enumerated over U+0000-U+10FFFF on JDK 17, 21 and 26 (#168). Every whitespace decision of the model uses
+# it: the lexer (newline is '\n' alone), §1.3 rule 3, and the trim of a substitution path's two ends. Not
+# str.isspace() or str.strip(): Python adds U+0085 (NEL), which Lightbend reads as text, and strip() also
+# leaves U+FEFF.
+WS = frozenset('\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \u00a0\u1680' + ''.join(map(chr, range(0x2000, 0x200b)))
+               + '\u2028\u2029\u202f\u205f\u3000\ufeff')
+WS_CHARS = ''.join(sorted(WS))
+WS_NOT_NL = WS_CHARS.replace('\n', '')
+def is_ws(c): return c in WS
 
 def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
     left = builder[-1]
@@ -655,7 +683,7 @@ def relativize(v, prefix):             # §7.1 [LB relativized]
 
 def parse_file(fname, text=None):
     """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`)."""
-    p = P(open(fname).read() if text is None else text, fname)
+    p = P(open(fname, encoding='utf-8', newline='').read() if text is None else text, fname)
     p.skip_ws(nl=True)
     if p.peek() == '{': p.i += 1; root = p.body((), '}')
     else: root = p.body((), '')
