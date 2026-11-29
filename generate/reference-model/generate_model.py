@@ -185,9 +185,13 @@ def read_scenario(path):
         if 'getter' in fields:
             i, head = fields['getter']
             if head: fail('%s: expect.getter must be a block list' % path)
+            item_ind = None
             for l in exp[i + 1:]:
                 if not l.strip() or l.strip().startswith('#'): continue        # YAML comments do not end the list
-                if len(l) - len(l.lstrip(' ')) <= 2: break
+                n = len(l) - len(l.lstrip(' '))
+                if n <= 2: break
+                if item_ind is None: item_ind = n
+                if n != item_ind: fail('%s: getter items are not aligned (%d and %d spaces)' % (path, item_ind, n))
                 g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_]+)", expectError: NotResolved \}', l.strip())
                 if not g: fail('%s: getter %r is outside the modelled subset (a root key, expectError: NotResolved)' % (path, l.strip()))
                 paths.append(g.group(1))
