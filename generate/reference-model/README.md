@@ -57,7 +57,9 @@ These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `f
 
 The model does not wrap a §5.5 substituted object again when a substitution returns it, nor a child that already is one, as py.hocon does. A chain of wrappers made each access O(depth), so the model alone was O(N³) on `cyclic_chain` (615 s at N = 2000). py.hocon is O(N²), the floor of that shape's N²/2 output.
 
-`limit_probes.py` generates the shapes of §10.3: dense webs of optional cycles, doubling rings, and large configs that must load next to a cycle break. They are too large or too slow to commit as fixtures. For each one it prints the value count V, the budget B, the lookups and the weight counted while armed, and the outcome, and it exits non-zero if an outcome is not the one the shape must have (`loads` or `limit`). It runs with Python's recursion limit raised: a host's or an implementation's nesting-depth guard (py's `ParseError` at about 250 levels by default) is outside §10.3, and the probes measure with it lifted.
+`limit_probes.py` generates the shapes of §10.3: dense webs of optional cycles, doubling rings, and large configs that must load next to a cycle break. They are too large or too slow to commit as fixtures. For each one it prints the value count V, the budget B, the lookups and the weight counted while armed, and the outcome, and it exits non-zero if an outcome is not the one the shape must have (`loads` or `limit`). It runs with Python's recursion limit raised: a host's or an implementation's nesting-depth guard (py's `ParseError` at about 250 levels by default) is outside §10.3, and the probes measure with it lifted. Two shapes also pin the weight counted while armed, where the weight is what is checked: `kept_duplicate_object` (§10.2 item 9) and `j10_document_list_folded_once` (§11 J10).
+
+`sibling_gate.py` is part of `make generate-model-check` (target `sibling-gate`). It generates 5,000 mutations around the documents that §10.2 items 8–10 once changed (rv159–rv162 and `kept_duplicate_object`), resolves each in strict mode and under `allowUnresolved`, and fails unless every outcome equals the one pinned in `sibling-gate.json`: a value's digest (the kept form, entry by entry, under `allowUnresolved`) or the error category. The pinned outcomes are the round-2 model's (main 7e50a01). The 40k fuzz never reaches these shapes, so a complexity rule (§10.2) is checked here (`docs/resolution-model.md` §12). `--dump DIR` writes the documents for the implementations' own runs; `--write` re-pins, which a PR must justify.
 
 ## The sidecar
 
@@ -82,7 +84,7 @@ What the generator writes:
 
 - When `docs/resolution-model.md` changes, change `resolution_model.py` in the same PR and run
   `make generate-model`.
-- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (284 cases). It agrees on every
+- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (288 cases). It agrees on every
   case except the classified E23 / o3co ones; `window-corpus.json` lists each case with both results and
   its verdict.
 - A case the model and Lightbend disagree on, but that no E23 rule or §11 decision explains, is a bug

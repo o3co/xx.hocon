@@ -1,4 +1,4 @@
-.PHONY: generate generate-harvested generate-model generate-model-check clean differential differential-corpus differential-adapters differential-fuzz
+.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate clean differential differential-corpus differential-adapters differential-fuzz
 
 generate:
 	cd generate && ./gradlew run
@@ -12,8 +12,14 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check:
+generate-model-check: sibling-gate
 	python3 generate/reference-model/generate_model.py --check
+
+# The sibling gate (docs/resolution-model.md §12): 5,000 generated mutations around the shapes that
+# §10.2 items 8-10 once changed, each resolved in strict mode and with allowUnresolved; every outcome
+# must equal the one pinned in generate/reference-model/sibling-gate.json. Part of generate-model-check.
+sibling-gate:
+	python3 generate/reference-model/sibling_gate.py
 
 # Deletes every expected JSON, including the reference model's: run both
 # `make generate` and `make generate-model` afterwards.
