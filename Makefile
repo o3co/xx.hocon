@@ -1,4 +1,4 @@
-.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate limit-probes-quick clean differential differential-corpus differential-adapters differential-fuzz
+.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate limit-probes-quick sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
 
 generate:
 	cd generate && ./gradlew run
@@ -12,7 +12,7 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check: sibling-gate limit-probes-quick
+generate-model-check: sibling-gate sibling-lbstatus-check limit-probes-quick
 	python3 generate/reference-model/generate_model.py --check
 
 # The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
@@ -22,6 +22,22 @@ generate-model-check: sibling-gate limit-probes-quick
 # kept-form weights (§10.2 item 9, §11 J10). Both are part of generate-model-check.
 sibling-gate:
 	python3 generate/reference-model/sibling_gate.py
+
+# lbStatus of the sibling documents against Lightbend 1.4.10 (needs a JVM; not part of generate-model-check,
+# which checks the committed labels against the committed Lightbend outcomes instead).
+SIBLING_LB_DIR := generate/build/sibling-lightbend
+sibling-lightbend:
+	rm -rf $(SIBLING_LB_DIR) && mkdir -p $(SIBLING_LB_DIR)
+	python3 generate/reference-model/sibling_lbstatus.py --docs $(SIBLING_LB_DIR)
+	for j in 0 1 2 3 4 5 6 7 8 9 10; do \
+	  (cd generate && ./gradlew -q siblingLightbend -Dsibling.list=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j.txt -Dsibling.out=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j-strict.tsv -Dsibling.au=0) || exit 1; \
+	  (cd generate && ./gradlew -q siblingLightbend -Dsibling.list=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j.txt -Dsibling.out=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j-au.tsv -Dsibling.au=1) || exit 1; \
+	done
+	python3 generate/reference-model/sibling_lbstatus.py --collect $(SIBLING_LB_DIR)
+	python3 generate/reference-model/sibling_lbstatus.py --write
+
+sibling-lbstatus-check:
+	python3 generate/reference-model/sibling_lbstatus.py --check
 
 limit-probes-quick:
 	python3 generate/reference-model/limit_probes.py --quick

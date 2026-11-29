@@ -96,6 +96,14 @@ FAMILIES = {
 FAMILY_VALS = ['{}', '[]', '[[]]', '1', '{x = 1}', '{y = {}}']
 FAMILY_COUNT, J10_COUNT = 500, 1000
 
+# Every re-pin of sibling-gate.json, with its justification (a change that moves a pinned outcome says why).
+REPINS = [
+    '2026-11-29 (#150): §8.2 under allowUnresolved: a required substitution that resolves to nothing stays itself, '
+    'as Lightbend keeps it (ConfigReference.java:107-111, v == null), instead of an UnresolvedSubstitution error. '
+    '319 allowUnresolved outcomes move from an error to a value (ts249 106, i5-patch 185, i9 17, j10 3, i7 3, '
+    'i2 2, i6 1, i8 1, i10 1); no strict outcome moves.',
+]
+
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and
 # Lightbend 1.4.10, measured when the families were added (#150). "differ" counts documents whose outcome
 # differs from round-2's (strict / allowUnresolved); "Lightbend" counts strict outcomes equal to Lightbend's
@@ -324,10 +332,13 @@ def plain(text):
     error, its `category`; for a strict value, the `value` as JSON; for an allowUnresolved value,
     `isResolved`, the getter result at every path (`getters`, as the runner probes them), the kept form
     (`keptForm`, canonical() below) and its written-out weight (`keptWeight`, §10.3). Every field present
-    must match ("and", never "or")."""
+    must match ("and", never "or"). `--dump` adds each mode's `lbStatus` (sibling_lbstatus.py): what
+    Lightbend 1.4.10 does there. The implementations match every field whatever the label; an
+    `unexplained:#NNN` outcome is not contract and may change in that issue's fix."""
     out = {}
     for mode, au in (('strict', False), ('allowUnresolved', True)):
         kind, v, R = resolve(text, au, with_resolver=True)
+        out[mode] = {}
         if kind != 'value':
             out[mode] = {'outcome': 'error', 'category': v if kind == 'ERR' else 'CRASH ' + v}
         elif au:
@@ -340,16 +351,22 @@ def plain(text):
     return out
 
 
+LBSTATUS = os.path.join(HERE, 'sibling-lbstatus.json')
+
+
 def main():
     global model
     args = sys.argv[1:]
     docs = list(documents())
     if args[:1] == ['--dump']:
         os.makedirs(args[1], exist_ok=True)
+        status = json.load(open(LBSTATUS))['cases']
         for name, d in docs:
             with open(os.path.join(args[1], name + '.conf'), 'w') as f: f.write(d)
+            e = plain(d)
+            for mode in e: e[mode]['lbStatus'] = status[name][mode]        # what Lightbend does (sibling_lbstatus.py)
             with open(os.path.join(args[1], name + '.expected.json'), 'w') as f:
-                json.dump(plain(d), f, sort_keys=True); f.write('\n')
+                json.dump(e, f, sort_keys=True); f.write('\n')
         print('sibling gate: %d documents and their expected outcomes written to %s' % (len(docs), args[1])); return
     compare = args[:1] == ['--compare']
     if compare and '--write' in args: sys.exit('sibling gate: --compare never writes the pins')
@@ -365,7 +382,7 @@ def main():
             json.dump({'about': 'Pinned outcomes of generate/reference-model/sibling_gate.py (docs/resolution-model.md §12): '
                                 '[document digest, strict outcome, allowUnresolved outcome] per document; per family, why the '
                                 'pin is what it is (FAMILY_NOTES in sibling_gate.py).',
-                       'families': {f: FAMILY_NOTES[f] for f in sorted(FAMILY_NOTES)},
+                       'families': {f: FAMILY_NOTES[f] for f in sorted(FAMILY_NOTES)}, 'repins': REPINS,
                        'cases': got}, f, indent=0, sort_keys=True)
             f.write('\n')
         print('sibling gate: %d documents pinned' % len(got)); return

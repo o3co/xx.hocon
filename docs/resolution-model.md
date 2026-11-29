@@ -395,7 +395,7 @@ An undefined (MISSING) optional:
 
 ### 8.2 `allowUnresolved`
 
-- A required `Subst` that would raise an *undefined* UnresolvedSubstitution resolves to itself instead. [LB ConfigReference.java:107-111]
+- A required `Subst` that would raise an *undefined* UnresolvedSubstitution, or that resolves to nothing (MISSING, e.g. through an optional substitution that is absent), resolves to itself instead. [LB ConfigReference.java:107-111: `v == null` covers both] The reference model kept only the undefined case until #150's round-3 alignment; the sibling gate's re-pin records the 319 outcomes that moved.
   - A multi-entry result one of whose entries is itself such a value is a **kept stack**: `a = ${U}` / `a = {x = 1}` resolves to the object on top of the unresolved `${U}`.
   - **A kept concatenation.** A concatenation is kept, not joined, when one of its pieces is itself such a value: an unresolved substitution, a kept stack, or a kept concatenation. It counts as such a value.
     - A kept concatenation used as a piece is flattened into the enclosing concatenation, as Lightbend flattens nested concatenations. Its known pieces then meet their new neighbours. So `a = ${missing} [1]` / `b = ${a} {x = 2}` is a WrongType error, as in Lightbend.
@@ -754,6 +754,27 @@ The reference model was checked against Lightbend **1.4.10** on a 291-case windo
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
 
 **The fuzz corpus is not enough: the sibling set is part of the gate.** Before the fix, round 3's §10.2 items 8–10 changed 799 strict and 1,167 `allowUnresolved` outcomes of the `ts249` family, and outcomes in other families too (item 3: 0 / 1, item 5: 1 / 1, item 8: 2 / 6, item 9: 40 / 111, item 10: 41 / 41, `j10-document-list`: 1 / 220), against none of the 40,000 fuzz documents. The fuzz never builds an object folded under itself whose field holds a look-back, a multi-entry restricted result read again, or a parse-time answer followed by an in-place write. Only a mutation search around ts#249's repros found them. These counts are reproducible: `sibling_gate.py --compare MODEL.py` counts, per family, the outcomes a model file gives differently from the pin (here the model at f186b42; the round-2 model differs only in `i6-overlay-keys`, 12 kept forms, and in `j10-document-list`). So every implementation runs the sibling set too: `sibling_gate.py --dump DIR` writes each document with its expected outcome, per mode: whether it is a value or an error, an error's category, the strict value as JSON, and under `allowUnresolved` whether the result is resolved, the getter result at every path (as the scenario runners probe), the kept form and its §10.3 written-out weight. Every field present must match; none is an alternative to another. The kept form's encoding: a scalar is itself; a list is its items; an object maps each key to its value, or to `{"$stack": [entries, top first]}` when the field keeps several entries; a substitution kept unresolved is `{"$subst": "${a.b}"}`; a kept concatenation is `{"$concat": [pieces]}`; a key that itself starts with `$` is written with one more `$`. The `allowUnresolved` fields are the reference model's expectations: they are not compared with Lightbend (its kept forms differ by design; on 1,406 of the 11,075 documents its outcome kind differs), as `sibling-gate.json` notes per family. The pinned `allowUnresolved` digests are of the reference model's own kept form, which the implementations do not share. And a complexity change (§10.2) must change none of its outcomes. A change that does move one updates `sibling-gate.json` in the same PR and says why.
+
+**lbStatus: how each pinned outcome relates to Lightbend.** The sibling gate pins the reference model's outcomes; they are the regression gate, and every implementation must match them on every document. `generate/reference-model/sibling_lbstatus.py` also labels each document and mode with what Lightbend 1.4.10 does there, and `sibling_gate.py --dump` writes the label into each `.expected.json` as `lbStatus`:
+- `agrees`: the same outcome (strict: the same value, or an error; `allowUnresolved`: the same kind, error, resolved or unresolved), and for an error the same category;
+- `agrees-except-category:#153`: both error, in different categories;
+- `explained:<cite>`: a documented decision explains the difference: `explained:E23` (Lightbend's answer depends on key names, and the model gives one of its answers), `explained:J7`, `explained:J8`, `explained:J10`, `explained:§8.2`;
+- `no-oracle:lb-crash`: Lightbend throws BugOrBroken;
+- `no-oracle:lb-name-dependent`: Lightbend's answer depends on key names, and the model gives none of its answers (#163 samples their attribution to E23's rules);
+- `unexplained:#NNN`: none of the above. **Such an outcome is not contract:** it may change in a later fix, and the change is tracked through that issue (#157–#162, the root-cause round of #67).
+
+The labels are reproducible. `make sibling-lightbend` (needs a JVM) runs Lightbend on every document and on 10 key renamings of it, through `generate/src/main/java/SiblingLightbend.java`, stores the outcomes in `sibling-lightbend.json`, and writes `sibling-lbstatus.json`. The attributions to J8 and J10 rerun the model with that rule switched off: a rule explains a difference when Lightbend's outcome comes back without it. `make generate-model-check` recomputes the labels from the committed Lightbend outcomes and the current model, and fails on any difference.
+
+| label | strict | allowUnresolved |
+|---|---|---|
+| agrees | 9,393 | 9,777 |
+| agrees-except-category:#153 | 849 | 151 |
+| explained:E23 | 500 | 436 |
+| explained:J7 | 0 | 3 |
+| explained:J10 | 4 | 0 |
+| no-oracle:lb-crash | 15 | 18 |
+| no-oracle:lb-name-dependent | 114 | 324 |
+| unexplained | 200 (#157: 106, #158: 48, #159: 21, #160: 25) | 366 (#161: 269, #162: 97) |
 
 **The parity gate.** For each pinned document (a fixture, a corpus case, a fuzz document), the outcome must be the same in all four implementations: the value, or, when the document errors, the error's category (§0). §3.1 fixes the visit order, so when several fields fail, every implementation must report the same first error, and the gate compares its category exactly. Today's tooling is weaker: a conformance runner of a `.error` fixture checks only that the document errors (fixture-conventions.md), and `DifferentialDriver` / `FuzzRunner` count any two errors as agreeing. Deferred-resolution scenarios compare `errorCategory`. Comparing the category in the `.error` fixtures and the differential harness is a follow-up (#153); until then, the round-3 gate compared categories with a harness around the reference model that is not in the repository.
 

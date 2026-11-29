@@ -25,6 +25,18 @@ tasks.register<JavaExec>("generateHarvested") {
     mainClass.set("GenerateHarvested")
 }
 
+tasks.register<JavaExec>("siblingLightbend") {
+    group = "verification"
+    description = "Lightbend outcomes for the sibling gate's documents (generate/reference-model/sibling_lbstatus.py)"
+    dependsOn(tasks.named("classes"))
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("SiblingLightbend")
+    jvmArgs("-Xss64m")
+    listOf("sibling.list", "sibling.out", "sibling.au").forEach { k ->
+        System.getProperty(k)?.let { systemProperty(k, it) }
+    }
+}
+
 tasks.register<JavaExec>("probeIssue31") {
     group = "verification"
     description = "Probe Lightbend behavior for xx.hocon issue #31 matrix"
