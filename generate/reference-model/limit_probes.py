@@ -9,7 +9,8 @@ armed, the CPU time, and the outcome, and it checks the outcome the shape must h
 - `limit`: the resolve fails with "resolution limit exceeded after a cycle break" (a runaway that
   Lightbend 1.4.10 runs for minutes or until it is out of memory).
 
-A shape may also pin the weight counted while armed, where the weight is what is being checked (a
+A shape may also pin the weight counted while armed, where the weight is what is being checked; the
+outcome and the weight must then both match (a
 kept form's entries under allowUnresolved: §10.2 item 9, §11 J10).
 
 The four implementations run the same shapes in their own tests and must give the same outcomes,

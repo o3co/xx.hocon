@@ -265,14 +265,21 @@ def outcome(text, allow_unresolved):
 
 
 def plain(text):
-    """The outcome an implementation can compare (--dump): strict, the value as JSON or the error category;
-    allowUnresolved, the error category or whether the result is resolved. The pinned allowUnresolved digest
-    is of the reference model's own kept form, which the implementations do not share."""
+    """The outcome an implementation compares (--dump), per mode: `outcome` ("value" or "error") and, for an
+    error, its `category`; for a strict value, the `value` as JSON; for an allowUnresolved value, `isResolved`.
+    Every field present must match ("and", never "or"). The pinned allowUnresolved digest is of the reference
+    model's own kept form, which the implementations do not share; a kept form's weight is pinned where a
+    limit_probes.py row pins it (kept_duplicate_object, j10_document_list_folded_once), not here."""
     out = {}
-    kind, v = resolve(text, False)
-    out['strict'] = {'value': model.to_json(v)} if kind == 'value' else {'error': v if kind == 'ERR' else 'CRASH ' + v}
-    kind, v = resolve(text, True)
-    out['allowUnresolved'] = {'isResolved': v.is_resolved()} if kind == 'value' else {'error': v if kind == 'ERR' else 'CRASH ' + v}
+    for mode, au in (('strict', False), ('allowUnresolved', True)):
+        kind, v = resolve(text, au)
+        if kind != 'value':
+            out[mode] = {'outcome': 'error', 'category': v if kind == 'ERR' else 'CRASH ' + v}
+        elif au:
+            out[mode] = {'outcome': 'value', 'isResolved': v.is_resolved()}
+        else:
+            try: out[mode] = {'outcome': 'value', 'value': model.to_json(v)}
+            except model.HardError as e: out[mode] = {'outcome': 'error', 'category': category(str(e))}
     return out
 
 
