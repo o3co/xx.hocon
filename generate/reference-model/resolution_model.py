@@ -923,8 +923,9 @@ class Resolver:
         """§8.2: the joins of a kept concatenation's pieces that Lightbend still makes, left to right as §1.3 joins
         them; the joined values are dropped (not kept, not charged, §10.3).
         - Adjacent joinable pieces are joined: a type error among them is raised (E12).
-        - A pending merge with an object on top that does not carry ignored fallbacks joins like an object: the
-          whitespace after it is dropped, and next to a list it is NotResolved. Lightbend's join tries to convert
+        - A pending merge with an object on top that does not carry ignored fallbacks joins like an object: an
+          object after it merges into it and leaves it pending (Lightbend's right.withFallback(left) is still a
+          ConfigDelayedMergeObject), the whitespace after it is dropped, and next to a list it is NotResolved. Lightbend's join tries to convert
           the object to a list, and an unresolved merge has no keys to convert [LB ConfigConcatenation.join ->
           DefaultTransformer.java:83-93 keySet() -> ConfigDelayedMergeObject.java:195-202]."""
         run, prev = [], None
@@ -935,6 +936,7 @@ class Resolver:
                 continue
             if pending_object(prev):
                 if isinstance(x, Lst): raise HardError(NOT_RESOLVED_JOIN)
+                if isinstance(x, Obj): continue
                 if isinstance(x, Scalar) and x.kind == 'str' and not x.quoted and all(is_ws(ch) for ch in x.v): continue
             if run: join(run, x)
             else: run = [x]

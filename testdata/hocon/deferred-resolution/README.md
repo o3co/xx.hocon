@@ -200,6 +200,8 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr57 | `dr57-alias-reaching-empty-kept-unresolved.yaml` | success | `allowUnresolved`: rv095's `foo : "x "${foo.a}` / `foo : {a:1}`: the alias `${foo.a}` reaches EMPTY and finds nothing, so §8.2 keeps it and `foo` is a kept stack (resolution-model §4.4, §11 J5). The model gave a cycle error |
 | dr58 | `dr58-kept-object-stack-after-list-whitespace.yaml` | error | `allowUnresolved`: dr55 with `l = [1]` / `a = ${l} ${b}`: the whitespace after the list is dropped (§1.3), so the list meets the pending merge → NotResolved (§8.2). The model loaded |
 | dr59 | `dr59-kept-concat-first-join-error.yaml` | error | `allowUnresolved`: `s = x` / `a = ${s} [1] ${b}`: the first join, a string with a list, fails first → TypeError, before the list meets the pending merge. The model reported NotResolved |
+| dr60 | `dr60-object-after-kept-object-stack-stays-pending.yaml` | error | `allowUnresolved`: `o = {y=2}` / `a = ${b} ${o} [1]` with dr55's `b`: the object merges into the pending merge, which then meets the list → NotResolved (§8.2). The model reported TypeError |
+| dr61 | `dr61-object-after-kept-object-stack-then-string-kept.yaml` | success | `allowUnresolved`: dr60 with `"s"` in place of the list: the concatenation stays kept and the document loads (§8.2). The model reported TypeError |
 
 ## Per-impl override notes
 
