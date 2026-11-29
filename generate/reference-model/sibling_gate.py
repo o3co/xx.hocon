@@ -269,38 +269,33 @@ def outcome(text, allow_unresolved):
     return 'value ' + digest(json.dumps(v, sort_keys=True))
 
 
+_gm = None
+
+
 def getter(out, segs):
-    """What a getter probe sees at the dotted path (docs/fixture-conventions.md "Getter assertions";
-    the same reading as generate_model.getter)."""
-    cont = [out]
-    for i, seg in enumerate(segs):
-        if len(cont) > 1:
-            f = cont[0].get_field(seg)
-            if f is None or not model.ignores_stack(f.stack): return {'error': 'NotResolved'}
-        else:
-            f = cont[0].get_field(seg) if isinstance(cont[0], model.Obj) else None
-            if f is None: return {'missing': True}
-        st = f.stack
-        if i == len(segs) - 1:
-            if len(st) > 1: return {'error': 'TypeError' if isinstance(st[0], model.Obj) else 'NotResolved'}
-            x = st[0]
-            if isinstance(x, (model.Obj, model.Lst)): return {'error': 'TypeError'}
-            if isinstance(x, model.Scalar): return {'value': x.v}
-            return {'error': 'NotResolved'}
-        if isinstance(st[0], model.Obj): cont = list(st) if len(st) > 1 else [st[0]]; continue
-        return {'error': 'NotResolved'} if len(st) > 1 or not isinstance(st[0], (model.Scalar, model.Lst)) else {'missing': True}
+    """What a getter probe sees at the dotted path: generate_model.probe, the one definition (docs/fixture-
+    conventions.md "Getter assertions"), run on this module's model and written as a dump field."""
+    global _gm
+    if _gm is None:
+        spec = importlib.util.spec_from_file_location('generate_model', os.path.join(HERE, 'generate_model.py'))
+        _gm = importlib.util.module_from_spec(spec); spec.loader.exec_module(_gm)
+    r = _gm.probe(out, segs, model)
+    if r[0] == 'missing': return {'missing': True}
+    if r[0] == 'error': return {'error': r[1]}
+    return {'value': r[1].v}
 
 
 def canonical(v):
     """The kept form in a documented encoding (--dump `keptForm`): a scalar is itself; a list is its items;
     an object maps each key to its value, or to {"$stack": [entries, top first]} when the field keeps several
     entries; a substitution kept unresolved is {"$subst": "${a.b}"}; a kept concatenation is
-    {"$concat": [pieces]}. It is what §8.2 keeps and §10.3 weighs."""
+    {"$concat": [pieces]}. A key that itself starts with "$" is written with one more "$" ("$stack" as
+    "$$stack"), so it never reads as a marker. It is what §8.2 keeps and §10.3 weighs."""
     if isinstance(v, model.Scalar): return v.v
     if isinstance(v, model.Lst): return [canonical(i) for i in v.items]
     if isinstance(v, model.Obj):
-        return {k: canonical(f.stack[0]) if len(f.stack) == 1 else {'$stack': [canonical(x) for x in f.stack]}
-                for k, f in v.fields.items()}
+        return {('$' + k if k.startswith('$') else k): canonical(f.stack[0]) if len(f.stack) == 1
+                else {'$stack': [canonical(x) for x in f.stack]} for k, f in v.fields.items()}
     if isinstance(v, model.Partial): return {'$stack': [canonical(x) for x in v.stack]}
     if isinstance(v, model.Subst): return {'$subst': repr(v)}
     if isinstance(v, model.Unres):
@@ -310,13 +305,17 @@ def canonical(v):
 
 
 def paths(v, prefix=()):
-    """Every path a getter can be asked of: each key of an object, and below it through an object or the
-    top object of a kept stack."""
+    """The paths the dump asks a getter of: each key of an object, below it through an object or the top
+    object of a kept stack, and the keys only a lower object entry of a kept stack holds."""
     out = []
     for k, f in v.fields.items():
         p = prefix + (k,)
         out.append(p)
         if isinstance(f.stack[0], model.Obj): out += paths(f.stack[0], p)
+        if len(f.stack) > 1:                  # keys only lower object entries hold: the peek answers NotResolved
+            top = f.stack[0].keys() if isinstance(f.stack[0], model.Obj) else []
+            lower = sorted({kk for x in f.stack[1:] if isinstance(x, model.Obj) for kk in x.keys()} - set(top))
+            out += [p + (kk,) for kk in lower]
     return out
 
 

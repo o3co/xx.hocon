@@ -208,31 +208,42 @@ def read_scenario(path):
     fail('%s: outcome %r' % (path, outcome))
 
 
-def getter(out, segs):
+def probe(out, segs, model=model):
     """What the runner's getter probe sees at the dotted path (docs/fixture-conventions.md "Getter
-    assertions", as DeferredResolutionRunner probes Lightbend: the string getter first). The final value:
-    an object, a list, or a kept stack whose top entry is an object is TypeError, resolved or not; any
-    other value kept unresolved is NotResolved; a scalar is its value. On the way there, a path passes
-    through an object; through a kept stack whose top entry is an object only where the key's stack in
-    that object ignores fallbacks (Lightbend's peek, J7), and is NotResolved otherwise."""
+    assertions", as DeferredResolutionRunner probes Lightbend: the string getter first): ('value', scalar),
+    ('error', 'TypeError' | 'NotResolved') or ('missing',). The final value: an object, a list, or a kept
+    stack whose top entry is an object is TypeError, resolved or not; any other value kept unresolved is
+    NotResolved; a scalar is its value. On the way there, a path passes through an object; through a kept
+    stack whose top entry is an object only where the key's stack in that object ignores fallbacks
+    (Lightbend's peek, J7), and is NotResolved otherwise; below a scalar or a list it is TypeError.
+    sibling_gate.py uses this same definition for its dump."""
     cont = [out]                                   # the entries the next key is looked up in
     for i, seg in enumerate(segs):
         if len(cont) > 1:                          # a kept stack with an object on top
             f = cont[0].get_field(seg)
-            if f is None or not model.ignores_stack(f.stack): return 'expectError: NotResolved'
+            if f is None or not model.ignores_stack(f.stack): return ('error', 'NotResolved')
         else:
             f = cont[0].get_field(seg) if isinstance(cont[0], model.Obj) else None
-            if f is None: return 'missing'
+            if f is None: return ('missing',)
         st = f.stack
         if i == len(segs) - 1:
-            if len(st) > 1: return 'expectError: TypeError' if isinstance(st[0], model.Obj) else 'expectError: NotResolved'
+            if len(st) > 1: return ('error', 'TypeError' if isinstance(st[0], model.Obj) else 'NotResolved')
             x = st[0]
-            if isinstance(x, (model.Obj, model.Lst)): return 'expectError: TypeError'
-            if isinstance(x, model.Scalar): return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
-            return 'expectError: NotResolved'
+            if isinstance(x, (model.Obj, model.Lst)): return ('error', 'TypeError')
+            if isinstance(x, model.Scalar): return ('value', x)
+            return ('error', 'NotResolved')
         if isinstance(st[0], model.Obj): cont = list(st) if len(st) > 1 else [st[0]]; continue
-        if len(st) > 1 or not isinstance(st[0], (model.Scalar, model.Lst)): return 'expectError: NotResolved'
-        return 'missing'
+        if len(st) > 1 or not isinstance(st[0], (model.Scalar, model.Lst)): return ('error', 'NotResolved')
+        return ('error', 'TypeError')              # a path below a scalar or a list: Lightbend's WrongType
+
+
+def getter(out, segs):
+    """probe() written as a scenario getter expectation."""
+    r = probe(out, segs)
+    if r[0] == 'missing': return 'missing'
+    if r[0] == 'error': return 'expectError: %s' % r[1]
+    x = r[1]
+    return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
 
 
 def check_scenario(path, rel):

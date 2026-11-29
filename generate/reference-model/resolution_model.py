@@ -102,7 +102,7 @@ class Overlay(Obj):
         for layer in s.layers:
             f = layer.get_field(k)
             if f is None: continue
-            STEPS[0] += len(f.stack)
+            step(len(f.stack))
             if first is None:
                 first, st = f, f.stack
             elif not kept and all(seen.get(id(x)) is x and inert(x) for x in f.stack):
@@ -289,6 +289,10 @@ NOTES = set()                                       # parse-time notes (e.g. a m
 PHASE = ['parse']
 STEPS = [0]        # entries walked, entries folded (walk, overlay, child): a deterministic cost (perf_probes.py)
 STEP_CAP = [None]  # perf_probes.py: stop a run whose steps pass this (an exponential row fails fast)
+
+def step(n):
+    STEPS[0] += n
+    if STEP_CAP[0] is not None and STEPS[0] > STEP_CAP[0]: raise HardError('step cap exceeded (perf_probes)')
 
 def resolved(v):
     if isinstance(v, Scalar): return True
@@ -807,7 +811,7 @@ class Resolver:
             # a merged leaf is rebuilt by every lookup: intern it by content, once per walk (§3.5, §10.2)
             st = s.intern.setdefault(tuple(id(x) for x in st), st)
         for idx, e in enumerate(st):
-            STEPS[0] += 1
+            step(1)
             if merged is not None and ignores_stack(merged): break                       # W1 cut
             if isinstance(e, (Subst, Concat)):
                 if len(st) > 1: v2 = view.with_(F, s.substitute(st, idx + 1, F.synth))   # W3 look-back
@@ -820,8 +824,7 @@ class Resolver:
                 r = s.resolve(e, view, restrict)                                          # W4 forward
             if r is MISSING: continue                                                     # W5
             rs = r.stack if isinstance(r, Partial) else [r]
-            STEPS[0] += len(rs)
-            if STEP_CAP[0] is not None and STEPS[0] > STEP_CAP[0]: raise HardError('step cap exceeded (perf_probes)')
+            step(len(rs))
             if merged is not None:
                 # §10.2 item 9: an inert entry already folded in this walk (the same instance) adds
                 # nothing. Without this, a restricted walk over twice-written aliases of a list kept
@@ -940,7 +943,7 @@ class Resolver:
                     break                                     # J1: a resolved non-object ends the objects
                 f = layer.get_field(key)
                 if f is None: continue
-                STEPS[0] += len(f.stack)
+                step(len(f.stack))
                 st = f.stack if st is None else fallback(st, f.stack)
                 if ignores_stack(st): break                   # cut (W1): nothing below can contribute
             if st is None: return None
