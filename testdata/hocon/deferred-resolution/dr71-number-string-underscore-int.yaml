@@ -1,0 +1,29 @@
+# dr71 — the string "1_000" read with the integer and the double getter
+#
+# A string read as a number goes through Lightbend's DefaultTransformer: Long.parseLong,
+# then Double.parseDouble. Only parseDouble trims, and only the code points <= U+0020;
+# neither accepts an underscore. getInt truncates a double. The getter expectations are
+# Lightbend 1.4.10's: make generate reports a fixture value that differs as UNEXPECTED.
+#
+# An underscore is not a digit, so both getters raise WrongType (go.hocon#243, py.hocon#86).
+#
+# xref: xx.hocon#171, go.hocon#243, py.hocon#86
+
+description: The string `"1_000"`, an integer spelling with an underscore, read with the integer getter and the double getter (xx.hocon#171).
+xref: [xx.hocon#171, go.hocon#243, py.hocon#86]
+
+sources:
+  receiver:
+    parseString: |
+      a = "1_000"
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  getter:
+    - { path: "a", probe: int, expectError: TypeError }
+    - { path: "a", probe: double, expectError: TypeError }

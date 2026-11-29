@@ -4,6 +4,10 @@ This fixture group covers [E12](../../../../docs/extra-spec-conventions.md#e12)
 (deferred substitution resolution — Lightbend-aligned `parse / withFallback /
 resolve()` lifecycle).
 
+dr62–dr72 are not E12: they use the scenario format's getter assertions to pin how
+the integer and double getters convert a string value
+([#171](https://github.com/o3co/xx.hocon/issues/171)).
+
 **External origin**: [o3co/go.hocon#99](https://github.com/o3co/go.hocon/issues/99)
 **Spec tracking**: [o3co/xx.hocon#37](https://github.com/o3co/xx.hocon/issues/37)
 **Design doc**: [`.claude/superpowers/specs/2026-05-21-e12-deferred-resolution-design.md`](../../../../.claude/superpowers/specs/2026-05-21-e12-deferred-resolution-design.md)
@@ -77,6 +81,8 @@ expect:
   # When outcome=success, additional per-path assertions on the final Config:
   getter:                       # OPTIONAL list
     - { path: "a",         expectInt:    1 }
+    - { path: "a",         expectDouble: 1.0 }                # the floating-point getter
+    - { path: "a",         probe: int,   expectError: TypeError }  # or probe: double; see "Getter assertions" below
     - { path: "name",      expectString: "alice" }
     - { path: "missing",   expectError:  NotResolved }   # or TypeError: see "Getter assertions" below
     - { path: "obj.child", expectObject: { x: 1, y: 2 } }
@@ -124,6 +130,7 @@ Per-impl conformance tests do:
 4. **Validate `expect`**:
    - For `outcome: success`: the final artifact (named `result` if present, else the last step's output) must succeed all `getter` assertions and (if `json` provided) JSON-equal the expected.
    - **Getter assertions** probe with the string getter first, as `DeferredResolutionRunner` probes Lightbend: an object, a list, or a kept stack whose top entry is an object is `expectError: TypeError` (Lightbend's WrongType), resolved or not; any other value kept unresolved is `expectError: NotResolved`; a path passes through an object, and through the top object of a kept stack only where the key's stack there ignores fallbacks (otherwise NotResolved). See docs/fixture-conventions.md "Scenario YAML fixtures".
+   - **Typed number getters** (xx.hocon#171): `expectInt` reads with the integer getter (Lightbend `getInt`), `expectDouble` with the floating-point getter (Lightbend `getDouble`), each converting a string value as the getter does; `probe: int | double` makes an `expectError` probe with that getter instead of the string getter. An implementation with its own typed decoding path (go `Unmarshal`, py `decode`, rs serde, ts schema) asserts the same expectations there. A getter assertion sets exactly one `expect…` key. See docs/fixture-conventions.md "Scenario YAML fixtures".
    - For `outcome: error`: the build step at index `errorAt` (or any step, if `errorAt` omitted) must throw an error mapped to `errorCategory`. `errorContains` is substring-matched against the error message.
 
 ## Generator behaviour (DeferredResolutionRunner)
@@ -135,7 +142,7 @@ The Java generator runs each `.yaml` through Lightbend Java and:
 - For `outcome: error` scenarios: emits `<name>-expected.error` plain text with `Category: <cat>\nAt: <step>\nMessage: <first-line>\n`.
 - For `lightbendSkip: true` scenarios: emits `<name>-expected.skip` with the YAML's `description` as rationale. No other expected file is produced for skipped scenarios.
 
-Mismatches between scenario YAML expectations and Lightbend's actual output (`expect.json` differs from rendered JSON, `expect.errorCategory` differs from Lightbend's exception class, `expect.errorAt` differs from actual step index, `expect.errorContains` substring missing from Lightbend's message, or `expect.isResolved` differs) are **hard failures** — the runner emits `<name>-expected.UNEXPECTED` and the build reports an error. This treats Lightbend as the cross-impl ground truth.
+Mismatches between scenario YAML expectations and Lightbend's actual output (`expect.json` differs from rendered JSON, a `getter` expectation differs from Lightbend's getter result, `expect.errorCategory` differs from Lightbend's exception class, `expect.errorAt` differs from actual step index, `expect.errorContains` substring missing from Lightbend's message, or `expect.isResolved` differs) are **hard failures** — the runner emits `<name>-expected.UNEXPECTED` and the build reports an error. This treats Lightbend as the cross-impl ground truth.
 
 ## Fixture index
 
@@ -202,6 +209,17 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr59 | `dr59-kept-concat-first-join-error.yaml` | error | `allowUnresolved`: `s = x` / `a = ${s} [1] ${b}`: the first join, a string with a list, fails first → TypeError, before the list meets the pending merge. The model reported NotResolved |
 | dr60 | `dr60-object-after-kept-object-stack-stays-pending.yaml` | error | `allowUnresolved`: `o = {y=2}` / `a = ${b} ${o} [1]` with dr55's `b`: the object merges into the pending merge, which then meets the list → NotResolved (§8.2). The model reported TypeError |
 | dr61 | `dr61-object-after-kept-object-stack-then-string-kept.yaml` | success | `allowUnresolved`: dr60 with `"s"` in place of the list: the concatenation stays kept and the document loads (§8.2). The model reported TypeError |
+| dr62 | `dr62-number-string-whole-float.yaml` | success | `"1.0"`: integer getter 1, double 1.0 (go.hocon#243: go `GetInt64E` errors) |
+| dr63 | `dr63-number-string-trailing-space.yaml` | success | `"1.0 "`: 1 / 1.0. Padding ≤ U+0020 is trimmed by Lightbend; pending #171 for the implementations |
+| dr64 | `dr64-number-string-trailing-tab.yaml` | success | `"1.0\t"`: 1 / 1.0; pending #171 |
+| dr65 | `dr65-number-string-leading-space.yaml` | success | `" 1"`: 1 / 1.0; pending #171 |
+| dr66 | `dr66-number-string-trailing-space-int.yaml` | success | `"1 "`: 1 / 1.0; pending #171 |
+| dr67 | `dr67-number-string-trailing-nel.yaml` | success | `"1.0\u0085"`: TypeError for both getters (whitespace above U+0020 is not trimmed; go.hocon#243, py.hocon#86) |
+| dr68 | `dr68-number-string-trailing-nbsp.yaml` | success | `"1.0\u00A0"`: TypeError for both getters |
+| dr69 | `dr69-number-string-trailing-line-separator.yaml` | success | `"1.0\u2028"`: TypeError for both getters |
+| dr70 | `dr70-number-string-underscore-float.yaml` | success | `"1_0.0"`: TypeError for both getters (go.hocon#243, py.hocon#86) |
+| dr71 | `dr71-number-string-underscore-int.yaml` | success | `"1_000"`: TypeError for both getters |
+| dr72 | `dr72-number-string-fraction.yaml` | success | `"1.5"`: integer getter 1 (Lightbend truncates), double 1.5; the integer result is pending #171 |
 
 ## Per-impl override notes
 

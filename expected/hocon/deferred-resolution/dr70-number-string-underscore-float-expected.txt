@@ -1,0 +1,4 @@
+isResolved: true
+getter:
+  a [getInt]: ERROR: TypeError
+  a [getDouble]: ERROR: TypeError
