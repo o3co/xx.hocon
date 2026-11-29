@@ -194,6 +194,9 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr51 | `dr51-kept-cycle-order-reader-first.yaml` | error | dr50 with the reader first → NotResolved (J9); `lightbendSkip`, `e23-order` `.expectation.md` |
 | dr52 | `dr52-kept-cycle-order-reader-first-renamed.yaml` | error | dr51 with b → q, a → c → NotResolved, as dr51 (key-name independence; Lightbend agrees with these names) |
 | dr53 | `dr53-document-list-folded-once-j10.yaml` | success | `allowUnresolved`: `a = ${c.y}` / `c.y {x : [${m}]}` / `c : ${?c}` / `a.x = {y = 1}`: J10's shape (resolution-model §11 J10). The getters agree with Lightbend (TypeError on the object `a.x`, `a.x.y` = 1, `c.y.x` NotResolved), so it is Lightbend-generated; the copy count J10 decides (`a.x` resolved here, unresolved in Lightbend) is pinned by `generate/reference-model/limit_probes.py` row `j10_document_list_folded_once` (weight 11) |
+| dr54 | `dr54-kept-stack-carries-reference-kept.yaml` | success | `allowUnresolved`: `b = [[]]` / `b = ${missing}` / `b = {x=1}` / `a = ${b}` / `z = ${?a.z}`: the kept stack carries ignored fallbacks, so `a` stays `${b}` and the document loads (resolution-model §8.2, a substitution whose target is a pending merge; Lightbend ConfigReference.java:113-118). The model gave NotResolved (#162) |
+| dr55 | `dr55-kept-object-stack-next-to-list-not-resolved.yaml` | error | `allowUnresolved`: `b = ${missing}` / `b = {x=1}` / `a = ${b} [1]` → NotResolved: a pending merge with an object on top, next to a list (§8.2, the same rule). The model kept the concatenation (#162) |
+| dr56 | `dr56-shadow-skip-over-kept-stack.yaml` | success | `allowUnresolved`: `b = ${z}` / `a.x = ${a}` / `b = {x=1}` / `a = ${b}`: `{x = ${a}}` is shadowed by the kept stack's top object and skipped (§3.2 W2), so the document loads with `a` kept. The model gave a cycle error (#161) |
 
 ## Per-impl override notes
 

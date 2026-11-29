@@ -184,3 +184,6 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv163-document-list-copy-count-reader-path` | o3co-J10 (json) | §11 J10: a document list met twice is folded once, `c.y.x = [{y: 1}]` where Lightbend gives `[]` |
 | `rv164-document-list-copy-count-reader-whole` | lightbend (json) | rv163 with `d = ${a}`: `[]`, as Lightbend (the round-2 model gave `[{y: 1}]`) |
 | `rv165-document-list-copy-count-error-category` | lightbend (`.error`) | J10's shape where the error is Lightbend's unresolved `${m}` (folding both copies gave a cycle error). The category is what it pins; `.error` runners check only that it errors, so the sibling gate's `j10-document-list` seeds check the category until #153 |
+| `rv166-restricted-leaf-look-back-view-reader-first` | lightbend (json) | §3.4: a raw restricted leaf carries the look-back view's mappings below it; the model gave `z` one more level with the reader first (#158, C2 root-cause round) |
+| `rv167-restricted-leaf-look-back-view-reader-last` | lightbend (json) | rv166 with the reader written last: an order guard |
+| `rv168-restricted-result-empty-key-absent` | lightbend (json) | §4.3: an EMPTY-mapped key other than the restriction's is absent from a restricted result; keeping it gave a cycle error (sibling A_03890, #160) |

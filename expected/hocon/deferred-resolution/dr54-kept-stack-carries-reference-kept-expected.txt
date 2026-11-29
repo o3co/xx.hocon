@@ -1,0 +1,5 @@
+isResolved: false
+getter:
+  a: ERROR: NotResolved
+  b: ERROR: TypeError
+  b.x: 1

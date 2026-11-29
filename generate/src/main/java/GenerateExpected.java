@@ -530,6 +530,12 @@ public class GenerateExpected {
         // rv164: §11 J10's document-list shape where Lightbend and the reference model agree (rv163, where
         // they differ, is model-generated; see its .expectation.md); rv165 (an error) is below
         "resolution-model/rv164-document-list-copy-count-reader-whole.conf",
+        // rv166-rv168: the C2 root-cause round (#67). rv166 / rv167: a raw restricted leaf carries the
+        // look-back view's mappings below it (resolution-model §3.4, #158), reader first and last;
+        // rv168: an EMPTY-mapped key other than the restriction's is absent from a restricted result (§4.3)
+        "resolution-model/rv166-restricted-leaf-look-back-view-reader-first.conf",
+        "resolution-model/rv167-restricted-leaf-look-back-view-reader-last.conf",
+        "resolution-model/rv168-restricted-result-empty-key-absent.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl

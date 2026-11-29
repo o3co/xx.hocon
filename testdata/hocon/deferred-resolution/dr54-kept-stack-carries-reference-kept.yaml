@@ -1,0 +1,41 @@
+# dr54 — a substitution whose target is a kept stack that carries ignored fallbacks stays itself
+#
+# Under allowUnresolved, `b` is a kept stack: `{x = 1}` on top of the unresolved `${missing}`,
+# above `[[]]`. A resolved list ignores fallbacks, so the stack carries ignored fallbacks
+# (resolution-model §5.5). Lightbend's ConfigReference keeps such a pending merge as the
+# reference itself (ConfigReference.java:113-118, `carriesIgnoredFallback`), so `a` stays
+# `${b}`, and `${?a.z}` looks into a reference, which is not an object: `z` is not found, and
+# the document loads. The reference model substituted the kept stack, so `${?a.z}` walked it,
+# reached the kept `${missing}` and failed with NotResolved (#162, sibling E2_00704).
+#
+# Lightbend 1.4.10 renders `{"a":${b},"b":[[]],"b":${missing},"b":{"x":1}}` (isResolved false).
+# The kept form of `a` is pinned by generate/reference-model/limit_probes.py, shape
+# `kept_reference_carries` (weight 5).
+#
+# xref: resolution-model §8.2 ("A substitution whose target is a pending merge"), §5.5
+
+description: allowUnresolved; a substitution whose target is a kept stack that carries ignored fallbacks stays itself, so a lookup through it does not reach the kept value.
+xref: [E12, resolution-model-8.2, resolution-model-5.5]
+
+sources:
+  receiver:
+    parseString: |
+      b = [[]]
+      b = ${missing}
+      b = {x=1}
+      a = ${b}
+      z = ${?a.z}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: false
+  getter:
+    - { path: "a", expectError: NotResolved }
+    - { path: "b", expectError: TypeError }
+    - { path: "b.x", expectInt: 1 }

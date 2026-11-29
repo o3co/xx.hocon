@@ -125,16 +125,20 @@ Let `st` be the slot's stack *in the view* (§4.1). Take the memoized result if 
 
 - **W1. Cut.** If `merged` ignores fallbacks (§1.2), stop. [LB :88] An object winner cuts only if it is flagged (F6). A substituted object never is (§5.5). So, apart from the W2 skip, every entry below an unflagged object winner is evaluated (E16).
 - **W2. Shadow skip.** If all of these hold, skip `e` without evaluating it [LB :140-148, :183-197]:
-  - `merged` is a single `Obj`. Lightbend also tries a ConfigDelayedMergeObject (a partial stack). That only arises under a restriction, and its peek gives up on any unresolved layer. This document does not skip there [o3co];
+  - `merged` is a single `Obj`, or a **kept stack** (§8.2, allowUnresolved) whose top entry is an `Obj`. Lightbend's test is `merged instanceof AbstractConfigObject`, which a ConfigDelayedMergeObject passes [LB :140-148]. On a kept stack a key of `e` counts as shadowed when, walking the entries from the top, an object entry has the key with a stack that ignores fallbacks before the walk reaches a non-object entry. That is the walk of §3.4 `child()` / J7, and Lightbend's peek [ConfigDelayedMergeObject.java:246-325] [o3co note, corrected].
+    - The earlier note said that a partial stack "only arises under a restriction, and its peek gives up on any unresolved layer". Both halves were false under allowUnresolved:
+      - a kept stack is a partial stack outside any restriction;
+      - the peek walks the object entries above the kept value, and finds a shadowing key there. `b = ${z}` / `a.x = ${a}` / `b = {x=1}` / `a = ${b}` (dr56, sibling E2_04924) loads with `a` kept only with the skip; without it `${a}` is evaluated and the resolve is a cycle error.
+    - A partial stack built under a restriction, with no kept value in it, is still not skipped. On the sibling gate and the 40k fuzz the two readings give the same outcomes (skipping there too moves the same single document).
   - `e` is a **non-empty** `Obj`;
-  - every key of `e` is present in `merged`, and that key's stack ignores fallbacks.
+  - every key of `e` is shadowed in `merged`: on a single `Obj`, the key is present and its stack ignores fallbacks; on a kept stack, as above.
 - **W3. Look-back entry.** If `e` is a `Subst` or a `Concat` [LB :101-126]:
   - If `st` has more than one entry, resolve `e` in `view.with(slot ↦ substitute(st, i+1))` (§4.2). A document slot is mapped by identity; a synthesized slot (a merged leaf) by its path and entries (§3.5).
   - If `st` has a single entry, resolve `e` in `view`. **No view is created.** [E23 rule 0: "a field with a single assignment never creates a view"; LB has no ConfigDelayedMerge for a single value]
 - **W4. Forward entry.** Otherwise (an `Obj`, a `List` or a `Scalar`), resolve `e` in `view`. [LB :127-149]
 - **W5. Fold.** If the result is MISSING, it contributes nothing, and the next entry shows through. Otherwise set `merged := r` if `merged` is nothing, else `merged := fallback(merged, r)` (§2.1). [LB :158-170] An entry of the result that is **inert** and the same value as one already folded in this walk (the same written occurrence under the same memo key, §10.2 item 9) is skipped, unless a value kept unresolved (§8.2) was already met in this walk. Any other entry is folded again: the copy of a value that holds a look-back is what that look-back sees below the first copy (rv159, rv160).
 
-The result is MISSING if nothing contributed, the single value if `merged` has one entry, and otherwise a **partial stack** (only possible under a restriction, §3.4).
+The result is MISSING if nothing contributed, the single value if `merged` has one entry, and otherwise a **partial stack** (under a restriction, §3.4, or, under allowUnresolved, a kept stack, §8.2).
 
 ### 3.3 `lookup(subst, view, restrict)`: finding the target of `${p1.….pn}`
 
@@ -159,9 +163,10 @@ Then the leaf slot is resolved with `valueOf(leaf, view, callerRestrict)`. `call
 - **`Obj`.** The result is the object with only key `k` changed [LB SimpleConfigObject.java:438-475]:
   - If `rest` is non-empty, `k`'s slot is replaced by a synthesized slot holding `valueOf(slot_k, view, rest)`. The key is removed when that is MISSING.
   - If `rest` is empty, the leaf slot is left raw, with the same slot identity. If the view maps that slot to a stack (not EMPTY), the leaf carries the mapped stack but stays **the same slot** (an alias: view mappings and cycle markers still see that slot). A merge with other layers then sees the look-back, and a further look-back in that leaf advances the slot's own mapping (zig `plus-equals-field-separator/013`, rv125/rv126). [LB: the replaced node lives in the partially resolved tree, ResolveSource.java:206-287]
+    - **If the view maps a slot below that leaf, the leaf carries those mappings too**: each mapped slot under it is that slot's alias with the mapped stack, as Lightbend's look-back replaces the node in the partly resolved tree [LB ResolveSource.replaceWithinCurrentParent; the leaf itself stays unresolved, SimpleConfigObject.java:452-459]. An EMPTY mapping is left as it is (§4.3). So a look-back's raw leaf resolves later as the look-back view saw it, whichever field is resolved first: `z = ${a.k.k.k}` / `a = {k = {k = {k = 1}}}` / `a.k.k = ${?a}` gives `z = {k: {k: 1}}` with the reader first (rv166) as with it last (rv167), as Lightbend does; without the mappings the leaf `a.k` expanded `a` once more with the reader first, `{k: {k: {k: {k: 1}}}}` (#158).
     - An alias of a **document slot** is that document slot (mapped by identity).
     - An alias of a **merged leaf** (§3.5) is that merged leaf: it stays synthesized, and its identity is the aliased leaf's path and entries, not the mapped stack it carries. It is never a document slot. (Keying it by the carried stack instead gives the same values on every fixture; the rule is there for the termination argument of §10.1, and an implementation must not drift from it.) A merged leaf is rebuilt by every lookup, so a document-slot alias of it would be a new slot each time, and each look-back in it a new cycle marker: `app = ${?overrides}` / `app { opts { flags = [], flags += a } }` / `app { opts { flags += b, flags += c } }` then recursed without bound instead of giving Lightbend's `[a, b, c]` (rv132–rv138, §10.1).
-  - Other keys are raw, keeping the same slots.
+  - Other keys are raw, keeping the same slots, except a key that the view maps to EMPTY: it is absent (§4.3).
 - **`List`.** The list is returned unchanged and unresolved. [LB SimpleConfigList.java:151-154]
 - **`Subst`.** Resolved as in §3.3, with `callerRestrict = restrict`.
 - **`Concat`.** Every piece is resolved **unrestricted**, and the joined result is returned. [LB ConfigConcatenation.java:203-211]
@@ -216,7 +221,8 @@ The same `(st, i)` always gives the same substitute instance.
 
 A slot mapped to EMPTY is **absent** from every value that an **unrestricted** `resolveObj` builds in that view, and so from the result: the key is omitted (rv070: `o { a = ${o} }` / `o { a = {x : 1} }` gives `{o: {a: {x: 1}}}`). [LB SimpleConfigObject.java:293-307: replaceChild with null removes the key]
 
-A **restricted** resolution (§3.4) leaves an EMPTY-mapped slot in place, so that `find` reaches it and applies §4.4. It never removes the key, because "absent" there would turn a §4.4 re-entry into a plain "not found".
+A **restricted** resolution (§3.4) toward key `k` leaves `k`'s slot in place when the view maps it to EMPTY, so that `find` reaches it and applies §4.4. It never removes that key, because "absent" there would turn a §4.4 re-entry into a plain "not found". **Every other key that the view maps to EMPTY is absent from the restricted result**, as from an unrestricted one [LB ResolveSource.replaceWithinCurrentParent(old, null) removes it from the partly resolved tree]. `c = ${b.x}` / `b.x.z = ${?b.x}` / `b.x.z = {}` / `b = ${b.x.z}` gives `{b: {x: {z: {}}}, c: {z: {}}}` (rv168, Lightbend agrees); with `z` kept in the restricted result, a later lookup reached it, a re-entry, and the resolve was a cycle error.
+- **Stated loss** (fuzz fzA/023421, in both modes): Lightbend is name-dependent there (two answers across the renamings), and the old outcome was one of them; the new one, with `b = {}` and `c = {}`, is neither. The restricted result with the EMPTY key dropped is resolved, so §5.1 stores it under the `Subst` instance alone, and it answers `b = ${?d}` in the root view. A §5.1 memo that does not serve a restricted look-back result to another view (#152's narrow candidate) removes this loss, but it also undoes this rule's three sibling-gate agreements (A_02275, A_03890, A_04185) and breaks three stable ones, so #152 stays post-window.
 
 ### 4.4 A lookup that reaches EMPTY
 
@@ -402,6 +408,12 @@ An undefined (MISSING) optional:
     - An object or a list that merely *holds* an unresolved value is not such a piece. It is joined as §1.3 joins it: objects merge, lists concatenate, and the conversion and whitespace rules of §1.3 apply first. Only then is an object or list next to a piece of another kind a type error (E12), under `allowUnresolved` too. So `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a WrongType error (dr49, Lightbend 1.4.10 agrees), while `x = {0 = ${missing}}` / `y = ${x} [1]` converts the object to a list first (§1.3 rule 0), and the lists join to `[${missing}, 1]` (Lightbend agrees; the reference model does not model rule 0, and gives WrongType there).
     - Adjacent resolved pieces of a kept concatenation are still checked against each other (E12).
     - Its weight is in §10.3. An object entry that merely contains one (`a = 1` / `a = {x = ${V}}`) does not make a kept stack.
+  - **A substitution whose target is a pending merge** [LB 1.4.10 ConfigReference.java:113-118]. Under allowUnresolved a substitution can resolve to a multi-entry value: a kept stack, or an unresolved object over another value. That is Lightbend's pending merge, and Lightbend decides what to substitute on its `carriesIgnoredFallback` test (§5.5). One rule, two branches:
+    - **The merge is a kept stack that carries ignored fallbacks** (§5.5): the substitution is not replaced. It stays itself, kept unresolved, as an undefined one does. `b = [[]]` / `b = ${missing}` / `b = {x=1}` / `a = ${b}` keeps `a = ${b}`, as Lightbend writes it, and `${?a.z}` then looks into a reference, which is not an object: `z` is not found and the document loads (dr54). Substituting the stack instead made `${?a.z}` walk it, reach `${missing}` and fail with NotResolved. The top entry need not be an object: `b = 1` / `b = ${missing}` / `a = ${b}` keeps `${b}` too, as in Lightbend.
+    - **Otherwise** the substitution gives the merge. A concatenation that joins a merge whose top entry is an object with a list fails with NotResolved: the object cannot be converted to a list while it is unresolved [LB ConfigConcatenation.join → DefaultTransformer.java:83-93 `keySet()` → ConfigDelayedMergeObject.java:195-202]. `b = ${missing}` / `b = {x=1}` / `a = ${b} [1]` is NotResolved (dr55), where keeping the concatenation loaded. Compare dr49: an object that merely holds an unresolved value, next to a list, is a WrongType error.
+    - [o3co] An unresolved object over another value with no entry kept unresolved (`b = 1` / `b = {x = ${missing}}`) carries ignored fallbacks but is still substituted. Lightbend keeps the reference there too, which changes only the kept form. The round's broader variant that kept every such reference moved sibling-gate agreements away from Lightbend, so it was not adopted.
+    - `limit_probes.py` pins the kept form of the first branch (`kept_reference_carries`, weight 5).
+    - Stated interaction: fuzz fzA/017225 (allowUnresolved; Lightbend stable) leaves Lightbend's answer with this rule under §11 J1 as written. With J1's peek replaced by Lightbend's (v5), the same document keeps Lightbend's answer.
 - Cycle errors (§6.3) still abort. [LB :102-105]
 - **A lookup through a kept stack can fail with NotResolved** [LB 1.4.10 ConfigDelayedMergeObject.java:246-325; §11 J7]. When `find` (§3.3) descends into a kept stack whose top entry is an object, `child` (§3.4) walks its entries from the top. If it reaches the kept unresolved value before the key's raw stack ignores fallbacks, the resolve fails with NotResolved.
   - It applies to `${?…}` as to `${…}`. No optional catches it: like a cycle error (§6.3), it aborts the whole resolve. Lightbend's `ConfigException.NotResolved` passes through `ConfigReference.resolveSubstitutions`, which catches only `NotPossibleToResolve`.
@@ -715,8 +727,8 @@ The model runs with Python's recursion limit raised, so no host depth guard appl
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv165`)** has 165 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 147 are Lightbend-aligned (1.4.10): 119 json and 28 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4, and rv150–rv153 the marker of a created reference (§6.1). All but rv151, which guards the reader-last order, recursed without bound before. rv156–rv158 pin object concatenations joined while parsing (§10.2 item 8). rv159–rv162 pin that §10.2 items 8–10 change no outcome: rv159 and rv160 an object folded under itself whose field holds a look-back (item 9), rv161 a multi-entry restricted result (item 10), rv162 an in-place write after a parse-time "resolved" answer (item 8). rv164 and rv165 are J10's shape where Lightbend agrees; rv165 pins an error category (ResolveError, where folding both copies gave a cycle error), which only the sibling gate's `j10-document-list` seeds check until `.error` runners compare categories (#153). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv168`)** has 168 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 150 are Lightbend-aligned (1.4.10): 122 json and 28 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4, and rv150–rv153 the marker of a created reference (§6.1). All but rv151, which guards the reader-last order, recursed without bound before. rv156–rv158 pin object concatenations joined while parsing (§10.2 item 8). rv159–rv162 pin that §10.2 items 8–10 change no outcome: rv159 and rv160 an object folded under itself whose field holds a look-back (item 9), rv161 a multi-entry restricted result (item 10), rv162 an in-place write after a parse-time "resolved" answer (item 8). rv164 and rv165 are J10's shape where Lightbend agrees; rv165 pins an error category (ResolveError, where folding both copies gave a cycle error), which only the sibling gate's `j10-document-list` seeds check until `.error` runners compare categories (#153). rv166–rv168 pin fixes of the C2 root-cause round (#67): rv166 and rv167 a raw restricted leaf that carries the look-back view's mappings below it (§3.4, #158), with the reader first and last; rv168 an EMPTY-mapped key absent from a restricted result (§4.3). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
   - 17 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
     - `e23-view-reentry`: rv114, rv116, rv131;
@@ -726,12 +738,13 @@ The fixtures that pin this document:
     - `o3co-J8`: rv154 (a cycle error) and rv155 (`p` absent), where Lightbend returns a value: J8's cost, tracked by #149;
     - `o3co-J10`: rv163 (`c.y.x = [{y: 1}]` where Lightbend gives `[]`).
   - 1 is `pending-step-b` (rv121).
-- **`generate/reference-model/limit_probes.py`** checks the §10.3 shapes too large or too slow for a fixture (§10.3 table), and four kept-form weights a scenario does not see: `kept_duplicate_object` (24, §10.2 item 9), `kept_guard_after_kept_value` (26) and `kept_guard_overlay_field` (37) (item 9's "already met", in a walk and in a field fold), and `j10_document_list_folded_once` (11, J10).
+- **`generate/reference-model/limit_probes.py`** checks the §10.3 shapes too large or too slow for a fixture (§10.3 table), and six kept-form weights a scenario does not see: `kept_duplicate_object` (24, §10.2 item 9), `kept_guard_after_kept_value` (26) and `kept_guard_overlay_field` (37) (item 9's "already met", in a walk and in a field fold), `j10_document_list_folded_once` (11, J10), `kept_reference_carries` (5, §8.2: a substitution whose target is a kept stack that carries ignored fallbacks stays itself) and `kept_shadow_skip` (24, §3.2 W2 over a kept stack).
 - **`testdata/hocon/deferred-resolution/` dr31 / dr32** pin J4.
 - **`testdata/hocon/deferred-resolution/` dr49** pins the §8.2 kept-concatenation rule: an unresolved object next to a list is a WrongType error under `allowUnresolved` (Lightbend-generated).
 - **`testdata/hocon/deferred-resolution/` dr36–dr48** pin J7 and the NotResolved of §8.2, with the reader resolved first and last once each. dr36–dr41, dr45, dr46 and dr48 are Lightbend-generated. dr42 (`${r}`, the reader resolved last), dr43 (the same through `a = ${t}`), dr44 (through a nested copy `d = {c = ${a}}`) and dr47 (`x = ${s}`, `s = [${r}]`) are `lightbendSkip`, each with an `o3co-J7` `.expectation.md`; `make generate-model-check` checks that the reference model gives their outcome.
 - **`testdata/hocon/deferred-resolution/` dr50–dr52** pin J9: py.hocon#79's document in both line orders (dr50 loads with `a` and `b` kept, dr51 is NotResolved), each `lightbendSkip` with an `e23-order` `.expectation.md` checked by `make generate-model-check`, and dr51 with the keys renamed (dr52, Lightbend-generated: the same NotResolved).
 - **`testdata/hocon/deferred-resolution/` dr53** is J10's shape under `allowUnresolved`, Lightbend-generated: what a scenario checks agrees with Lightbend, and the copy count J10 decides is pinned by the `limit_probes.py` weight above.
+- **`testdata/hocon/deferred-resolution/` dr54–dr56** pin the kept-stack rules of the C2 round under `allowUnresolved`, Lightbend-generated: dr54 a substitution whose target is a kept stack that carries ignored fallbacks stays itself, dr55 such a merge that does not carry them, with an object on top, next to a list is NotResolved (§8.2, one rule), and dr56 the W2 skip over a kept stack (§3.2).
 - **The sibling gate** (`generate/reference-model/sibling_gate.py`, run by `make generate-model-check` through `make sibling-gate`, with `make limit-probes-quick`) resolves 11,075 generated documents in strict mode and under `allowUnresolved` and fails unless every outcome equals the one pinned in `sibling-gate.json`: 5,000 mutations of rv159–rv162 and `kept_duplicate_object` (`ts249`), a family of about 500 per §10.2 item 1–10, 1,004 around the document-list shape of item 9 (`j10-document-list`), and 50 duplicated-per-level alias chains (`dup-per-level`). `sibling-gate.json` records, per family, how the pin compares with the round-2 model and Lightbend 1.4.10. The gate checks outcomes, not growth; `perf_probes.py` checks growth.
 - **zig-hocon conformance rows**, which arrive with the suite vendoring (#132), referenced by ID. Rows where Lightbend 1.4.10 differs from the suite are marked †.
 
@@ -748,8 +761,8 @@ Rules for the implementations:
 - Today's prior / reset-key / fold code is replaced by §2–§3 and must not remain as a second path.
 - The perf probes of §10.2 stay within their bounds.
 
-The reference model was checked against Lightbend **1.4.10** on a 291-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
-- 262 cases agree with Lightbend.
+The reference model was checked against Lightbend **1.4.10** on a 294-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
+- 265 cases agree with Lightbend.
 - The other 29 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `interim-128` 7, Lightbend artefacts (J1, J2) 6, `o3co-J8` 2 (rv154, rv155: J8's cost, #149), and `o3co-J10` 1 (rv163).
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
 
@@ -781,13 +794,13 @@ The labels are reproducible. `make sibling-lightbend` (needs a JVM) runs Lightbe
 <!-- lbstatus-table: generated by sibling_lbstatus.py --write -->
 | label | strict | allowUnresolved |
 |---|---|---|
-| agrees | 7,845 | 7,933 |
+| agrees | 7,851 | 7,959 |
 | agrees-except-category:#153 | 631 | 100 |
 | explained:J10 | 40 | 40 |
-| lb-unstable:in-set | 2,205 | 2,158 |
+| lb-unstable:in-set | 2,207 | 2,160 |
 | no-oracle:lb-crash | 15 | 18 |
-| no-oracle:lb-name-dependent | 116 | 108 |
-| unexplained | 223 (#157: 106, #158: 46, #159: 32, #160: 32, #165: 7) | 718 (#158: 46, #161: 564, #162: 104, #165: 4) |
+| no-oracle:lb-name-dependent | 115 | 107 |
+| unexplained | 216 (#157: 106, #158: 42, #159: 32, #160: 29, #165: 7) | 691 (#158: 42, #161: 560, #162: 85, #165: 4) |
 <!-- /lbstatus-table -->
 
 **The parity gate.** For each pinned document (a fixture, a corpus case, a fuzz document), the outcome must be the same in all four implementations: the value, or, when the document errors, the error's category (§0). §3.1 fixes the visit order, so when several fields fail, every implementation must report the same first error, and the gate compares its category exactly. Today's tooling is weaker: a conformance runner of a `.error` fixture checks only that the document errors (fixture-conventions.md), and `DifferentialDriver` / `FuzzRunner` count any two errors as agreeing. Deferred-resolution scenarios compare `errorCategory`. Comparing the category in the `.error` fixtures and the differential harness is a follow-up (#153); until then, the round-3 gate compared categories with a harness around the reference model that is not in the repository.

@@ -1,0 +1,3 @@
+Category: NotResolved
+At: 1
+Message: need to Config#resolve() before using this object, see the API docs for Config#resolve()

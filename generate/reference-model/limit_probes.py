@@ -127,6 +127,17 @@ SHAPES = [
     ('kept_guard_overlay_field', lambda: 'p = ${?q}\nq = ${?p}${b}\nc {x {x = {} {}, y : 1}}\nb = ${?c}\n'
                                          'b : {y {}, k {}, x = ${c.k.x}}\nb : {}${?b}\n',
      'loads', True, True, 37),
+    # §8.2, a substitution whose target is a pending merge: `b` is a kept stack that carries ignored
+    # fallbacks (the resolved `[[]]` below it), so `a = ${b}` stays the reference itself, as Lightbend 1.4.10
+    # writes it (`"a":${b}`, and p and q too): weight 5; 20 if the kept stack were substituted. dr54 pins the
+    # outcome this changes.
+    ('kept_reference_carries', lambda: 'p = ${?q}\nq = ${?p}${a}\nb = [[]]\nb = ${missing}\nb = {x=1}\na = ${b}\n',
+     'loads', True, True, 5),
+    # §3.2 W2 over a kept stack: `a.x = 2` is shadowed by the top object `{x=1}` of the kept stack above it and
+    # is skipped, as Lightbend 1.4.10 writes `a` (four entries, no `{x = 2}`): weight 24; 28 if it were kept.
+    # dr56 pins the outcome this changes.
+    ('kept_shadow_skip', lambda: 'p = ${?q}\nq = ${?p}${a}\nb = ${z}\nb = {x=1}\na.x = 2\na = ${b}\na = ${b}\n',
+     'loads', True, True, 24),
 ]
 
 
