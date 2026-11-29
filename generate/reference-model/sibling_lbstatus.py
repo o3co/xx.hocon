@@ -12,9 +12,12 @@ timeouts aside, and *unstable* (name-dependent) otherwise.
   kind (resolved or unresolved) and, when both resolve, the same value; for an error, the same category;
 - `agrees-except-category:#153`: Lightbend is stable; both error, the two categories among cycle,
   unresolved substitution and NotResolved (the categories Lightbend does not reliably tell apart, #153);
+- `pending:step-b`, before every other label: the model with E23 rule 1 switched on (window step (b);
+  PENDING, sibling_variants.py) gives another outcome, so the pin moves when step (b) lands;
 - `explained:<rule>`: the model differs from Lightbend's outcome for the document as written, and the
-  model with that rule switched off (ATTRIBUTIONS) gives Lightbend's outcome: only such a rerun
-  attributes a difference to a rule. Today: `explained:J10`;
+  model with that rule switched off (ATTRIBUTIONS, sibling_variants.py) gives Lightbend's outcome: only
+  such a rerun attributes a difference to a rule, the first that does in ATTRIBUTIONS' order (J10, J1,
+  J5, E23-r2, E23-r0, J3, E23-r2+r0);
 - `lb-unstable:in-set`: Lightbend is unstable, the model's outcome is one of its answers, and no rule
   attribution applies. Consistent with Lightbend; it claims nothing about which rule (E23 or other)
   picks the answer (#163);
@@ -170,28 +173,32 @@ def _model_key(text, au, m):
     except (m.ReEntry, RecursionError) as e: return 'crash', type(e).__name__
 
 
-def no_j10(m):                                     # a document list is not inert (§10.2 item 9, J10)
-    orig = m.inert
-    m.inert = lambda v: (v.built and m.resolved(v)) if isinstance(v, m.Lst) else orig(v)
+sv = load('sibling_variants', os.path.join(HERE, 'sibling_variants.py'))
 
-
-# The attribution hook: (label, patch). The patch switches one rule off in a fresh copy of the model; a
-# difference is attributed to the first rule whose rerun gives Lightbend's outcome for the document as
-# written. More rules (E23's, J1, ...) are added here, each as its own rule-off patch. J8 is not
-# attributed this way: with the created-reference marker switched off, the model re-enters without
-# bound on J8's own shapes (rv150-rv153) and changes no sibling outcome.
+# pending:step-b, before every other label: E23 rule 1 (window step (b)) switched on moves the document's
+# outcome, so its pin will move when step (b) lands (sibling_variants.R1, built from E23's text).
+PENDING = ('pending:step-b', 'r1')
+# The attribution hook: (label, variant). The variant (sibling_variants.py) switches one rule off in a fresh
+# copy of the model; a difference is attributed to the first rule whose rerun gives Lightbend's outcome for
+# the document as written. J8 is not attributed this way: with the created-reference marker switched off,
+# the model re-enters without bound on J8's own shapes (rv150-rv153) and changes no sibling outcome.
 ATTRIBUTIONS = [
-    ('explained:J10', no_j10),
+    ('explained:J10', 'noJ10'),         # §11 J10: a document list is not inert (§10.2 item 9)
+    ('explained:J1', 'noJ1'),           # §11 J1: the full Lightbend peek, and no full result answering a restricted request
+    ('explained:J5', 'noJ5'),           # §11 J5: EMPTY reached by an alias is undefined in both modes
+    ('explained:E23-r2', 'noR2'),       # E23 rule 2: a cycle break is not remembered
+    ('explained:E23-r0', 'noR0'),       # E23 rule 0: cycle markers ignore the view
+    ('explained:J3', 'noJ3'),           # §11 J3: a path mapping also makes a marker fresh
+    ('explained:E23-r2+r0', 'noR2R0'),  # E23 rules 2 and 0 together
 ]
-ORDER = (['agrees', 'agrees-except-category:#153'] + [l for l, _ in ATTRIBUTIONS]
+ORDER = ([PENDING[0], 'agrees', 'agrees-except-category:#153'] + [l for l, _ in ATTRIBUTIONS]
          + ['lb-unstable:in-set', 'no-oracle:lb-crash', 'no-oracle:lb-timeout', 'no-oracle:lb-name-dependent'])
 
 
-def variant(cite, patch):
-    """A fresh copy of the model with one rule switched off (ATTRIBUTIONS)."""
-    m = load('rm_' + re.sub(r'\W', '_', cite), os.path.join(HERE, 'resolution_model.py'))
-    patch(m)
-    return m
+def variant(name):
+    """A fresh copy of the model with variant `name` applied (sibling_variants.py), loaded once."""
+    if name not in VARIANTS: VARIANTS[name] = sv.load(name)
+    return VARIANTS[name]
 
 
 SOFT = {'error:CycleError', 'error:ResolveError', 'error:NotResolved'}
@@ -220,6 +227,7 @@ def label(text, mode, lb):
     """(label, group): the document's lbStatus in this mode, and its unexplained group (None otherwise)."""
     au = mode == 'allowUnresolved'
     mk, msg = model_key(text, au)
+    if model_key(text, au, variant(PENDING[1]))[0] != mk: return PENDING[0], None
     keys = lb[mode]
     l0 = keys[0]
     if l0 == 'crash': return 'no-oracle:lb-crash', None
@@ -229,9 +237,8 @@ def label(text, mode, lb):
     if stable and mk == l0: return 'agrees', None
     if stable and mk in SOFT and l0 in SOFT: return 'agrees-except-category:#153', None
     if mk != l0:                                # a rule switched off gives Lightbend's outcome back
-        for cite, patch in ATTRIBUTIONS:
-            if cite not in VARIANTS: VARIANTS[cite] = variant(cite, patch)
-            if model_key(text, au, VARIANTS[cite])[0] == l0: return cite, None
+        for cite, name in ATTRIBUTIONS:
+            if model_key(text, au, variant(name))[0] == l0: return cite, None
     if not stable:
         # Lightbend is name-dependent. The model's outcome among its answers is consistent with it; of a
         # class one of its answers has, there is no oracle; of another class than every answer, it is a

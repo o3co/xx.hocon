@@ -927,7 +927,7 @@
 },
 "A_01155": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "A_01160": {
 "allowUnresolved": "agrees",
@@ -1014,8 +1014,8 @@
 "strict": "agrees"
 },
 "A_01265": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#157"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "A_01270": {
 "allowUnresolved": "agrees",
@@ -1706,8 +1706,8 @@
 "strict": "agrees"
 },
 "A_02130": {
-"allowUnresolved": "unexplained:#158",
-"strict": "unexplained:#158"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "A_02135": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -1762,8 +1762,8 @@
 "strict": "agrees"
 },
 "A_02200": {
-"allowUnresolved": "unexplained:#162",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "explained:J1",
+"strict": "pending:step-b"
 },
 "A_02205": {
 "allowUnresolved": "agrees",
@@ -1866,8 +1866,8 @@
 "strict": "agrees"
 },
 "A_02330": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#157"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "A_02335": {
 "allowUnresolved": "agrees",
@@ -1994,7 +1994,7 @@
 "strict": "agrees"
 },
 "A_02490": {
-"allowUnresolved": "unexplained:#162",
+"allowUnresolved": "explained:J1",
 "strict": "agrees-except-category:#153"
 },
 "A_02495": {
@@ -2006,7 +2006,7 @@
 "strict": "agrees-except-category:#153"
 },
 "A_02505": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "pending:step-b",
 "strict": "lb-unstable:in-set"
 },
 "A_02510": {
@@ -2023,7 +2023,7 @@
 },
 "A_02525": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "A_02530": {
 "allowUnresolved": "unexplained:#158",
@@ -2195,7 +2195,7 @@
 },
 "A_02740": {
 "allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "A_02745": {
 "allowUnresolved": "agrees",
@@ -2746,8 +2746,8 @@
 "strict": "agrees"
 },
 "A_03430": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "A_03435": {
 "allowUnresolved": "agrees",
@@ -3146,8 +3146,8 @@
 "strict": "lb-unstable:in-set"
 },
 "A_03930": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "unexplained:#160"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "A_03935": {
 "allowUnresolved": "agrees",
@@ -3991,7 +3991,7 @@
 },
 "A_04985": {
 "allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "A_04990": {
 "allowUnresolved": "agrees",
@@ -4018,8 +4018,8 @@
 "strict": "agrees"
 },
 "B_00021": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00026": {
 "allowUnresolved": "agrees",
@@ -4038,8 +4038,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00046": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00051": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4070,8 +4070,8 @@
 "strict": "agrees"
 },
 "B_00086": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00091": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4094,8 +4094,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00116": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00121": {
 "allowUnresolved": "agrees",
@@ -4130,8 +4130,8 @@
 "strict": "agrees"
 },
 "B_00161": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00166": {
 "allowUnresolved": "agrees",
@@ -4142,8 +4142,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00176": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00181": {
 "allowUnresolved": "agrees",
@@ -4158,8 +4158,8 @@
 "strict": "agrees"
 },
 "B_00196": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00201": {
 "allowUnresolved": "agrees",
@@ -4174,8 +4174,8 @@
 "strict": "agrees"
 },
 "B_00216": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00221": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4190,24 +4190,24 @@
 "strict": "agrees"
 },
 "B_00236": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00241": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_00246": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00251": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_00256": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00261": {
 "allowUnresolved": "agrees",
@@ -4218,28 +4218,28 @@
 "strict": "agrees"
 },
 "B_00271": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00276": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_00281": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00286": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00291": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_00296": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00301": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4266,12 +4266,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00331": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00336": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00341": {
 "allowUnresolved": "agrees",
@@ -4282,8 +4282,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00351": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "B_00356": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4298,16 +4298,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00371": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00376": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00381": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00386": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4322,8 +4322,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00401": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00406": {
 "allowUnresolved": "agrees",
@@ -4394,20 +4394,20 @@
 "strict": "agrees"
 },
 "B_00491": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00496": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00501": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_00506": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00511": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4438,8 +4438,8 @@
 "strict": "agrees"
 },
 "B_00546": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00551": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4450,8 +4450,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00561": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00566": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4466,16 +4466,16 @@
 "strict": "agrees"
 },
 "B_00581": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00586": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00591": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00596": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4486,8 +4486,8 @@
 "strict": "agrees"
 },
 "B_00606": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "B_00611": {
 "allowUnresolved": "agrees",
@@ -4518,28 +4518,28 @@
 "strict": "agrees"
 },
 "B_00646": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00651": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00656": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_00661": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00666": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_00671": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00676": {
 "allowUnresolved": "agrees",
@@ -4578,8 +4578,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00721": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00726": {
 "allowUnresolved": "agrees",
@@ -4610,8 +4610,8 @@
 "strict": "agrees"
 },
 "B_00761": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00766": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4662,8 +4662,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00826": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00831": {
 "allowUnresolved": "agrees",
@@ -4674,8 +4674,8 @@
 "strict": "agrees"
 },
 "B_00841": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00846": {
 "allowUnresolved": "agrees",
@@ -4702,8 +4702,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00876": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00881": {
 "allowUnresolved": "agrees",
@@ -4714,8 +4714,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00891": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00896": {
 "allowUnresolved": "agrees",
@@ -4730,8 +4730,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00911": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00916": {
 "allowUnresolved": "agrees",
@@ -4774,12 +4774,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_00966": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00971": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_00976": {
 "allowUnresolved": "agrees",
@@ -4802,11 +4802,11 @@
 "strict": "agrees"
 },
 "B_01001": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01006": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "pending:step-b",
 "strict": "lb-unstable:in-set"
 },
 "B_01011": {
@@ -4818,8 +4818,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01021": {
-"allowUnresolved": "unexplained:#158",
-"strict": "unexplained:#158"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "B_01026": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4842,8 +4842,8 @@
 "strict": "agrees"
 },
 "B_01051": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01056": {
 "allowUnresolved": "agrees",
@@ -4854,8 +4854,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01066": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01071": {
 "allowUnresolved": "agrees",
@@ -4866,16 +4866,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01081": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01086": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01091": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_01096": {
 "allowUnresolved": "agrees",
@@ -4886,16 +4886,16 @@
 "strict": "agrees"
 },
 "B_01106": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01111": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_01116": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01121": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -4910,36 +4910,36 @@
 "strict": "agrees"
 },
 "B_01136": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01141": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01146": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01151": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "agrees"
 },
 "B_01156": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01161": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01166": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01171": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01176": {
 "allowUnresolved": "agrees",
@@ -4950,32 +4950,32 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01186": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01191": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01196": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "B_01201": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01206": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01211": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01216": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01221": {
 "allowUnresolved": "agrees",
@@ -4994,12 +4994,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01241": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01246": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01251": {
 "allowUnresolved": "agrees",
@@ -5014,8 +5014,8 @@
 "strict": "agrees"
 },
 "B_01266": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "B_01271": {
 "allowUnresolved": "agrees",
@@ -5034,16 +5034,16 @@
 "strict": "agrees"
 },
 "B_01291": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01296": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_01301": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01306": {
 "allowUnresolved": "agrees",
@@ -5054,8 +5054,8 @@
 "strict": "agrees"
 },
 "B_01316": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01321": {
 "allowUnresolved": "agrees",
@@ -5078,8 +5078,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01346": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01351": {
 "allowUnresolved": "agrees",
@@ -5126,8 +5126,8 @@
 "strict": "agrees"
 },
 "B_01406": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01411": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5154,16 +5154,16 @@
 "strict": "agrees"
 },
 "B_01441": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01446": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_01451": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01456": {
 "allowUnresolved": "agrees",
@@ -5190,8 +5190,8 @@
 "strict": "agrees"
 },
 "B_01486": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_01491": {
 "allowUnresolved": "agrees",
@@ -5214,20 +5214,20 @@
 "strict": "agrees"
 },
 "B_01516": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01521": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01526": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01531": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01536": {
 "allowUnresolved": "agrees",
@@ -5238,16 +5238,16 @@
 "strict": "agrees"
 },
 "B_01546": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01551": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01556": {
-"allowUnresolved": "unexplained:#161",
-"strict": "unexplained:#160"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01561": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5274,28 +5274,28 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01591": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01596": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01601": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01606": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01611": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01616": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01621": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5310,8 +5310,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01636": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01641": {
 "allowUnresolved": "agrees",
@@ -5334,24 +5334,24 @@
 "strict": "agrees"
 },
 "B_01666": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01671": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01676": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01681": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_01686": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01691": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5366,8 +5366,8 @@
 "strict": "agrees"
 },
 "B_01706": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01711": {
 "allowUnresolved": "agrees",
@@ -5386,8 +5386,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01731": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01736": {
 "allowUnresolved": "agrees",
@@ -5402,8 +5402,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01751": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01756": {
 "allowUnresolved": "agrees",
@@ -5434,8 +5434,8 @@
 "strict": "agrees"
 },
 "B_01791": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01796": {
 "allowUnresolved": "agrees",
@@ -5450,12 +5450,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01811": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01816": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01821": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5474,8 +5474,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01841": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01846": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5534,16 +5534,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01916": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01921": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_01926": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01931": {
 "allowUnresolved": "agrees",
@@ -5570,8 +5570,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_01961": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_01966": {
 "allowUnresolved": "agrees",
@@ -5602,8 +5602,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02001": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02006": {
 "allowUnresolved": "agrees",
@@ -5626,20 +5626,20 @@
 "strict": "agrees"
 },
 "B_02031": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02036": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "B_02041": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02046": {
-"allowUnresolved": "unexplained:#161",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02051": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5722,8 +5722,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02151": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02156": {
 "allowUnresolved": "agrees",
@@ -5746,8 +5746,8 @@
 "strict": "agrees"
 },
 "B_02181": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02186": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5766,8 +5766,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02206": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02211": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5778,8 +5778,8 @@
 "strict": "agrees"
 },
 "B_02221": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02226": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5798,8 +5798,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02246": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02251": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5826,8 +5826,8 @@
 "strict": "agrees"
 },
 "B_02281": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02286": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5842,8 +5842,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02301": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02306": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5858,16 +5858,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02321": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_02326": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_02331": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02336": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5878,12 +5878,12 @@
 "strict": "agrees"
 },
 "B_02346": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02351": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02356": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5910,20 +5910,20 @@
 "strict": "agrees"
 },
 "B_02386": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02391": {
-"allowUnresolved": "unexplained:#162",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "B_02396": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "B_02401": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02406": {
 "allowUnresolved": "agrees",
@@ -5938,8 +5938,8 @@
 "strict": "agrees"
 },
 "B_02421": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02426": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5962,16 +5962,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02451": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02456": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02461": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02466": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -5990,12 +5990,12 @@
 "strict": "agrees"
 },
 "B_02486": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02491": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02496": {
 "allowUnresolved": "agrees",
@@ -6030,8 +6030,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02536": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02541": {
 "allowUnresolved": "agrees",
@@ -6058,16 +6058,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02571": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02576": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_02581": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02586": {
 "allowUnresolved": "agrees",
@@ -6078,8 +6078,8 @@
 "strict": "agrees"
 },
 "B_02596": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02601": {
 "allowUnresolved": "agrees",
@@ -6098,8 +6098,8 @@
 "strict": "agrees"
 },
 "B_02621": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02626": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6110,8 +6110,8 @@
 "strict": "agrees"
 },
 "B_02636": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02641": {
 "allowUnresolved": "agrees",
@@ -6138,8 +6138,8 @@
 "strict": "agrees"
 },
 "B_02671": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02676": {
 "allowUnresolved": "agrees",
@@ -6154,12 +6154,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02691": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02696": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02701": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6191,7 +6191,7 @@
 },
 "B_02736": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "B_02741": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6223,7 +6223,7 @@
 },
 "B_02776": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "B_02781": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6239,7 +6239,7 @@
 },
 "B_02796": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "B_02801": {
 "allowUnresolved": "agrees",
@@ -6254,8 +6254,8 @@
 "strict": "agrees"
 },
 "B_02816": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_02821": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6326,8 +6326,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02906": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02911": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6342,8 +6342,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_02926": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02931": {
 "allowUnresolved": "agrees",
@@ -6362,40 +6362,40 @@
 "strict": "agrees"
 },
 "B_02951": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02956": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "B_02961": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_02966": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_02971": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_02976": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "B_02981": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "B_02986": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_02991": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "B_02996": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6407,7 +6407,7 @@
 },
 "B_03006": {
 "allowUnresolved": "agrees",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "B_03011": {
 "allowUnresolved": "agrees",
@@ -6422,8 +6422,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03026": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03031": {
 "allowUnresolved": "agrees",
@@ -6442,8 +6442,8 @@
 "strict": "agrees"
 },
 "B_03051": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03056": {
 "allowUnresolved": "agrees",
@@ -6451,7 +6451,7 @@
 },
 "B_03061": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "B_03066": {
 "allowUnresolved": "agrees",
@@ -6478,24 +6478,24 @@
 "strict": "agrees"
 },
 "B_03096": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03101": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_03106": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03111": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_03116": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03121": {
 "allowUnresolved": "agrees",
@@ -6514,20 +6514,20 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03141": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03146": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03151": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_03156": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_03161": {
 "allowUnresolved": "agrees",
@@ -6562,16 +6562,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03201": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03206": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_03211": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03216": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6602,12 +6602,12 @@
 "strict": "agrees"
 },
 "B_03251": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03256": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03261": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6622,12 +6622,12 @@
 "strict": "agrees"
 },
 "B_03276": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03281": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03286": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6646,12 +6646,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03306": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03311": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03316": {
 "allowUnresolved": "agrees",
@@ -6670,8 +6670,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03336": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03341": {
 "allowUnresolved": "agrees",
@@ -6686,8 +6686,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03356": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03361": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6702,8 +6702,8 @@
 "strict": "agrees"
 },
 "B_03376": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03381": {
 "allowUnresolved": "agrees",
@@ -6730,12 +6730,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03411": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03416": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03421": {
 "allowUnresolved": "agrees",
@@ -6790,12 +6790,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03486": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03491": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03496": {
 "allowUnresolved": "agrees",
@@ -6806,8 +6806,8 @@
 "strict": "agrees"
 },
 "B_03506": {
-"allowUnresolved": "unexplained:#161",
-"strict": "unexplained:#160"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03511": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6822,28 +6822,28 @@
 "strict": "no-oracle:lb-name-dependent"
 },
 "B_03526": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03531": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_03536": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03541": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03546": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_03551": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03556": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6858,8 +6858,8 @@
 "strict": "agrees"
 },
 "B_03571": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03576": {
 "allowUnresolved": "agrees",
@@ -6870,16 +6870,16 @@
 "strict": "agrees"
 },
 "B_03586": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_03591": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03596": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03601": {
 "allowUnresolved": "agrees",
@@ -6902,8 +6902,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03626": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03631": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -6922,20 +6922,20 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03651": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03656": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_03661": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03666": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03671": {
 "allowUnresolved": "agrees",
@@ -6946,8 +6946,8 @@
 "strict": "agrees"
 },
 "B_03681": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03686": {
 "allowUnresolved": "agrees",
@@ -6998,8 +6998,8 @@
 "strict": "agrees"
 },
 "B_03746": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03751": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7074,8 +7074,8 @@
 "strict": "agrees"
 },
 "B_03841": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03846": {
 "allowUnresolved": "agrees",
@@ -7114,12 +7114,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_03891": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03896": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03901": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7174,8 +7174,8 @@
 "strict": "agrees"
 },
 "B_03966": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_03971": {
 "allowUnresolved": "agrees",
@@ -7206,8 +7206,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04006": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04011": {
 "allowUnresolved": "agrees",
@@ -7226,8 +7226,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04031": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04036": {
 "allowUnresolved": "agrees",
@@ -7238,20 +7238,20 @@
 "strict": "agrees"
 },
 "B_04046": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04051": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04056": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04061": {
-"allowUnresolved": "unexplained:#161",
-"strict": "unexplained:#160"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04066": {
 "allowUnresolved": "agrees",
@@ -7290,8 +7290,8 @@
 "strict": "agrees"
 },
 "B_04111": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04116": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7310,8 +7310,8 @@
 "strict": "agrees"
 },
 "B_04136": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04141": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7346,8 +7346,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04181": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04186": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7358,8 +7358,8 @@
 "strict": "agrees"
 },
 "B_04196": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04201": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7386,16 +7386,16 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04231": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04236": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_04241": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04246": {
 "allowUnresolved": "agrees",
@@ -7410,20 +7410,20 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04261": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04266": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_04271": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04276": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04281": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7458,28 +7458,28 @@
 "strict": "agrees"
 },
 "B_04321": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04326": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04331": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_04336": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04341": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_04346": {
-"allowUnresolved": "unexplained:#161",
-"strict": "unexplained:#160"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04351": {
 "allowUnresolved": "agrees",
@@ -7494,8 +7494,8 @@
 "strict": "agrees"
 },
 "B_04366": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04371": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7514,8 +7514,8 @@
 "strict": "agrees"
 },
 "B_04391": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04396": {
 "allowUnresolved": "agrees",
@@ -7534,8 +7534,8 @@
 "strict": "agrees"
 },
 "B_04416": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04421": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7570,8 +7570,8 @@
 "strict": "agrees"
 },
 "B_04461": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04466": {
 "allowUnresolved": "agrees",
@@ -7582,8 +7582,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04476": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04481": {
 "allowUnresolved": "agrees",
@@ -7594,20 +7594,20 @@
 "strict": "agrees"
 },
 "B_04491": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04496": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_04501": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_04506": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04511": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7666,20 +7666,20 @@
 "strict": "agrees"
 },
 "B_04581": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04586": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04591": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_04596": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04601": {
 "allowUnresolved": "agrees",
@@ -7698,8 +7698,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04621": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04626": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7746,8 +7746,8 @@
 "strict": "agrees"
 },
 "B_04681": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04686": {
 "allowUnresolved": "agrees",
@@ -7782,8 +7782,8 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04726": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04731": {
 "allowUnresolved": "agrees",
@@ -7794,8 +7794,8 @@
 "strict": "agrees"
 },
 "B_04741": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04746": {
 "allowUnresolved": "agrees",
@@ -7810,28 +7810,28 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04761": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04766": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04771": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_04776": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04781": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "B_04786": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04791": {
 "allowUnresolved": "agrees",
@@ -7842,7 +7842,7 @@
 "strict": "agrees"
 },
 "B_04801": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "B_04806": {
@@ -7854,12 +7854,12 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04816": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04821": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04826": {
 "allowUnresolved": "agrees",
@@ -7918,32 +7918,32 @@
 "strict": "agrees"
 },
 "B_04896": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04901": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "B_04906": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04911": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_04916": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04921": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_04926": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04931": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -7951,7 +7951,7 @@
 },
 "B_04936": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "B_04941": {
 "allowUnresolved": "agrees",
@@ -7974,15 +7974,15 @@
 "strict": "lb-unstable:in-set"
 },
 "B_04966": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "B_04971": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "B_04976": {
-"allowUnresolved": "unexplained:#162",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "B_04981": {
@@ -7994,8 +7994,8 @@
 "strict": "agrees"
 },
 "B_04991": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2+r0",
+"strict": "explained:E23-r2+r0"
 },
 "B_04996": {
 "allowUnresolved": "agrees",
@@ -8022,7 +8022,7 @@
 "strict": "agrees"
 },
 "C_00027": {
-"allowUnresolved": "agrees",
+"allowUnresolved": "pending:step-b",
 "strict": "agrees"
 },
 "C_00032": {
@@ -8090,8 +8090,8 @@
 "strict": "agrees"
 },
 "C_00112": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_00117": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8338,8 +8338,8 @@
 "strict": "agrees"
 },
 "C_00422": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00427": {
 "allowUnresolved": "agrees",
@@ -8350,8 +8350,8 @@
 "strict": "agrees"
 },
 "C_00437": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00442": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8382,8 +8382,8 @@
 "strict": "agrees"
 },
 "C_00477": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "C_00482": {
 "allowUnresolved": "agrees",
@@ -8438,8 +8438,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_00547": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00552": {
 "allowUnresolved": "agrees",
@@ -8494,8 +8494,8 @@
 "strict": "agrees"
 },
 "C_00617": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00622": {
 "allowUnresolved": "no-oracle:lb-crash",
@@ -8542,8 +8542,8 @@
 "strict": "agrees"
 },
 "C_00677": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00682": {
 "allowUnresolved": "agrees",
@@ -8574,8 +8574,8 @@
 "strict": "agrees"
 },
 "C_00717": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_00722": {
 "allowUnresolved": "agrees",
@@ -8598,8 +8598,8 @@
 "strict": "agrees"
 },
 "C_00747": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_00752": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8618,8 +8618,8 @@
 "strict": "agrees"
 },
 "C_00772": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00777": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8634,8 +8634,8 @@
 "strict": "agrees"
 },
 "C_00792": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00797": {
 "allowUnresolved": "agrees",
@@ -8666,8 +8666,8 @@
 "strict": "agrees"
 },
 "C_00832": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00837": {
 "allowUnresolved": "agrees",
@@ -8702,8 +8702,8 @@
 "strict": "agrees"
 },
 "C_00877": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00882": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8730,8 +8730,8 @@
 "strict": "agrees"
 },
 "C_00912": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00917": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8750,8 +8750,8 @@
 "strict": "agrees"
 },
 "C_00937": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "C_00942": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8762,8 +8762,8 @@
 "strict": "agrees"
 },
 "C_00952": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_00957": {
 "allowUnresolved": "agrees",
@@ -8834,8 +8834,8 @@
 "strict": "agrees"
 },
 "C_01042": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01047": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8874,8 +8874,8 @@
 "strict": "agrees"
 },
 "C_01092": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01097": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8890,8 +8890,8 @@
 "strict": "agrees"
 },
 "C_01112": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01117": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8906,12 +8906,12 @@
 "strict": "agrees"
 },
 "C_01132": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01137": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01142": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -8934,12 +8934,12 @@
 "strict": "agrees"
 },
 "C_01167": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_01172": {
-"allowUnresolved": "no-oracle:lb-crash",
-"strict": "no-oracle:lb-crash"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01177": {
 "allowUnresolved": "agrees",
@@ -8950,8 +8950,8 @@
 "strict": "agrees"
 },
 "C_01187": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01192": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9006,8 +9006,8 @@
 "strict": "agrees"
 },
 "C_01257": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01262": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9051,7 +9051,7 @@
 },
 "C_01312": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "C_01317": {
 "allowUnresolved": "agrees",
@@ -9062,8 +9062,8 @@
 "strict": "agrees"
 },
 "C_01327": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01332": {
 "allowUnresolved": "agrees",
@@ -9086,8 +9086,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_01357": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "C_01362": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9146,8 +9146,8 @@
 "strict": "agrees"
 },
 "C_01432": {
-"allowUnresolved": "unexplained:#165",
-"strict": "unexplained:#165"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_01437": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9179,15 +9179,15 @@
 },
 "C_01472": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "C_01477": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01482": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01487": {
 "allowUnresolved": "agrees",
@@ -9214,8 +9214,8 @@
 "strict": "agrees"
 },
 "C_01517": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01522": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9230,12 +9230,12 @@
 "strict": "agrees"
 },
 "C_01537": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_01542": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_01547": {
 "allowUnresolved": "agrees",
@@ -9254,8 +9254,8 @@
 "strict": "agrees"
 },
 "C_01567": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01572": {
 "allowUnresolved": "agrees",
@@ -9294,8 +9294,8 @@
 "strict": "no-oracle:lb-crash"
 },
 "C_01617": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01622": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9310,8 +9310,8 @@
 "strict": "agrees"
 },
 "C_01637": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01642": {
 "allowUnresolved": "agrees",
@@ -9322,8 +9322,8 @@
 "strict": "agrees"
 },
 "C_01652": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01657": {
 "allowUnresolved": "agrees",
@@ -9362,8 +9362,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_01702": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01707": {
 "allowUnresolved": "agrees",
@@ -9382,8 +9382,8 @@
 "strict": "agrees"
 },
 "C_01727": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "C_01732": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9442,8 +9442,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_01802": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01807": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9462,8 +9462,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_01827": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01832": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9474,8 +9474,8 @@
 "strict": "agrees"
 },
 "C_01842": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01847": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9490,8 +9490,8 @@
 "strict": "agrees"
 },
 "C_01862": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_01867": {
 "allowUnresolved": "agrees",
@@ -9602,20 +9602,20 @@
 "strict": "agrees"
 },
 "C_02002": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02007": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "C_02012": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_02017": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02022": {
 "allowUnresolved": "no-oracle:lb-crash",
@@ -9638,8 +9638,8 @@
 "strict": "agrees"
 },
 "C_02047": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02052": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9678,8 +9678,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_02097": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02102": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9718,8 +9718,8 @@
 "strict": "agrees"
 },
 "C_02147": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02152": {
 "allowUnresolved": "agrees",
@@ -9738,8 +9738,8 @@
 "strict": "agrees"
 },
 "C_02172": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02177": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9782,12 +9782,12 @@
 "strict": "agrees"
 },
 "C_02227": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02232": {
 "allowUnresolved": "agrees",
-"strict": "unexplained:#160"
+"strict": "explained:E23-r2"
 },
 "C_02237": {
 "allowUnresolved": "agrees",
@@ -9834,8 +9834,8 @@
 "strict": "agrees"
 },
 "C_02292": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02297": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9858,8 +9858,8 @@
 "strict": "agrees"
 },
 "C_02322": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02327": {
 "allowUnresolved": "no-oracle:lb-crash",
@@ -9890,12 +9890,12 @@
 "strict": "agrees"
 },
 "C_02362": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02367": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02372": {
 "allowUnresolved": "agrees",
@@ -9906,8 +9906,8 @@
 "strict": "agrees"
 },
 "C_02382": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_02387": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9918,8 +9918,8 @@
 "strict": "agrees"
 },
 "C_02397": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02402": {
 "allowUnresolved": "agrees",
@@ -9934,8 +9934,8 @@
 "strict": "agrees"
 },
 "C_02417": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02422": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -9958,8 +9958,8 @@
 "strict": "agrees"
 },
 "C_02447": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_02452": {
 "allowUnresolved": "agrees",
@@ -9994,8 +9994,8 @@
 "strict": "agrees"
 },
 "C_02492": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02497": {
 "allowUnresolved": "agrees",
@@ -10014,12 +10014,12 @@
 "strict": "lb-unstable:in-set"
 },
 "C_02517": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02522": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02527": {
 "allowUnresolved": "agrees",
@@ -10031,7 +10031,7 @@
 },
 "C_02537": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "C_02542": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -10130,12 +10130,12 @@
 "strict": "agrees"
 },
 "C_02662": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02667": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_02672": {
 "allowUnresolved": "agrees",
@@ -10150,8 +10150,8 @@
 "strict": "agrees"
 },
 "C_02687": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_02692": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -10482,8 +10482,8 @@
 "strict": "agrees"
 },
 "C_03102": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03107": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -10522,8 +10522,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_03152": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03157": {
 "allowUnresolved": "agrees",
@@ -10550,8 +10550,8 @@
 "strict": "agrees"
 },
 "C_03187": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03192": {
 "allowUnresolved": "agrees",
@@ -10602,8 +10602,8 @@
 "strict": "agrees"
 },
 "C_03252": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03257": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -10614,8 +10614,8 @@
 "strict": "agrees"
 },
 "C_03267": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03272": {
 "allowUnresolved": "agrees",
@@ -10626,8 +10626,8 @@
 "strict": "agrees"
 },
 "C_03282": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03287": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -10666,8 +10666,8 @@
 "strict": "agrees"
 },
 "C_03332": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03337": {
 "allowUnresolved": "agrees",
@@ -10722,12 +10722,12 @@
 "strict": "agrees"
 },
 "C_03402": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03407": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03412": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -10815,11 +10815,11 @@
 },
 "C_03517": {
 "allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "C_03522": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "C_03527": {
 "allowUnresolved": "agrees",
@@ -10838,8 +10838,8 @@
 "strict": "agrees"
 },
 "C_03547": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03552": {
 "allowUnresolved": "agrees",
@@ -10854,8 +10854,8 @@
 "strict": "agrees"
 },
 "C_03567": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03572": {
 "allowUnresolved": "agrees",
@@ -10906,12 +10906,12 @@
 "strict": "agrees"
 },
 "C_03632": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03637": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03642": {
 "allowUnresolved": "agrees",
@@ -11026,8 +11026,8 @@
 "strict": "agrees"
 },
 "C_03782": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_03787": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11062,7 +11062,7 @@
 "strict": "agrees"
 },
 "C_03827": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "agrees"
 },
 "C_03832": {
@@ -11094,8 +11094,8 @@
 "strict": "agrees"
 },
 "C_03867": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03872": {
 "allowUnresolved": "agrees",
@@ -11106,12 +11106,12 @@
 "strict": "agrees"
 },
 "C_03882": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03887": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03892": {
 "allowUnresolved": "agrees",
@@ -11126,8 +11126,8 @@
 "strict": "agrees"
 },
 "C_03907": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_03912": {
 "allowUnresolved": "agrees",
@@ -11182,8 +11182,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_03977": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_03982": {
 "allowUnresolved": "agrees",
@@ -11214,8 +11214,8 @@
 "strict": "agrees"
 },
 "C_04017": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04022": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11255,7 +11255,7 @@
 },
 "C_04067": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "C_04072": {
 "allowUnresolved": "agrees",
@@ -11274,8 +11274,8 @@
 "strict": "agrees"
 },
 "C_04092": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04097": {
 "allowUnresolved": "agrees",
@@ -11334,8 +11334,8 @@
 "strict": "agrees"
 },
 "C_04167": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04172": {
 "allowUnresolved": "agrees",
@@ -11350,16 +11350,16 @@
 "strict": "agrees"
 },
 "C_04187": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_04192": {
 "allowUnresolved": "agrees",
 "strict": "lb-unstable:in-set"
 },
 "C_04197": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04202": {
 "allowUnresolved": "agrees",
@@ -11530,8 +11530,8 @@
 "strict": "agrees"
 },
 "C_04412": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04417": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11574,8 +11574,8 @@
 "strict": "lb-unstable:in-set"
 },
 "C_04467": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04472": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11634,8 +11634,8 @@
 "strict": "agrees"
 },
 "C_04542": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "C_04547": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11654,8 +11654,8 @@
 "strict": "agrees"
 },
 "C_04567": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04572": {
 "allowUnresolved": "agrees",
@@ -11666,8 +11666,8 @@
 "strict": "agrees"
 },
 "C_04582": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04587": {
 "allowUnresolved": "agrees",
@@ -11690,8 +11690,8 @@
 "strict": "agrees"
 },
 "C_04612": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04617": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11731,15 +11731,15 @@
 },
 "C_04662": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "C_04667": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "agrees"
 },
 "C_04672": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04677": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11747,7 +11747,7 @@
 },
 "C_04682": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "C_04687": {
 "allowUnresolved": "agrees",
@@ -11758,8 +11758,8 @@
 "strict": "agrees"
 },
 "C_04697": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04702": {
 "allowUnresolved": "agrees",
@@ -11786,8 +11786,8 @@
 "strict": "agrees"
 },
 "C_04732": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04737": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11818,8 +11818,8 @@
 "strict": "agrees"
 },
 "C_04772": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04777": {
 "allowUnresolved": "agrees",
@@ -11854,8 +11854,8 @@
 "strict": "agrees"
 },
 "C_04817": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "C_04822": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -11887,7 +11887,7 @@
 },
 "C_04857": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "C_04862": {
 "allowUnresolved": "agrees",
@@ -11914,7 +11914,7 @@
 "strict": "agrees"
 },
 "C_04892": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
+"allowUnresolved": "explained:E23-r0",
 "strict": "agrees"
 },
 "C_04897": {
@@ -11990,16 +11990,16 @@
 "strict": "agrees"
 },
 "C_04987": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "C_04992": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "C_04997": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "E2_00004": {
 "allowUnresolved": "agrees",
@@ -13967,7 +13967,7 @@
 },
 "E2_02459": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "E2_02464": {
 "allowUnresolved": "agrees",
@@ -14575,7 +14575,7 @@
 },
 "E2_03219": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "E2_03224": {
 "allowUnresolved": "agrees",
@@ -14975,7 +14975,7 @@
 },
 "E2_03719": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "E2_03724": {
 "allowUnresolved": "agrees",
@@ -15034,8 +15034,8 @@
 "strict": "agrees"
 },
 "E2_03794": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "E2_03799": {
 "allowUnresolved": "agrees",
@@ -15322,8 +15322,8 @@
 "strict": "agrees"
 },
 "E2_04154": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "E2_04159": {
 "allowUnresolved": "agrees",
@@ -15591,7 +15591,7 @@
 },
 "E2_04489": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "E2_04494": {
 "allowUnresolved": "agrees",
@@ -20202,8 +20202,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00000": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00001": {
 "allowUnresolved": "agrees",
@@ -20234,8 +20234,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00008": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00009": {
 "allowUnresolved": "agrees",
@@ -20378,8 +20378,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00044": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00045": {
 "allowUnresolved": "agrees",
@@ -20394,8 +20394,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00048": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00049": {
 "allowUnresolved": "agrees",
@@ -20458,8 +20458,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00064": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00065": {
 "allowUnresolved": "agrees",
@@ -20498,8 +20498,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i1-lazy-merge_00074": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00075": {
 "allowUnresolved": "agrees",
@@ -20578,16 +20578,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00094": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00095": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00096": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00097": {
 "allowUnresolved": "agrees",
@@ -20610,16 +20610,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00102": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00103": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00104": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00105": {
 "allowUnresolved": "agrees",
@@ -20666,16 +20666,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00116": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i1-lazy-merge_00117": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00118": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00119": {
 "allowUnresolved": "agrees",
@@ -20698,8 +20698,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00124": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00125": {
 "allowUnresolved": "agrees",
@@ -20714,16 +20714,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00128": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00129": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00130": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00131": {
 "allowUnresolved": "agrees",
@@ -20746,16 +20746,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00136": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00137": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00138": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00139": {
 "allowUnresolved": "agrees",
@@ -20770,8 +20770,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00142": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00143": {
 "allowUnresolved": "agrees",
@@ -20954,8 +20954,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00188": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00189": {
 "allowUnresolved": "agrees",
@@ -20978,8 +20978,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00194": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00195": {
 "allowUnresolved": "agrees",
@@ -21058,8 +21058,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00214": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00215": {
 "allowUnresolved": "agrees",
@@ -21074,16 +21074,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00218": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00219": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00220": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00221": {
 "allowUnresolved": "agrees",
@@ -21378,8 +21378,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00294": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00295": {
 "allowUnresolved": "agrees",
@@ -21426,8 +21426,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00306": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00307": {
 "allowUnresolved": "agrees",
@@ -21506,8 +21506,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i1-lazy-merge_00326": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00327": {
 "allowUnresolved": "agrees",
@@ -21634,8 +21634,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00358": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00359": {
 "allowUnresolved": "agrees",
@@ -21698,16 +21698,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00374": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00375": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00376": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00377": {
 "allowUnresolved": "agrees",
@@ -21770,16 +21770,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00392": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00393": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00394": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00395": {
 "allowUnresolved": "agrees",
@@ -21794,8 +21794,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00398": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00399": {
 "allowUnresolved": "agrees",
@@ -21842,8 +21842,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00410": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00411": {
 "allowUnresolved": "agrees",
@@ -22034,8 +22034,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00458": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00459": {
 "allowUnresolved": "agrees",
@@ -22066,8 +22066,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00466": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00467": {
 "allowUnresolved": "agrees",
@@ -22138,8 +22138,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00484": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00485": {
 "allowUnresolved": "agrees",
@@ -22154,8 +22154,8 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00488": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i1-lazy-merge_00489": {
 "allowUnresolved": "agrees",
@@ -22170,16 +22170,16 @@
 "strict": "agrees"
 },
 "i1-lazy-merge_00492": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00493": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i1-lazy-merge_00494": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i1-lazy-merge_00495": {
 "allowUnresolved": "agrees",
@@ -22214,8 +22214,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00001": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i10-deep-path_00002": {
 "allowUnresolved": "agrees",
@@ -22366,8 +22366,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00039": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00040": {
 "allowUnresolved": "agrees",
@@ -22574,8 +22574,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00091": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00092": {
 "allowUnresolved": "agrees",
@@ -22614,8 +22614,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00101": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00102": {
 "allowUnresolved": "agrees",
@@ -22782,8 +22782,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00143": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i10-deep-path_00144": {
 "allowUnresolved": "agrees",
@@ -22811,7 +22811,7 @@
 },
 "i10-deep-path_00150": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "unexplained:#160"
+"strict": "explained:E23-r2+r0"
 },
 "i10-deep-path_00151": {
 "allowUnresolved": "agrees",
@@ -22846,8 +22846,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00159": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i10-deep-path_00160": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -22910,8 +22910,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00175": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00176": {
 "allowUnresolved": "agrees",
@@ -23003,7 +23003,7 @@
 },
 "i10-deep-path_00198": {
 "allowUnresolved": "agrees",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "i10-deep-path_00199": {
 "allowUnresolved": "agrees",
@@ -23070,8 +23070,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00215": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "unexplained:#157"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J1"
 },
 "i10-deep-path_00216": {
 "allowUnresolved": "agrees",
@@ -23134,16 +23134,16 @@
 "strict": "agrees"
 },
 "i10-deep-path_00231": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00232": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i10-deep-path_00233": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00234": {
 "allowUnresolved": "agrees",
@@ -23230,15 +23230,15 @@
 "strict": "agrees"
 },
 "i10-deep-path_00255": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00256": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i10-deep-path_00257": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r2",
 "strict": "agrees"
 },
 "i10-deep-path_00258": {
@@ -23314,8 +23314,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00276": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00277": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -23382,8 +23382,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00293": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i10-deep-path_00294": {
 "allowUnresolved": "agrees",
@@ -23406,8 +23406,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00299": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00300": {
 "allowUnresolved": "agrees",
@@ -23454,8 +23454,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00311": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00312": {
 "allowUnresolved": "agrees",
@@ -23486,8 +23486,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00319": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00320": {
 "allowUnresolved": "agrees",
@@ -23559,7 +23559,7 @@
 },
 "i10-deep-path_00337": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "i10-deep-path_00338": {
 "allowUnresolved": "agrees",
@@ -23590,8 +23590,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00345": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00346": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -23622,8 +23622,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00353": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00354": {
 "allowUnresolved": "agrees",
@@ -23686,8 +23686,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00369": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i10-deep-path_00370": {
 "allowUnresolved": "agrees",
@@ -23702,8 +23702,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00373": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00374": {
 "allowUnresolved": "agrees",
@@ -23734,8 +23734,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00381": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00382": {
 "allowUnresolved": "agrees",
@@ -23790,7 +23790,7 @@
 "strict": "agrees"
 },
 "i10-deep-path_00395": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
+"allowUnresolved": "explained:E23-r0",
 "strict": "agrees"
 },
 "i10-deep-path_00396": {
@@ -23838,8 +23838,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00407": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00408": {
 "allowUnresolved": "agrees",
@@ -23886,16 +23886,16 @@
 "strict": "agrees"
 },
 "i10-deep-path_00419": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i10-deep-path_00420": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i10-deep-path_00421": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00422": {
 "allowUnresolved": "agrees",
@@ -23934,8 +23934,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00431": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00432": {
 "allowUnresolved": "agrees",
@@ -23958,8 +23958,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00437": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00438": {
 "allowUnresolved": "agrees",
@@ -24030,8 +24030,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00455": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00456": {
 "allowUnresolved": "agrees",
@@ -24110,8 +24110,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00475": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_00476": {
 "allowUnresolved": "agrees",
@@ -24158,8 +24158,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00487": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i10-deep-path_00488": {
 "allowUnresolved": "agrees",
@@ -24206,8 +24206,8 @@
 "strict": "agrees"
 },
 "i10-deep-path_00499": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i10-deep-path_seed0": {
 "allowUnresolved": "agrees",
@@ -24230,16 +24230,16 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00003": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00004": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i2-restricted-overlay_00005": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00006": {
 "allowUnresolved": "agrees",
@@ -24270,8 +24270,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00013": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i2-restricted-overlay_00014": {
 "allowUnresolved": "agrees",
@@ -24310,8 +24310,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00023": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i2-restricted-overlay_00024": {
 "allowUnresolved": "agrees",
@@ -24326,8 +24326,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00027": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00028": {
 "allowUnresolved": "agrees",
@@ -24346,7 +24346,7 @@
 "strict": "no-oracle:lb-name-dependent"
 },
 "i2-restricted-overlay_00032": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00033": {
@@ -24410,7 +24410,7 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00048": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00049": {
@@ -24534,8 +24534,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00079": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00080": {
 "allowUnresolved": "agrees",
@@ -24574,8 +24574,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00089": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i2-restricted-overlay_00090": {
 "allowUnresolved": "agrees",
@@ -24610,7 +24610,7 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00098": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00099": {
@@ -24630,8 +24630,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00103": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00104": {
 "allowUnresolved": "agrees",
@@ -24646,8 +24646,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00107": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00108": {
 "allowUnresolved": "agrees",
@@ -24750,8 +24750,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00133": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i2-restricted-overlay_00134": {
 "allowUnresolved": "agrees",
@@ -24838,8 +24838,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00155": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i2-restricted-overlay_00156": {
 "allowUnresolved": "agrees",
@@ -24886,8 +24886,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00167": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00168": {
 "allowUnresolved": "agrees",
@@ -24898,7 +24898,7 @@
 "strict": "no-oracle:lb-name-dependent"
 },
 "i2-restricted-overlay_00170": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00171": {
@@ -24910,8 +24910,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00173": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00174": {
 "allowUnresolved": "agrees",
@@ -24934,8 +24934,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00179": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00180": {
 "allowUnresolved": "agrees",
@@ -24958,8 +24958,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00185": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00186": {
 "allowUnresolved": "agrees",
@@ -24994,7 +24994,7 @@
 "strict": "no-oracle:lb-name-dependent"
 },
 "i2-restricted-overlay_00194": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00195": {
@@ -25126,8 +25126,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00227": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00228": {
 "allowUnresolved": "agrees",
@@ -25174,8 +25174,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00239": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00240": {
 "allowUnresolved": "agrees",
@@ -25190,8 +25190,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00243": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00244": {
 "allowUnresolved": "agrees",
@@ -25214,8 +25214,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00249": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00250": {
 "allowUnresolved": "agrees",
@@ -25302,24 +25302,24 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00271": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00272": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i2-restricted-overlay_00273": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i2-restricted-overlay_00274": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i2-restricted-overlay_00275": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i2-restricted-overlay_00276": {
 "allowUnresolved": "agrees",
@@ -25358,8 +25358,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00285": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00286": {
 "allowUnresolved": "agrees",
@@ -25398,8 +25398,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00295": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00296": {
 "allowUnresolved": "agrees",
@@ -25511,15 +25511,15 @@
 },
 "i2-restricted-overlay_00323": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00324": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i2-restricted-overlay_00325": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00326": {
 "allowUnresolved": "agrees",
@@ -25614,8 +25614,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00349": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00350": {
 "allowUnresolved": "agrees",
@@ -25642,7 +25642,7 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00356": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00357": {
@@ -25714,7 +25714,7 @@
 "strict": "no-oracle:lb-name-dependent"
 },
 "i2-restricted-overlay_00374": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00375": {
@@ -25798,11 +25798,11 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00395": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "agrees"
 },
 "i2-restricted-overlay_00396": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00397": {
@@ -25882,7 +25882,7 @@
 "strict": "no-oracle:lb-name-dependent"
 },
 "i2-restricted-overlay_00416": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00417": {
@@ -25902,7 +25902,7 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00421": {
-"allowUnresolved": "agrees",
+"allowUnresolved": "pending:step-b",
 "strict": "agrees"
 },
 "i2-restricted-overlay_00422": {
@@ -25950,8 +25950,8 @@
 "strict": "agrees"
 },
 "i2-restricted-overlay_00433": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00434": {
 "allowUnresolved": "agrees",
@@ -25967,7 +25967,7 @@
 },
 "i2-restricted-overlay_00437": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00438": {
 "allowUnresolved": "agrees",
@@ -26090,7 +26090,7 @@
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00468": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i2-restricted-overlay_00469": {
@@ -26166,8 +26166,8 @@
 "strict": "agrees-except-category:#153"
 },
 "i2-restricted-overlay_00487": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i2-restricted-overlay_00488": {
 "allowUnresolved": "agrees",
@@ -26335,7 +26335,7 @@
 },
 "i3-look-back_00027": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "i3-look-back_00028": {
 "allowUnresolved": "agrees",
@@ -26718,8 +26718,8 @@
 "strict": "agrees"
 },
 "i3-look-back_00123": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i3-look-back_00124": {
 "allowUnresolved": "agrees",
@@ -26790,8 +26790,8 @@
 "strict": "agrees"
 },
 "i3-look-back_00141": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i3-look-back_00142": {
 "allowUnresolved": "agrees",
@@ -27254,8 +27254,8 @@
 "strict": "agrees"
 },
 "i3-look-back_00257": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i3-look-back_00258": {
 "allowUnresolved": "agrees",
@@ -27334,8 +27334,8 @@
 "strict": "agrees"
 },
 "i3-look-back_00277": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i3-look-back_00278": {
 "allowUnresolved": "agrees",
@@ -27902,8 +27902,8 @@
 "strict": "agrees"
 },
 "i3-look-back_00419": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "i3-look-back_00420": {
 "allowUnresolved": "agrees",
@@ -28306,8 +28306,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00018": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00019": {
 "allowUnresolved": "agrees",
@@ -28330,8 +28330,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00024": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00025": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -28378,8 +28378,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00036": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00037": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -28434,8 +28434,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00050": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00051": {
 "allowUnresolved": "agrees",
@@ -28458,12 +28458,12 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00056": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00057": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00058": {
 "allowUnresolved": "agrees",
@@ -28482,8 +28482,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00062": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00063": {
 "allowUnresolved": "agrees",
@@ -28510,8 +28510,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00069": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00070": {
 "allowUnresolved": "agrees",
@@ -28594,8 +28594,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00090": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00091": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -28634,8 +28634,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00100": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00101": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -28726,8 +28726,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00123": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00124": {
 "allowUnresolved": "agrees",
@@ -28758,28 +28758,28 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00131": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00132": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00133": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i4-memo-journal_00134": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00135": {
 "allowUnresolved": "lb-unstable:in-set",
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00136": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00137": {
 "allowUnresolved": "agrees",
@@ -28818,8 +28818,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00146": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00147": {
 "allowUnresolved": "agrees",
@@ -28882,8 +28882,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00162": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00163": {
 "allowUnresolved": "agrees",
@@ -28906,16 +28906,16 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00168": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00169": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i4-memo-journal_00170": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00171": {
 "allowUnresolved": "agrees",
@@ -29006,8 +29006,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00193": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00194": {
 "allowUnresolved": "agrees",
@@ -29054,8 +29054,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00205": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00206": {
 "allowUnresolved": "agrees",
@@ -29070,8 +29070,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00209": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00210": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -29134,8 +29134,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00225": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00226": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -29250,8 +29250,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00254": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00255": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -29298,8 +29298,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00266": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00267": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -29370,16 +29370,16 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00284": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i4-memo-journal_00285": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i4-memo-journal_00286": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00287": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -29418,24 +29418,24 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00296": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00297": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i4-memo-journal_00298": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00299": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i4-memo-journal_00300": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00301": {
 "allowUnresolved": "agrees",
@@ -29514,12 +29514,12 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00320": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00321": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00322": {
 "allowUnresolved": "agrees",
@@ -29558,8 +29558,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00331": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00332": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -29594,8 +29594,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00340": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00341": {
 "allowUnresolved": "agrees",
@@ -29794,8 +29794,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00390": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00391": {
 "allowUnresolved": "agrees",
@@ -29838,8 +29838,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00401": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00402": {
 "allowUnresolved": "agrees",
@@ -29890,8 +29890,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00414": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00415": {
 "allowUnresolved": "agrees",
@@ -29922,8 +29922,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00422": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00423": {
 "allowUnresolved": "agrees",
@@ -30014,8 +30014,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00445": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00446": {
 "allowUnresolved": "agrees",
@@ -30034,8 +30034,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00450": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00451": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -30082,24 +30082,24 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00462": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00463": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00464": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00465": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i4-memo-journal_00466": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00467": {
 "allowUnresolved": "agrees",
@@ -30138,8 +30138,8 @@
 "strict": "agrees"
 },
 "i4-memo-journal_00476": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i4-memo-journal_00477": {
 "allowUnresolved": "agrees",
@@ -30171,7 +30171,7 @@
 },
 "i4-memo-journal_00484": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00485": {
 "allowUnresolved": "agrees",
@@ -30214,8 +30214,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i4-memo-journal_00495": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i4-memo-journal_00496": {
 "allowUnresolved": "agrees",
@@ -30263,7 +30263,7 @@
 },
 "i5-patch_00005": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "i5-patch_00006": {
 "allowUnresolved": "agrees",
@@ -30334,8 +30334,8 @@
 "strict": "agrees"
 },
 "i5-patch_00023": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00024": {
 "allowUnresolved": "agrees",
@@ -30366,8 +30366,8 @@
 "strict": "agrees"
 },
 "i5-patch_00031": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00032": {
 "allowUnresolved": "agrees",
@@ -30438,24 +30438,24 @@
 "strict": "agrees"
 },
 "i5-patch_00049": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00050": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i5-patch_00051": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00052": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i5-patch_00053": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00054": {
 "allowUnresolved": "agrees",
@@ -30471,7 +30471,7 @@
 },
 "i5-patch_00057": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i5-patch_00058": {
 "allowUnresolved": "agrees",
@@ -30558,8 +30558,8 @@
 "strict": "agrees"
 },
 "i5-patch_00079": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00080": {
 "allowUnresolved": "agrees",
@@ -30614,8 +30614,8 @@
 "strict": "agrees"
 },
 "i5-patch_00093": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00094": {
 "allowUnresolved": "agrees",
@@ -30638,8 +30638,8 @@
 "strict": "agrees"
 },
 "i5-patch_00099": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00100": {
 "allowUnresolved": "agrees",
@@ -30654,8 +30654,8 @@
 "strict": "agrees"
 },
 "i5-patch_00103": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00104": {
 "allowUnresolved": "agrees",
@@ -30750,8 +30750,8 @@
 "strict": "agrees"
 },
 "i5-patch_00127": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00128": {
 "allowUnresolved": "agrees",
@@ -30775,7 +30775,7 @@
 },
 "i5-patch_00133": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i5-patch_00134": {
 "allowUnresolved": "agrees",
@@ -30830,8 +30830,8 @@
 "strict": "agrees"
 },
 "i5-patch_00147": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00148": {
 "allowUnresolved": "agrees",
@@ -30870,8 +30870,8 @@
 "strict": "agrees"
 },
 "i5-patch_00157": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00158": {
 "allowUnresolved": "agrees",
@@ -30910,8 +30910,8 @@
 "strict": "agrees"
 },
 "i5-patch_00167": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00168": {
 "allowUnresolved": "agrees",
@@ -30919,7 +30919,7 @@
 },
 "i5-patch_00169": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "i5-patch_00170": {
 "allowUnresolved": "agrees",
@@ -30970,7 +30970,7 @@
 "strict": "lb-unstable:in-set"
 },
 "i5-patch_00182": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "pending:step-b",
 "strict": "lb-unstable:in-set"
 },
 "i5-patch_00183": {
@@ -30990,8 +30990,8 @@
 "strict": "agrees"
 },
 "i5-patch_00187": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00188": {
 "allowUnresolved": "agrees",
@@ -31135,7 +31135,7 @@
 },
 "i5-patch_00223": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "i5-patch_00224": {
 "allowUnresolved": "agrees",
@@ -31150,8 +31150,8 @@
 "strict": "agrees"
 },
 "i5-patch_00227": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00228": {
 "allowUnresolved": "agrees",
@@ -31334,8 +31334,8 @@
 "strict": "agrees"
 },
 "i5-patch_00273": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00274": {
 "allowUnresolved": "agrees",
@@ -31526,16 +31526,16 @@
 "strict": "agrees"
 },
 "i5-patch_00321": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00322": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i5-patch_00323": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00324": {
 "allowUnresolved": "agrees",
@@ -31583,7 +31583,7 @@
 },
 "i5-patch_00335": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i5-patch_00336": {
 "allowUnresolved": "agrees",
@@ -31702,8 +31702,8 @@
 "strict": "agrees"
 },
 "i5-patch_00365": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00366": {
 "allowUnresolved": "agrees",
@@ -31714,12 +31714,12 @@
 "strict": "agrees"
 },
 "i5-patch_00368": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00369": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00370": {
 "allowUnresolved": "agrees",
@@ -31999,7 +31999,7 @@
 },
 "i5-patch_00439": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "i5-patch_00440": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -32014,8 +32014,8 @@
 "strict": "agrees"
 },
 "i5-patch_00443": {
-"allowUnresolved": "unexplained:#161",
-"strict": "agrees-except-category:#153"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00444": {
 "allowUnresolved": "agrees",
@@ -32046,8 +32046,8 @@
 "strict": "agrees"
 },
 "i5-patch_00451": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00452": {
 "allowUnresolved": "agrees",
@@ -32142,8 +32142,8 @@
 "strict": "agrees"
 },
 "i5-patch_00475": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00476": {
 "allowUnresolved": "agrees",
@@ -32158,8 +32158,8 @@
 "strict": "agrees"
 },
 "i5-patch_00479": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i5-patch_00480": {
 "allowUnresolved": "agrees",
@@ -32230,8 +32230,8 @@
 "strict": "agrees"
 },
 "i5-patch_00497": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i5-patch_00498": {
 "allowUnresolved": "agrees",
@@ -32239,7 +32239,7 @@
 },
 "i5-patch_00499": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "i5-patch_seed0": {
 "allowUnresolved": "agrees",
@@ -32371,7 +32371,7 @@
 },
 "i6-overlay-keys_00030": {
 "allowUnresolved": "agrees",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00031": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -32414,8 +32414,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00041": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00042": {
 "allowUnresolved": "agrees",
@@ -32454,8 +32454,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00051": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i6-overlay-keys_00052": {
 "allowUnresolved": "agrees",
@@ -32470,8 +32470,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00055": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00056": {
 "allowUnresolved": "agrees",
@@ -32646,8 +32646,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00099": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#159"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i6-overlay-keys_00100": {
 "allowUnresolved": "agrees",
@@ -32727,7 +32727,7 @@
 },
 "i6-overlay-keys_00119": {
 "allowUnresolved": "agrees",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00120": {
 "allowUnresolved": "agrees",
@@ -32767,7 +32767,7 @@
 },
 "i6-overlay-keys_00129": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00130": {
 "allowUnresolved": "agrees",
@@ -32822,8 +32822,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00143": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00144": {
 "allowUnresolved": "agrees",
@@ -32998,8 +32998,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00187": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00188": {
 "allowUnresolved": "agrees",
@@ -33022,8 +33022,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00193": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i6-overlay-keys_00194": {
 "allowUnresolved": "agrees",
@@ -33038,7 +33038,7 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00197": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "pending:step-b",
 "strict": "agrees"
 },
 "i6-overlay-keys_00198": {
@@ -33102,8 +33102,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00213": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00214": {
 "allowUnresolved": "agrees",
@@ -33134,8 +33134,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00221": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00222": {
 "allowUnresolved": "agrees",
@@ -33270,8 +33270,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00255": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00256": {
 "allowUnresolved": "agrees",
@@ -33302,8 +33302,8 @@
 "strict": "lb-unstable:in-set"
 },
 "i6-overlay-keys_00263": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00264": {
 "allowUnresolved": "agrees",
@@ -33366,8 +33366,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00279": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00280": {
 "allowUnresolved": "agrees",
@@ -33390,8 +33390,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00285": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00286": {
 "allowUnresolved": "agrees",
@@ -33406,8 +33406,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00289": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00290": {
 "allowUnresolved": "agrees",
@@ -33422,8 +33422,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00293": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i6-overlay-keys_00294": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -33446,8 +33446,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00299": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00300": {
 "allowUnresolved": "agrees",
@@ -33502,8 +33502,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00313": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00314": {
 "allowUnresolved": "agrees",
@@ -33630,16 +33630,16 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00345": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00346": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i6-overlay-keys_00347": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00348": {
 "allowUnresolved": "agrees",
@@ -33662,8 +33662,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00353": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00354": {
 "allowUnresolved": "agrees",
@@ -33718,8 +33718,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00367": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:E23-r0",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00368": {
 "allowUnresolved": "agrees",
@@ -33806,8 +33806,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00389": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00390": {
 "allowUnresolved": "agrees",
@@ -33870,8 +33870,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00405": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00406": {
 "allowUnresolved": "agrees",
@@ -33934,7 +33934,7 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00421": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i6-overlay-keys_00422": {
@@ -34022,8 +34022,8 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00443": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00444": {
 "allowUnresolved": "agrees",
@@ -34230,12 +34230,12 @@
 "strict": "agrees"
 },
 "i6-overlay-keys_00495": {
-"allowUnresolved": "agrees",
-"strict": "agrees"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00496": {
 "allowUnresolved": "agrees",
-"strict": "agrees"
+"strict": "pending:step-b"
 },
 "i6-overlay-keys_00497": {
 "allowUnresolved": "agrees",
@@ -34318,8 +34318,8 @@
 "strict": "agrees"
 },
 "i7-carries_00015": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i7-carries_00016": {
 "allowUnresolved": "agrees",
@@ -34358,8 +34358,8 @@
 "strict": "agrees"
 },
 "i7-carries_00025": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i7-carries_00026": {
 "allowUnresolved": "agrees",
@@ -34487,15 +34487,15 @@
 },
 "i7-carries_00057": {
 "allowUnresolved": "agrees",
-"strict": "agrees-except-category:#153"
+"strict": "pending:step-b"
 },
 "i7-carries_00058": {
 "allowUnresolved": "agrees",
 "strict": "agrees"
 },
 "i7-carries_00059": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i7-carries_00060": {
 "allowUnresolved": "agrees",
@@ -34694,8 +34694,8 @@
 "strict": "agrees"
 },
 "i7-carries_00109": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i7-carries_00110": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -34726,8 +34726,8 @@
 "strict": "agrees"
 },
 "i7-carries_00117": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "i7-carries_00118": {
 "allowUnresolved": "agrees",
@@ -34750,8 +34750,8 @@
 "strict": "agrees"
 },
 "i7-carries_00123": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i7-carries_00124": {
 "allowUnresolved": "agrees",
@@ -34774,8 +34774,8 @@
 "strict": "agrees"
 },
 "i7-carries_00129": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i7-carries_00130": {
 "allowUnresolved": "agrees",
@@ -35230,7 +35230,7 @@
 "strict": "agrees"
 },
 "i7-carries_00243": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
+"allowUnresolved": "explained:E23-r0",
 "strict": "lb-unstable:in-set"
 },
 "i7-carries_00244": {
@@ -35382,8 +35382,8 @@
 "strict": "agrees"
 },
 "i7-carries_00281": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i7-carries_00282": {
 "allowUnresolved": "agrees",
@@ -35651,7 +35651,7 @@
 },
 "i7-carries_00348": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "i7-carries_00349": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -35702,12 +35702,12 @@
 "strict": "agrees"
 },
 "i7-carries_00361": {
-"allowUnresolved": "no-oracle:lb-name-dependent",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "i7-carries_00362": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#160"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i7-carries_00363": {
 "allowUnresolved": "agrees-except-category:#153",
@@ -35726,7 +35726,7 @@
 "strict": "agrees"
 },
 "i7-carries_00367": {
-"allowUnresolved": "unexplained:#162",
+"allowUnresolved": "explained:E23-r0",
 "strict": "agrees"
 },
 "i7-carries_00368": {
@@ -35910,8 +35910,8 @@
 "strict": "agrees"
 },
 "i7-carries_00413": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i7-carries_00414": {
 "allowUnresolved": "agrees",
@@ -36254,8 +36254,8 @@
 "strict": "agrees"
 },
 "i7-carries_00499": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i7-carries_seed0": {
 "allowUnresolved": "agrees",
@@ -36418,8 +36418,8 @@
 "strict": "agrees"
 },
 "i8-parse-writes_00038": {
-"allowUnresolved": "unexplained:#158",
-"strict": "unexplained:#158"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i8-parse-writes_00039": {
 "allowUnresolved": "agrees",
@@ -36802,8 +36802,8 @@
 "strict": "agrees"
 },
 "i8-parse-writes_00134": {
-"allowUnresolved": "unexplained:#158",
-"strict": "unexplained:#158"
+"allowUnresolved": "explained:E23-r2",
+"strict": "explained:E23-r2"
 },
 "i8-parse-writes_00135": {
 "allowUnresolved": "agrees",
@@ -38306,8 +38306,8 @@
 "strict": "agrees"
 },
 "i9-self-fold_00008": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:E23-r0",
+"strict": "explained:E23-r0"
 },
 "i9-self-fold_00009": {
 "allowUnresolved": "agrees",
@@ -38923,7 +38923,7 @@
 },
 "i9-self-fold_00162": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "i9-self-fold_00163": {
 "allowUnresolved": "agrees",
@@ -38966,8 +38966,8 @@
 "strict": "agrees"
 },
 "i9-self-fold_00173": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "i9-self-fold_00174": {
 "allowUnresolved": "agrees",
@@ -40547,7 +40547,7 @@
 },
 "j10-document-list_00065": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "explained:J5"
 },
 "j10-document-list_00066": {
 "allowUnresolved": "agrees",
@@ -40666,7 +40666,7 @@
 "strict": "agrees"
 },
 "j10-document-list_00095": {
-"allowUnresolved": "unexplained:#162",
+"allowUnresolved": "explained:J1",
 "strict": "agrees"
 },
 "j10-document-list_00096": {
@@ -40726,8 +40726,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00110": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00111": {
 "allowUnresolved": "agrees",
@@ -40767,7 +40767,7 @@
 },
 "j10-document-list_00120": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "j10-document-list_00121": {
 "allowUnresolved": "agrees",
@@ -40802,8 +40802,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00129": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J1",
+"strict": "pending:step-b"
 },
 "j10-document-list_00130": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -40931,7 +40931,7 @@
 },
 "j10-document-list_00161": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "explained:J5"
 },
 "j10-document-list_00162": {
 "allowUnresolved": "agrees",
@@ -41087,7 +41087,7 @@
 },
 "j10-document-list_00200": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00201": {
 "allowUnresolved": "agrees",
@@ -41206,8 +41206,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00230": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00231": {
 "allowUnresolved": "agrees",
@@ -41255,7 +41255,7 @@
 },
 "j10-document-list_00242": {
 "allowUnresolved": "agrees",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J3"
 },
 "j10-document-list_00243": {
 "allowUnresolved": "agrees",
@@ -41330,8 +41330,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00261": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"allowUnresolved": "explained:J1",
+"strict": "pending:step-b"
 },
 "j10-document-list_00262": {
 "allowUnresolved": "agrees",
@@ -41414,8 +41414,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00282": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00283": {
 "allowUnresolved": "agrees",
@@ -41462,12 +41462,12 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00294": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00295": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "j10-document-list_00296": {
 "allowUnresolved": "agrees",
@@ -41483,7 +41483,7 @@
 },
 "j10-document-list_00299": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "explained:J5"
 },
 "j10-document-list_00300": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -41686,8 +41686,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00350": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00351": {
 "allowUnresolved": "agrees",
@@ -41742,7 +41742,7 @@
 "strict": "agrees"
 },
 "j10-document-list_00364": {
-"allowUnresolved": "unexplained:#161",
+"allowUnresolved": "explained:J1",
 "strict": "agrees-except-category:#153"
 },
 "j10-document-list_00365": {
@@ -41763,7 +41763,7 @@
 },
 "j10-document-list_00369": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00370": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -41791,7 +41791,7 @@
 },
 "j10-document-list_00376": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "j10-document-list_00377": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -41835,7 +41835,7 @@
 },
 "j10-document-list_00387": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "j10-document-list_00388": {
 "allowUnresolved": "agrees",
@@ -41958,8 +41958,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00418": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00419": {
 "allowUnresolved": "agrees",
@@ -41971,7 +41971,7 @@
 },
 "j10-document-list_00421": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00422": {
 "allowUnresolved": "agrees",
@@ -41999,7 +41999,7 @@
 },
 "j10-document-list_00428": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "j10-document-list_00429": {
 "allowUnresolved": "agrees",
@@ -42131,7 +42131,7 @@
 },
 "j10-document-list_00461": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00462": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -42167,7 +42167,7 @@
 },
 "j10-document-list_00470": {
 "allowUnresolved": "agrees",
-"strict": "lb-unstable:in-set"
+"strict": "explained:E23-r0"
 },
 "j10-document-list_00471": {
 "allowUnresolved": "agrees",
@@ -42342,8 +42342,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00514": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00515": {
 "allowUnresolved": "agrees",
@@ -42531,7 +42531,7 @@
 },
 "j10-document-list_00561": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "explained:J5"
 },
 "j10-document-list_00562": {
 "allowUnresolved": "agrees",
@@ -42630,8 +42630,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00586": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00587": {
 "allowUnresolved": "agrees",
@@ -42686,8 +42686,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00600": {
-"allowUnresolved": "unexplained:#162",
-"strict": "unexplained:#157"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "j10-document-list_00601": {
 "allowUnresolved": "agrees",
@@ -42723,7 +42723,7 @@
 },
 "j10-document-list_00609": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "j10-document-list_00610": {
 "allowUnresolved": "agrees",
@@ -42782,8 +42782,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00624": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "j10-document-list_00625": {
 "allowUnresolved": "agrees",
@@ -42806,11 +42806,11 @@
 "strict": "agrees"
 },
 "j10-document-list_00630": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00631": {
-"allowUnresolved": "unexplained:#162",
+"allowUnresolved": "explained:J1",
 "strict": "agrees"
 },
 "j10-document-list_00632": {
@@ -42867,7 +42867,7 @@
 },
 "j10-document-list_00645": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "explained:J5"
 },
 "j10-document-list_00646": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -42878,8 +42878,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00648": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "unexplained:#157"
+"allowUnresolved": "explained:J1",
+"strict": "explained:J1"
 },
 "j10-document-list_00649": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -43071,7 +43071,7 @@
 },
 "j10-document-list_00696": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00697": {
 "allowUnresolved": "agrees",
@@ -43094,8 +43094,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00702": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00703": {
 "allowUnresolved": "agrees",
@@ -43475,7 +43475,7 @@
 },
 "j10-document-list_00797": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00798": {
 "allowUnresolved": "agrees",
@@ -43518,7 +43518,7 @@
 "strict": "agrees"
 },
 "j10-document-list_00808": {
-"allowUnresolved": "unexplained:#162",
+"allowUnresolved": "explained:J1",
 "strict": "agrees"
 },
 "j10-document-list_00809": {
@@ -43590,8 +43590,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00826": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00827": {
 "allowUnresolved": "agrees",
@@ -43603,7 +43603,7 @@
 },
 "j10-document-list_00829": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "explained:J5"
 },
 "j10-document-list_00830": {
 "allowUnresolved": "agrees",
@@ -43699,7 +43699,7 @@
 },
 "j10-document-list_00853": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"strict": "pending:step-b"
 },
 "j10-document-list_00854": {
 "allowUnresolved": "agrees",
@@ -43734,8 +43734,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00862": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00863": {
 "allowUnresolved": "agrees",
@@ -43782,8 +43782,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00874": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00875": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -43814,7 +43814,7 @@
 "strict": "agrees-except-category:#153"
 },
 "j10-document-list_00882": {
-"allowUnresolved": "lb-unstable:in-set",
+"allowUnresolved": "explained:E23-r0",
 "strict": "agrees"
 },
 "j10-document-list_00883": {
@@ -43875,7 +43875,7 @@
 },
 "j10-document-list_00897": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "explained:J5"
 },
 "j10-document-list_00898": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -43891,7 +43891,7 @@
 },
 "j10-document-list_00901": {
 "allowUnresolved": "lb-unstable:in-set",
-"strict": "no-oracle:lb-name-dependent"
+"strict": "pending:step-b"
 },
 "j10-document-list_00902": {
 "allowUnresolved": "lb-unstable:in-set",
@@ -43974,8 +43974,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00922": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00923": {
 "allowUnresolved": "agrees",
@@ -44182,8 +44182,8 @@
 "strict": "lb-unstable:in-set"
 },
 "j10-document-list_00974": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "explained:J3",
+"strict": "explained:J3"
 },
 "j10-document-list_00975": {
 "allowUnresolved": "agrees",
@@ -44206,8 +44206,8 @@
 "strict": "agrees"
 },
 "j10-document-list_00980": {
-"allowUnresolved": "lb-unstable:in-set",
-"strict": "lb-unstable:in-set"
+"allowUnresolved": "pending:step-b",
+"strict": "pending:step-b"
 },
 "j10-document-list_00981": {
 "allowUnresolved": "agrees",
@@ -44304,144 +44304,63 @@
 },
 "counts": {
 "allowUnresolved": {
-"agrees": 8367,
+"agrees": 8230,
 "agrees-except-category:#153": 6,
+"explained:E23-r0": 84,
+"explained:E23-r2": 31,
+"explained:E23-r2+r0": 8,
+"explained:J1": 15,
 "explained:J10": 40,
-"lb-unstable:in-set": 2459,
-"no-oracle:lb-crash": 18,
-"no-oracle:lb-name-dependent": 107,
-"unexplained:#158": 8,
-"unexplained:#161": 22,
-"unexplained:#162": 47,
-"unexplained:#165": 1
+"explained:J3": 29,
+"lb-unstable:in-set": 2074,
+"no-oracle:lb-crash": 17,
+"no-oracle:lb-name-dependent": 83,
+"pending:step-b": 443,
+"unexplained:#158": 4,
+"unexplained:#161": 1,
+"unexplained:#162": 10
 },
 "strict": {
-"agrees": 8472,
-"agrees-except-category:#153": 162,
+"agrees": 8336,
+"agrees-except-category:#153": 134,
+"explained:E23-r0": 57,
+"explained:E23-r2": 31,
+"explained:E23-r2+r0": 9,
+"explained:J1": 8,
 "explained:J10": 40,
-"lb-unstable:in-set": 2212,
-"no-oracle:lb-crash": 15,
-"no-oracle:lb-name-dependent": 112,
-"unexplained:#157": 5,
-"unexplained:#158": 8,
-"unexplained:#159": 33,
-"unexplained:#160": 15,
-"unexplained:#165": 1
+"explained:J3": 29,
+"explained:J5": 18,
+"lb-unstable:in-set": 1825,
+"no-oracle:lb-crash": 14,
+"no-oracle:lb-name-dependent": 62,
+"pending:step-b": 493,
+"unexplained:#158": 4,
+"unexplained:#159": 8,
+"unexplained:#160": 7
 }
 },
 "groups": {
-"allowUnresolved NotResolved / Lightbend resolved": {
-"allowUnresolved": [
-"B_02391"
-],
-"issue": 162,
-"strict": []
-},
 "allowUnresolved cycle error / Lightbend loads": {
 "allowUnresolved": [
-"C_00952",
-"C_01187",
-"B_01556",
-"C_01862",
-"C_02017",
-"B_02046",
-"C_02397",
-"C_02687",
-"B_03506",
-"B_04061",
-"C_04092",
-"B_04346",
-"C_04612",
-"i10-deep-path_00233",
-"i5-patch_00099",
-"i5-patch_00157",
-"i5-patch_00187",
-"i5-patch_00323",
-"i5-patch_00365",
-"i5-patch_00443",
-"i7-carries_00100",
-"j10-document-list_00364"
+"i7-carries_00100"
 ],
 "issue": 161,
 "strict": []
 },
-"allowUnresolved resolved / Lightbend CycleError": {
-"allowUnresolved": [
-"C_00112",
-"C_00477",
-"B_00606",
-"C_00717",
-"C_00747",
-"C_01167",
-"C_01537",
-"C_01542",
-"C_02012",
-"B_02321",
-"C_02382",
-"C_02447",
-"C_02667",
-"C_03782",
-"C_03907",
-"C_04187",
-"C_04542",
-"C_04817",
-"C_04997",
-"i10-deep-path_00143",
-"i10-deep-path_00293",
-"i10-deep-path_00369",
-"i10-deep-path_00419",
-"i10-deep-path_00487",
-"i6-overlay-keys_00099"
-],
-"issue": 162,
-"strict": []
-},
-"allowUnresolved resolved / Lightbend NotResolved": {
-"allowUnresolved": [
-"A_02330",
-"j10-document-list_00600",
-"j10-document-list_00808"
-],
-"issue": 162,
-"strict": []
-},
 "allowUnresolved resolved / Lightbend resolved": {
 "allowUnresolved": [
-"B_01021",
 "A_01340",
-"A_02130",
 "A_02530",
 "A_02885",
-"A_04805",
-"i8-parse-writes_00038",
-"i8-parse-writes_00134"
+"A_04805"
 ],
 "issue": 158,
-"strict": []
-},
-"allowUnresolved resolved / Lightbend unresolved": {
-"allowUnresolved": [
-"A_01265",
-"A_02200",
-"A_02490"
-],
-"issue": 162,
-"strict": []
-},
-"allowUnresolved unresolved / Lightbend CycleError": {
-"allowUnresolved": [
-"B_04976",
-"i7-carries_00367"
-],
-"issue": 162,
 "strict": []
 },
 "allowUnresolved unresolved / Lightbend NotResolved": {
 "allowUnresolved": [
 "A_00920",
-"i10-deep-path_00273",
-"j10-document-list_00095",
-"j10-document-list_00631"
+"i10-deep-path_00273"
 ],
 "issue": 162,
 "strict": []
@@ -44455,20 +44374,10 @@
 "A_01650",
 "A_03370",
 "A_04095",
-"i7-carries_00362",
 "i9-self-fold_00444"
 ],
 "issue": 162,
 "strict": []
-},
-"error category beyond cycle / unresolved": {
-"allowUnresolved": [
-"C_01432"
-],
-"issue": 165,
-"strict": [
-"C_01432"
-]
 },
 "strict error / Lightbend value": {
 "allowUnresolved": [],
@@ -44477,17 +44386,9 @@
 "A_00340",
 "A_01285",
 "A_01365",
-"B_01556",
 "A_01650",
-"C_02232",
 "A_03370",
-"B_03506",
-"A_03930",
-"B_04061",
 "A_04095",
-"B_04346",
-"i10-deep-path_00150",
-"i7-carries_00362",
 "i9-self-fold_00444"
 ]
 },
@@ -44495,30 +44396,6 @@
 "allowUnresolved": [],
 "issue": 159,
 "strict": [
-"C_00112",
-"C_00477",
-"B_00606",
-"C_00717",
-"C_00747",
-"C_01167",
-"C_01537",
-"C_01542",
-"C_02012",
-"B_02321",
-"C_02382",
-"C_02447",
-"C_02667",
-"C_03782",
-"C_03907",
-"C_04187",
-"C_04542",
-"C_04817",
-"C_04997",
-"i10-deep-path_00143",
-"i10-deep-path_00293",
-"i10-deep-path_00369",
-"i10-deep-path_00419",
-"i10-deep-path_00487",
 "i2-restricted-overlay_00195",
 "i2-restricted-overlay_00209",
 "i2-restricted-overlay_00255",
@@ -44526,33 +44403,17 @@
 "i2-restricted-overlay_00365",
 "i2-restricted-overlay_00449",
 "i2-restricted-overlay_00493",
-"i6-overlay-keys_00099",
 "i7-carries_00325"
-]
-},
-"strict value / Lightbend ResolveError": {
-"allowUnresolved": [],
-"issue": 157,
-"strict": [
-"A_01265",
-"A_02330",
-"i10-deep-path_00215",
-"j10-document-list_00600",
-"j10-document-list_00648"
 ]
 },
 "strict value / Lightbend value": {
 "allowUnresolved": [],
 "issue": 158,
 "strict": [
-"B_01021",
 "A_01340",
-"A_02130",
 "A_02530",
 "A_02885",
-"A_04805",
-"i8-parse-writes_00038",
-"i8-parse-writes_00134"
+"A_04805"
 ]
 }
 }
