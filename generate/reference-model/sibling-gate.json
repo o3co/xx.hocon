@@ -55380,19 +55380,19 @@
 "families": {
 "dup-per-level": "differ 0 / 0; Lightbend 50 / 50 of 50. Small N (2-6) of perf_probes dup_* rows: outcomes only; growth is checked by perf_probes.py.",
 "i1-lazy-merge": "differ 0 / 0; Lightbend 450 / 450 of 502.",
-"i10-deep-path": "differ 0 / 0; Lightbend 347 / 347 of 502.",
-"i2-restricted-overlay": "differ 0 / 0; Lightbend 386 / 386 of 502.",
+"i10-deep-path": "differ 0 / 1; Lightbend 347 / 347 of 502.",
+"i2-restricted-overlay": "differ 0 / 2; Lightbend 386 / 386 of 502.",
 "i3-look-back": "differ 0 / 0; Lightbend 473 / 473 of 502.",
 "i4-memo-journal": "differ 0 / 0; Lightbend 459 / 459 of 502.",
-"i5-patch": "differ 0 / 0; Lightbend 392 / 392 of 502.",
-"i6-overlay-keys": "differ 0 / 12; Lightbend 466 / 466 of 502. The 12 are kept forms only (an unresolved value in round-2, here and in Lightbend).",
-"i7-carries": "differ 0 / 0; Lightbend 389 / 389 of 502.",
-"i8-parse-writes": "differ 0 / 0; Lightbend 494 / 494 of 502.",
-"i9-self-fold": "differ 0 / 0; Lightbend 485 / 485 of 503.",
-"j10-document-list": "differ 162 / 278; Lightbend 728 / 804 of 1004 (Lightbend value -> error: round-2 22, pinned 9; Lightbend error -> value: round-2 11, pinned 14). A document list is folded once (\u00a710.2 item 9); the copy count decides some outcomes through \u00a73.5 (#154).",
-"ts249": "differ 0 / 0; Lightbend 4198 / 4198 of 5000. Equal to round-2 everywhere: items 8-10 change no outcome here."
+"i5-patch": "differ 0 / 185; Lightbend 392 / 392 of 502.",
+"i6-overlay-keys": "differ 0 / 13; Lightbend 466 / 466 of 502. 12 are kept forms only (an unresolved value in round-2, here and in Lightbend); 1 is the \u00a78.2 re-pin.",
+"i7-carries": "differ 0 / 3; Lightbend 389 / 389 of 502.",
+"i8-parse-writes": "differ 0 / 1; Lightbend 494 / 494 of 502.",
+"i9-self-fold": "differ 0 / 17; Lightbend 485 / 485 of 503.",
+"j10-document-list": "differ 162 / 279; Lightbend 728 / 804 of 1004 (Lightbend value -> error: round-2 22, pinned 9; Lightbend error -> value: round-2 11, pinned 14). A document list is folded once (\u00a710.2 item 9); the copy count decides some outcomes through \u00a73.5 (#154).",
+"ts249": "differ 0 / 106; Lightbend 4198 / 4198 of 5000. Items 8-10 change no outcome here; the 106 allowUnresolved are the \u00a78.2 re-pin (REPINS)."
 },
 "repins": [
-"2026-11-29 (#150): \u00a78.2 under allowUnresolved: a required substitution that resolves to nothing stays itself, as Lightbend keeps it (ConfigReference.java:107-111, v == null), instead of an UnresolvedSubstitution error. 319 allowUnresolved outcomes move from an error to a value (ts249 106, i5-patch 185, i9 17, j10 3, i7 3, i2 2, i6 1, i8 1, i10 1); no strict outcome moves."
+"2026-11-29 (#150): \u00a78.2 under allowUnresolved: a required substitution that resolves to nothing stays itself, as Lightbend keeps it (ConfigReference.java:107-111, v == null), instead of an UnresolvedSubstitution error. 319 allowUnresolved outcomes move (ts249 106, i5-patch 185, i9 17, j10 3, i7 3, i2 2, i6 1, i8 1, i10 1): 304 from a ResolveError to a value (299 unresolved, 5 resolved) and 15 from a ResolveError to another error (NotResolved 8, CycleError 4, TypeError 3); no strict outcome moves."
 ]
 }

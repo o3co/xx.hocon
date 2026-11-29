@@ -100,30 +100,32 @@ FAMILY_COUNT, J10_COUNT = 500, 1000
 REPINS = [
     '2026-11-29 (#150): §8.2 under allowUnresolved: a required substitution that resolves to nothing stays itself, '
     'as Lightbend keeps it (ConfigReference.java:107-111, v == null), instead of an UnresolvedSubstitution error. '
-    '319 allowUnresolved outcomes move from an error to a value (ts249 106, i5-patch 185, i9 17, j10 3, i7 3, '
-    'i2 2, i6 1, i8 1, i10 1); no strict outcome moves.',
+    '319 allowUnresolved outcomes move (ts249 106, i5-patch 185, i9 17, j10 3, i7 3, i2 2, i6 1, i8 1, i10 1): '
+    '304 from a ResolveError to a value (299 unresolved, 5 resolved) and 15 from a ResolveError to another error '
+    '(NotResolved 8, CycleError 4, TypeError 3); no strict outcome moves.',
 ]
 
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and
 # Lightbend 1.4.10, measured when the families were added (#150). "differ" counts documents whose outcome
 # differs from round-2's (strict / allowUnresolved); "Lightbend" counts strict outcomes equal to Lightbend's
-# (round-2 / pinned), comparing error categories exactly: a CycleError and a ResolveError differ, though
+# (round-2 / pinned), comparing error categories exactly. The allowUnresolved differences include the §8.2 re-pin of
+# 2026-11-29 (REPINS: a required substitution that resolves to nothing stays itself), which round-2 predates: a CycleError and a ResolveError differ, though
 # Lightbend reports some re-entries as an unresolved substitution (#153), which accounts for many of the
 # disagreements. allowUnresolved outcomes were not compared with Lightbend (its kept forms differ by design).
 FAMILY_NOTES = {
-    'ts249': 'differ 0 / 0; Lightbend 4198 / 4198 of 5000. Equal to round-2 everywhere: items 8-10 change no outcome here.',
+    'ts249': 'differ 0 / 106; Lightbend 4198 / 4198 of 5000. Items 8-10 change no outcome here; the 106 allowUnresolved are the §8.2 re-pin (REPINS).',
     'i1-lazy-merge': 'differ 0 / 0; Lightbend 450 / 450 of 502.',
-    'i2-restricted-overlay': 'differ 0 / 0; Lightbend 386 / 386 of 502.',
+    'i2-restricted-overlay': 'differ 0 / 2; Lightbend 386 / 386 of 502.',
     'i3-look-back': 'differ 0 / 0; Lightbend 473 / 473 of 502.',
     'i4-memo-journal': 'differ 0 / 0; Lightbend 459 / 459 of 502.',
-    'i5-patch': 'differ 0 / 0; Lightbend 392 / 392 of 502.',
-    'i6-overlay-keys': 'differ 0 / 12; Lightbend 466 / 466 of 502. The 12 are kept forms only (an unresolved value in round-2, here and in Lightbend).',
-    'i7-carries': 'differ 0 / 0; Lightbend 389 / 389 of 502.',
-    'i8-parse-writes': 'differ 0 / 0; Lightbend 494 / 494 of 502.',
-    'i9-self-fold': 'differ 0 / 0; Lightbend 485 / 485 of 503.',
-    'i10-deep-path': 'differ 0 / 0; Lightbend 347 / 347 of 502.',
+    'i5-patch': 'differ 0 / 185; Lightbend 392 / 392 of 502.',
+    'i6-overlay-keys': 'differ 0 / 13; Lightbend 466 / 466 of 502. 12 are kept forms only (an unresolved value in round-2, here and in Lightbend); 1 is the §8.2 re-pin.',
+    'i7-carries': 'differ 0 / 3; Lightbend 389 / 389 of 502.',
+    'i8-parse-writes': 'differ 0 / 1; Lightbend 494 / 494 of 502.',
+    'i9-self-fold': 'differ 0 / 17; Lightbend 485 / 485 of 503.',
+    'i10-deep-path': 'differ 0 / 1; Lightbend 347 / 347 of 502.',
     'dup-per-level': 'differ 0 / 0; Lightbend 50 / 50 of 50. Small N (2-6) of perf_probes dup_* rows: outcomes only; growth is checked by perf_probes.py.',
-    'j10-document-list': 'differ 162 / 278; Lightbend 728 / 804 of 1004 (Lightbend value -> error: round-2 22, pinned 9; '
+    'j10-document-list': 'differ 162 / 279; Lightbend 728 / 804 of 1004 (Lightbend value -> error: round-2 22, pinned 9; '
                          'Lightbend error -> value: round-2 11, pinned 14). A document list is folded once (§10.2 item 9); '
                          'the copy count decides some outcomes through §3.5 (#154).',
 }
@@ -338,7 +340,6 @@ def plain(text):
     out = {}
     for mode, au in (('strict', False), ('allowUnresolved', True)):
         kind, v, R = resolve(text, au, with_resolver=True)
-        out[mode] = {}
         if kind != 'value':
             out[mode] = {'outcome': 'error', 'category': v if kind == 'ERR' else 'CRASH ' + v}
         elif au:

@@ -6,10 +6,12 @@ them on every document, whatever the label. The label only says what Lightbend 1
 
 - `agrees`: the same outcome (strict: the same value, or an error; allowUnresolved: the same kind,
   error / resolved / unresolved), and for an error the same category;
-- `agrees-except-category:#153`: both error, in different categories (#153 compares categories);
+- `agrees-except-category:#153`: both error, one a cycle, an unresolved substitution or NotResolved and
+  the other another of these three (the categories Lightbend does not reliably tell apart, #153);
 - `explained:<cite>`: a documented decision explains the difference: `explained:E23` (Lightbend's answer
-  depends on key names and the model gives one of its answers), `explained:J7`, `explained:J8`,
-  `explained:J10`, `explained:§8.2` (a kept concatenation is a type error, E12 "s10 x AllowUnresolved");
+  depends on key names and the model gives one of its answers: consistent with some Lightbend order,
+  #163 samples whether E23's rules pick it), `explained:J8`, `explained:J10` (each found by rerunning
+  the model with that rule switched off: Lightbend's outcome comes back);
 - `no-oracle:lb-crash`: Lightbend throws BugOrBroken;
 - `no-oracle:lb-name-dependent`: Lightbend's answer depends on key names and the model gives none of
   its answers (#163 samples their attribution to E23's rules);
@@ -31,7 +33,7 @@ Usage (from the repository root):
   python3 generate/reference-model/sibling_lbstatus.py --collect DIR
   python3 generate/reference-model/sibling_lbstatus.py --write | --check
 """
-import hashlib, importlib.util, json, os, random, re, signal, sys
+import hashlib, importlib.util, json, os, random, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LB_FILE = os.path.join(HERE, 'sibling-lightbend.json')
@@ -47,6 +49,7 @@ ISSUES = {
     'strict error / Lightbend value': 160,
     'allowUnresolved cycle error / Lightbend loads': 161,
     'allowUnresolved other': 162,
+    'error category beyond cycle / unresolved': 165,
 }
 
 
@@ -68,7 +71,7 @@ def renaming(text, i, j):
     that keeps the document order)."""
     toks = sorted(set(IDENT.findall(text)))
     r = random.Random(j * 1000003 + i); perm = list(toks); r.shuffle(perm)
-    mp = {k: ('k' * (1 + r.randrange(3))) + v + str(r.randrange(100)) for k, v in zip(toks, perm)}
+    mp = {k: ('k' * (1 + r.randrange(3))) + v + '_' + str(r.randrange(100)) for k, v in zip(toks, perm)}   # '_' never occurs in a token: injective
     return IDENT.sub(lambda m: mp.get(m.group(1), m.group(1)), text), mp
 
 
@@ -89,25 +92,21 @@ def lb_key(result, au, mp=None):
         if result.endswith(' cycle'): return 'error:CycleError'
         return 'error:' + {'UnresolvedSubstitution': 'ResolveError', 'WrongType': 'TypeError', 'Parse': 'parse'}.get(n, n)
     if result == 'TIMEOUT': return 'timeout'
+    if result.startswith('CRASH '): return 'crash'
     if au: return 'resolved' if result.startswith('R ') else 'unresolved'
     v = json.loads(result)
     return 'value:' + digest(unmap(v, mp) if mp else v)
 
 
-class Timeout(Exception): pass
-
-
-def _alarm(*a): raise Timeout()
-
-
 def model_key(text, au, m=None):
-    """(key, message): the model's outcome as a key comparable with lb_key. A variant that runs past 10 s
-    (J8 off can recurse without bound) is 'crash'."""
+    """(key, message): the model's outcome as a key comparable with lb_key. A variant is stopped by a
+    deterministic step cap (J8 off can recurse without bound), which gives 'crash', never a wall clock."""
     m = m or model
-    signal.signal(signal.SIGALRM, _alarm); signal.alarm(10)
+    if m is not model: m.STEPS[0] = 0; m.STEP_CAP[0] = 5000000
     try: return _model_key(text, au, m)
-    except Timeout: return 'crash', 'timeout'
-    finally: signal.alarm(0)
+    except RecursionError: return 'crash', 'recursion'
+    finally:
+        if m is not model: m.STEP_CAP[0] = None
 
 
 def _model_key(text, au, m):
@@ -143,17 +142,20 @@ def label(text, mode, lb):
     l0 = keys[0]
     if mk == l0: return 'agrees'
     if l0 == 'crash': return 'no-oracle:lb-crash'
-    if mk.startswith('error:') and l0.startswith('error:'): return 'agrees-except-category:#153'
+    # both error: a cycle, an unresolved substitution and NotResolved are the categories Lightbend does not
+    # reliably tell apart (#153); any other pair (a type error, a parse error) is a real difference
+    soft = {'error:CycleError', 'error:ResolveError', 'error:NotResolved'}
+    if mk in soft and l0 in soft: return 'agrees-except-category:#153'
     answers = set(k for k in keys if k not in ('crash', 'timeout'))
     if len(answers) > 1:
         return 'explained:E23' if mk in answers else 'no-oracle:lb-name-dependent'
-    if au and 'cannot concatenate' in msg and not l0.startswith('error:'): return 'explained:§8.2'
-    if au and 'kept unresolved value below' in msg: return 'explained:J7'
     for name, cite in (('no-J10', 'explained:J10'), ('no-J8', 'explained:J8')):
         if VARIANTS.setdefault(name, None) is None: VARIANTS[name] = variant(name)
         vk, _ = model_key(text, au, VARIANTS[name])
         if vk == l0: return cite
-    if not au:
+    if mk.startswith('error:') and l0.startswith('error:'):
+        group = 'error category beyond cycle / unresolved'
+    elif not au:
         group = 'strict %s / Lightbend %s' % ('value' if mk.startswith('value') else 'error',
                                               'value' if l0.startswith('value') else l0.split(':')[-1])
     else:
@@ -193,6 +195,8 @@ def main():
                     p, _, r = line.rstrip('\n').partition('\t')
                     name = os.path.basename(p)[:-5]
                     out[name][mode].append(lb_key(r, au, maps[name][str(j)] if j else None))
+        bad = [(n, m) for n, v in out.items() for m, keys in v.items() if len(keys) != RENAMINGS + 1]
+        if bad: sys.exit('sibling lbstatus: %d document/mode pairs lack Lightbend outcomes (e.g. %s): a run was cut short' % (len(bad), bad[0]))
         # kept compact: the original's outcome, then the other outcomes the renamings gave (usually none)
         for v in out.values():
             for mode, keys in v.items(): v[mode] = [keys[0]] + sorted(set(keys[1:]) - {keys[0]})

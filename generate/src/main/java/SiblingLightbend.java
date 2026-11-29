@@ -10,7 +10,8 @@ import java.util.concurrent.*;
  * Reads the .conf paths listed in -Dsibling.list, resolves each with ConfigResolveOptions.noSystem()
  * (allowUnresolved when -Dsibling.au=1), and writes "path<TAB>result" lines to -Dsibling.out:
  * the concise JSON render (strict), "R <render>" / "U <render>" (allowUnresolved: resolved or not), or
- * "ERR <exception class>[ cycle]". A run longer than 10 s is "TIMEOUT". Not part of `make generate`.
+ * "ERR <exception class>[ cycle]" for a ConfigException, "CRASH <class>" for anything else (a stack overflow);
+ * a run longer than 10 s is "TIMEOUT". Not part of `make generate`.
  */
 public class SiblingLightbend {
     public static void main(String[] a) throws Exception {
@@ -44,6 +45,6 @@ public class SiblingLightbend {
             String n = e.getClass().getName(); n = n.substring(n.lastIndexOf('.') + 1);
             String m = e.getMessage();
             return "ERR " + n + (m != null && m.contains("part of a cycle") ? " cycle" : "");
-        } catch (StackOverflowError e) { return "ERR StackOverflow"; }
+        } catch (Throwable e) { return "CRASH " + e.getClass().getSimpleName(); }
     }
 }
