@@ -1054,7 +1054,11 @@ class Resolver:
                 key = (id(r), id(S))
                 if key not in s.subst_cache: s.subst_cache[key] = (Substituted(r, S, S.path), r)
                 r = s.subst_cache[key][0]
-        if r is MISSING and not S.optional: raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
+        if r is MISSING and not S.optional:
+            # §8.2 [LB ConfigReference.java:107-111, `v == null`]: under allowUnresolved a required
+            # substitution that resolves to nothing stays itself, as an undefined one does
+            if s.allow_unresolved: return Unres(S, [])
+            raise HardError('UnresolvedSubstitution: %r (resolved to nothing)' % (S,))
         return r
 
 def to_json(v):
