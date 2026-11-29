@@ -761,7 +761,8 @@ public class GenerateExpected {
         "optional-cycle-repeat/oc02-required-cycle-twice.conf",
         // resolution-model/: Lightbend-aligned error cases (see SUCCESS_CONFS).
         "resolution-model/rv011-br-top-seen.conf",
-        // rv161: §10.2 item 10 must not turn this error into a value (ts#249's round-3 alignment)
+        // rv161: §10.2 item 10 must not turn this error into a value (ts#249's round-3 alignment); the
+        // category differs (model CycleError, Lightbend ResolveError: agrees-except-category, #153)
         "resolution-model/rv161-multi-entry-restricted-result-walked-again.conf",
         // rv165: §11 J10's document-list shape; the error is Lightbend's unresolved ${m}
         "resolution-model/rv165-document-list-copy-count-error-category.conf",

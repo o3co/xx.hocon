@@ -111,7 +111,7 @@ class Overlay(Obj):
                 if not owned: st, owned = list(st), True
                 st = fold_into(st, f.stack)
             for x in f.stack: seen[id(x)] = x
-            kept = kept or any(isinstance(x, (Unres, Partial)) for x in f.stack)
+            kept = kept or any(isinstance(x, Unres) for x in f.stack)
             if ignores_stack(st): break
         # §2.1: a key whose fold leaves one layer's stack as it is keeps that layer's slot
         r = None if first is None else first if not owned else Field(k, st, first.path, True)
@@ -832,11 +832,11 @@ class Resolver:
                 # copy can be reached by a look-back (rv159, rv160). Once a value kept unresolved
                 # (§8.2) is met, nothing is skipped: the kept form keeps every entry, as Lightbend
                 # writes it. Membership is by identity in a map, so each step stays O(1).
-                if not kept and not any(isinstance(x, (Unres, Partial)) for x in rs):
+                if not kept and not any(isinstance(x, Unres) for x in rs):
                     rs = [x for x in rs if not (seen.get(id(x)) is x and inert(x))]
                     if not rs: continue
             for x in rs: seen[id(x)] = x
-            kept = kept or any(isinstance(x, (Unres, Partial)) for x in rs)
+            kept = kept or any(isinstance(x, Unres) for x in rs)
             if (merged is not None and len(merged) == 1 and len(rs) == 1 and isinstance(merged[0], Obj)
                     and isinstance(rs[0], Obj) and not merged[0].flag):
                 # F5 object over object: one overlay per walk, extended in place (§10)

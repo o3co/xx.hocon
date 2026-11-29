@@ -117,6 +117,16 @@ SHAPES = [
     # same shape without the cycle.
     ('j10_document_list_folded_once', lambda: 'p = ${?q}\nq = ${?p}${a}\na = ${c.y}\nc.y {x : [${m}]}\nc : ${?c}\n',
      'loads', True, True, 11),
+    # §10.2 item 9, the guard "a kept value met earlier", in a merge walk: `d` keeps its unresolved
+    # `1${b.y.k}` and then meets entries it has already folded; with a value kept, they are kept again
+    # (Lightbend 1.4.10 writes d's four entries: weight 26; 24 if they were skipped).
+    ('kept_guard_after_kept_value', lambda: 'p = ${?q}\nq = ${?p}${d}\nd = 1${b.y.k}\nd : ${?b} {}\nd = ${d}\n',
+     'loads', True, True, 26),
+    # ... and in the fold of an overlay's field: `b.x` keeps `${c.k.x}` and then meets the layer it has
+    # already folded; it is kept again (Lightbend 1.4.10 writes b.x's four entries: weight 37; 31 if skipped).
+    ('kept_guard_overlay_field', lambda: 'p = ${?q}\nq = ${?p}${b}\nc {x {x = {} {}, y : 1}}\nb = ${?c}\n'
+                                         'b : {y {}, k {}, x = ${c.k.x}}\nb : {}${?b}\n',
+     'loads', True, True, 37),
 ]
 
 
