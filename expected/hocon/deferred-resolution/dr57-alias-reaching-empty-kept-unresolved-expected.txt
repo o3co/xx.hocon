@@ -1,0 +1,4 @@
+isResolved: false
+getter:
+  foo: ERROR: TypeError
+  foo.a: 1

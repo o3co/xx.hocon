@@ -1058,6 +1058,9 @@ class Resolver:
             m = s.stack_of(F, view)
             if isinstance(m, Empty):
                 if S.path == F.path and id(S) in m.owned: return None, False   # §4.4 own-path: undefined
+                # §4.4 / §8.2: under allowUnresolved a lookup that finds nothing here is the undefined case §8.2 keeps
+                # (a required Subst stays itself, an optional one is MISSING), not a re-entry [LB ResolveSource.java:90-136]
+                if s.allow_unresolved: return None, False
                 return None, True                    # §4.4: absent for §7.2 (original path, env), then a re-entry
             if i == len(path) - 1: return F, False
             v = s.value_of(F, view, path[i+1:], need_path=path[i+1:])

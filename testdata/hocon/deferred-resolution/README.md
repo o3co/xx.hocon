@@ -197,6 +197,7 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr54 | `dr54-kept-stack-carries-reference-kept.yaml` | success | `allowUnresolved`: `b = [[]]` / `b = ${missing}` / `b = {x=1}` / `a = ${b}` / `z = ${?a.z}`: the kept stack carries ignored fallbacks, so `a` stays `${b}` and the document loads (resolution-model §8.2, a substitution whose target is a pending merge; Lightbend ConfigReference.java:113-118). The model gave NotResolved (#162) |
 | dr55 | `dr55-kept-object-stack-next-to-list-not-resolved.yaml` | error | `allowUnresolved`: `b = ${missing}` / `b = {x=1}` / `a = ${b} [1]` → NotResolved: a pending merge with an object on top, next to a list (§8.2, the same rule). The model kept the concatenation (#162) |
 | dr56 | `dr56-shadow-skip-over-kept-stack.yaml` | success | `allowUnresolved`: `b = ${z}` / `a.x = ${a}` / `b = {x=1}` / `a = ${b}`: `{x = ${a}}` is shadowed by the kept stack's top object and skipped (§3.2 W2), so the document loads with `a` kept. The model gave a cycle error (#161) |
+| dr57 | `dr57-alias-reaching-empty-kept-unresolved.yaml` | success | `allowUnresolved`: rv095's `foo : "x "${foo.a}` / `foo : {a:1}`: the alias `${foo.a}` reaches EMPTY and finds nothing, so §8.2 keeps it and `foo` is a kept stack (resolution-model §4.4, §11 J5). The model gave a cycle error |
 
 ## Per-impl override notes
 

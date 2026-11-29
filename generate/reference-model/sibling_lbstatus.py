@@ -71,6 +71,7 @@ ISSUES = {
     'allowUnresolved unresolved / Lightbend NotResolved': 162,
     'allowUnresolved unresolved / Lightbend CycleError': 162,
     'allowUnresolved NotResolved / Lightbend unresolved': 162,
+    'allowUnresolved NotResolved / Lightbend resolved': 162,     # B_02391 since §11 J5's j5au (a cycle error before)
     'allowUnresolved resolved / Lightbend resolved': 158,     # the same documents and values as strict's #158
     'error category beyond cycle / unresolved': 165,
 }

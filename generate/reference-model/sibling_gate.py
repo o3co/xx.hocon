@@ -130,6 +130,12 @@ REPINS = [
     'Judged against Lightbend with its 52 renamings: strict stable +153 -1 (C_04542, E23 rule 0, stated), '
     'name-dependent +6 -1; allowUnresolved stable +239 -1 (C_04542), name-dependent +276 -2 (422 cycle errors '
     'become kept unresolved documents, as Lightbend loads them). #157: 101 of 106 reach Lightbend.',
+    '2026-11-29 (§11 J5 under allowUnresolved, "j5au", user decision): a lookup that reaches EMPTY and finds nothing '
+    'in the original path or the environment is kept by §8.2 instead of re-entering (§4.4). allowUnresolved only, '
+    '263 outcomes (ts249 128, j10-document-list 39, i2-restricted-overlay 28, i7-carries 16, i6-overlay-keys 15, '
+    'i5-patch 12, i9-self-fold 10, i3-look-back 9, i10-deep-path 3, i1-lazy-merge 2, i4-memo-journal 1); no strict '
+    'outcome moves. Judged against Lightbend with its 52 renamings: stable +79 -2 (i7-carries_00367, '
+    'i10-deep-path_00273, stated), name-dependent +31 -6.',
 ]
 
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and
