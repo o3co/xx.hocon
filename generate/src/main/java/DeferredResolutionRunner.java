@@ -531,6 +531,14 @@ public class DeferredResolutionRunner {
             }
         }
 
+        // A YAML scalar that is not the expected type (an unquoted 010 for expectString,
+        // 1e3 for expectDouble, which YAML 1.1 loads as a string) would otherwise
+        // compare as a false mismatch.
+        requireType(g, "expectInt", Integer.class, Long.class);
+        requireType(g, "expectDouble", Double.class);
+        requireType(g, "expectString", String.class);
+        requireType(g, "expectError", String.class);
+
         String label = path;
         String expected;
         String result;
@@ -601,6 +609,16 @@ public class DeferredResolutionRunner {
         }
 
         return new GetterRecord(label, result, expected.equals(result) ? null : expected);
+    }
+
+    private static void requireType(Map<String, Object> g, String key, Class<?>... types) {
+        if (!g.containsKey(key)) return;
+        Object v = g.get(key);
+        for (Class<?> t : types) {
+            if (t.isInstance(v)) return;
+        }
+        throw new RuntimeException("Getter key '" + key + "' on '" + g.get("path") + "' has a "
+            + (v == null ? "null" : v.getClass().getSimpleName()) + " value: " + v);
     }
 
     // ---------------------------------------------------------------------------

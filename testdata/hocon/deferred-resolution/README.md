@@ -142,7 +142,7 @@ The Java generator runs each `.yaml` through Lightbend Java and:
 - For `outcome: error` scenarios: emits `<name>-expected.error` plain text with `Category: <cat>\nAt: <step>\nMessage: <first-line>\n`.
 - For `lightbendSkip: true` scenarios: emits `<name>-expected.skip` with the YAML's `description` as rationale. No other expected file is produced for skipped scenarios.
 
-Mismatches between scenario YAML expectations and Lightbend's actual output (`expect.json` differs from rendered JSON, a `getter` expectation differs from Lightbend's getter result, `expect.errorCategory` differs from Lightbend's exception class, `expect.errorAt` differs from actual step index, `expect.errorContains` substring missing from Lightbend's message, or `expect.isResolved` differs) are **hard failures** — the runner emits `<name>-expected.UNEXPECTED` and the build reports an error. This treats Lightbend as the cross-impl ground truth.
+Mismatches between scenario YAML expectations and Lightbend's actual output (`expect.json` differs from rendered JSON, a `getter` expectation differs from Lightbend's getter result, `expect.errorCategory` differs from Lightbend's exception class, `expect.errorAt` differs from actual step index, `expect.errorContains` substring missing from Lightbend's message, or `expect.isResolved` differs) are **hard failures** — the runner prints `UNEXPECTED`, writes `<name>-expected.UNEXPECTED` and leaves the scenario's other expected files as they were. `make generate` still exits 0, so check `git status` for `.UNEXPECTED` files. This treats Lightbend as the cross-impl ground truth.
 
 ## Fixture index
 
