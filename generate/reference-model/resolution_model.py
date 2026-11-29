@@ -481,7 +481,9 @@ class P:
             if c < ' ': s.err('raw control character in a quoted string')   # S1.2.4 [LB Tokenizer.java:505-507]
             if c == '\\' and s.peek(1) == 'u':
                 out += s.unicode_escape()
-            elif c == '\\': out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
+            elif c == '\\':
+                if s.peek(1) not in ('"', '\\', '/', 'b', 'f', 'n', 'r', 't'): s.err('invalid escape')   # S1.2.2 [LB Tokenizer]
+                out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
             else: out += c; s.i += 1
         s.i += 1
         return out
@@ -527,6 +529,9 @@ class P:
         while pieces and isinstance(pieces[0], Ws): pieces.pop(0)
         if not pieces: s.err('empty value')
         v = make_concat(pieces)
+        if isinstance(v, Scalar) and v.kind == 'num' and not finite(v.v):
+            s.err('invalid float %r (E19)' % v.text)      # refused: E19's overflow rule is not modelled; as text
+                                                          # in a concatenation the number is fine (`${a}1e999`)
         if isinstance(v, Concat): v.fpath = tuple(path)
         return v
     def array(s, path):
@@ -553,6 +558,10 @@ def split_path(expr):
     out.append(cur)
     return out
 
+def finite(n):
+    try: return math.isfinite(float(n))
+    except OverflowError: return False
+
 NUM = re.compile(r'^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$')     # ASCII digits only
 def unquoted(t):
     if t == 'true': return Scalar('bool', True, t)
@@ -560,9 +569,6 @@ def unquoted(t):
     if t == 'null': return Scalar('null', None, t)
     if NUM.match(t):
         v = int(t) if re.fullmatch(r'-?[0-9]+', t) else float(t)        # 01 is 1 (leading-zero-value/)
-        try: finite = math.isfinite(float(v))
-        except OverflowError: finite = False
-        if not finite: raise SyntaxError('invalid float %r (E19)' % t)   # refused: E19's overflow rule is not modelled
         return Scalar('num', v, t)
     return Scalar('str', t, t, False)
 
