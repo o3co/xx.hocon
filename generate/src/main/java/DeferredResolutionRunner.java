@@ -17,7 +17,8 @@ import java.io.*;
  *   <name>-expected.txt    — success scenario: getter assertions + isResolved record
  *   <name>-expected.error  — error scenario: Category / At / Message
  *   <name>-expected.skip   — lightbendSkip: true — written with reason, runner skips
- *   <name>-expected.UNEXPECTED — outcome mismatch (build threw but expected success, or vice versa)
+ *   <name>-expected.UNEXPECTED — a mismatch with Lightbend (outcome, JSON, isResolved, errorCategory,
+ *                                errorAt, errorContains or a getter); make generate then exits non-zero
  *
  * Scenario YAML schema is defined in testdata/hocon/deferred-resolution/README.md.
  *
@@ -630,7 +631,9 @@ public class DeferredResolutionRunner {
      */
     static void rejectUnknownKeys(Map<String, Object> doc, Path yamlFile) {
         Object expectObj = doc.get("expect");
-        if (!(expectObj instanceof Map)) return; // reported as a missing 'expect' later
+        // A missing 'expect' is reported by runScenario, except on a lightbendSkip scenario,
+        // which returns before that check.
+        if (!(expectObj instanceof Map)) return;
         @SuppressWarnings("unchecked")
         Map<String, Object> expect = (Map<String, Object>) expectObj;
         for (String k : expect.keySet()) {
