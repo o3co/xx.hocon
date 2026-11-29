@@ -413,7 +413,7 @@ class P:
     def skip_ws(s, nl=False):
         while True:
             c = s.peek()
-            if c and (c in ' \t\r' or (nl and c in '\n,')): s.i += 1
+            if c and ((c != '\n' and is_ws(c)) or (nl and c in '\n,')): s.i += 1
             elif c == '#' or (c == '/' and s.peek(1) == '/'):
                 while s.peek() not in ('\n', ''): s.i += 1
             else: return
@@ -426,7 +426,7 @@ class P:
                 if c: s.i += 1
                 return obj
             if c == '': s.err('eof')
-            if s.t.startswith('include', s.i) and s.t[s.i+7:s.i+8] in ' \t"':
+            if s.t.startswith('include', s.i) and (s.t[s.i+7:s.i+8] == '"' or (s.t[s.i+7:s.i+8] not in ('', '\n') and is_ws(s.t[s.i+7]))):
                 s.i += 7; s.skip_ws()
                 s.include(obj, s.qstring(), path); continue
             keys = s.keypath(); s.skip_ws(); c = s.peek()
@@ -465,7 +465,7 @@ class P:
             c = s.peek()
             if c == '"': cur += s.qstring()
             elif c == '.': keys.append(cur); cur = ''; s.i += 1
-            elif c and c not in ' \t\n:={}+[],#$"' and not (c == '/' and s.peek(1) == '/'): cur += c; s.i += 1
+            elif c and not is_ws(c) and c not in ':={}+[],#$"' and not (c == '/' and s.peek(1) == '/'): cur += c; s.i += 1
             else: break
         keys.append(cur)
         if not keys[0] and len(keys) == 1: s.err('empty key')
@@ -503,9 +503,9 @@ class P:
         while True:
             c = s.peek()
             if c in ('', '\n', ',', '}', ']') or c == '#' or (c == '/' and s.peek(1) == '/'): break
-            if c in ' \t':
+            if c != '\n' and is_ws(c):
                 j = s.i
-                while s.peek() and s.peek() in ' \t': s.i += 1
+                while s.peek() and s.peek() != '\n' and is_ws(s.peek()): s.i += 1
                 pieces.append(Ws(s.t[j:s.i])); continue
             if c == '{': s.i += 1; pieces.append(s.body(path, '}'))
             elif c == '[': s.i += 1; s.depth += 1; pieces.append(s.array(path)); s.depth -= 1
@@ -513,12 +513,12 @@ class P:
             elif c == '$' and s.peek(1) == '{':
                 s.i += 2; opt = False
                 if s.peek() == '?': opt = True; s.i += 1
-                j = s.t.index('}', s.i); expr = s.t[s.i:j].strip(); s.i = j + 1
+                j = s.t.index('}', s.i); expr = s.t[s.i:j].strip(WS_CHARS); s.i = j + 1
                 if expr.replace(' ', '').endswith('[]'): s.err('${X[]} list expansion is not modelled')
                 pieces.append(Subst(tuple(split_path(expr)), opt, 0))
             else:
                 j = s.i
-                while s.peek() and s.peek() not in ' \t\n,}]$"{[#' and not (s.peek() == '/' and s.peek(1) == '/'): s.i += 1
+                while s.peek() and not is_ws(s.peek()) and s.peek() not in ',}]$"{[#' and not (s.peek() == '/' and s.peek(1) == '/'): s.i += 1
                 if j == s.i: s.err('bad char %r' % c)
                 pieces.append(unquoted(s.t[j:s.i]))
         while pieces and isinstance(pieces[-1], Ws): pieces.pop()
@@ -540,9 +540,9 @@ def split_path(expr):
         c = expr[i]
         if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
             q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
-        elif c == '.': out.append(cur.strip()); cur = ''; i += 1
+        elif c == '.': out.append(cur.strip(WS_CHARS)); cur = ''; i += 1
         else: cur += c; i += 1
-    out.append(cur.strip())
+    out.append(cur.strip(WS_CHARS))
     return out
 
 NUM = re.compile(r'^-?\d+(\.\d+)?([eE][+-]?\d+)?$')
@@ -608,8 +608,16 @@ def join_weight(pieces):
         prev = v
     return w
 
-def is_ws(c):                                        # [LB ConfigImplUtil.isWhitespace]
-    return c in ' \n\u00a0\u2007\u202f\ufeff' or c.isspace()
+# §1.3 whitespace: exactly the 29 code points of Lightbend's ConfigImplUtil.isWhitespace [LB 1.4.10
+# ConfigImplUtil.java:104-121: ' ', '\n', U+00A0, U+2007, U+202F, U+FEFF, then Character.isWhitespace],
+# enumerated over U+0000-U+10FFFF on JDK 17, 21 and 26 (#168). Every whitespace decision of the model uses
+# it: the lexer (newline is '\n' alone), §1.3 rule 3, and the trim of substitution paths. Not
+# str.isspace() or str.strip(): Python adds U+0085 (NEL), which Lightbend reads as text, and strip() also
+# leaves U+FEFF.
+WS = frozenset('\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \u00a0\u1680' + ''.join(map(chr, range(0x2000, 0x200b)))
+               + '\u2028\u2029\u202f\u205f\u3000\ufeff')
+WS_CHARS = ''.join(sorted(WS))
+def is_ws(c): return c in WS
 
 def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
     left = builder[-1]

@@ -31,7 +31,8 @@ It does not model:
 - §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3, J5, J7 and the kept-stack rules (§3.2 W2, §8.2) need it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py` and for dr42–dr44, dr47, dr50 and dr51): an undefined required substitution stays itself, a concatenation with such a piece keeps its pieces, and a lookup through a kept stack fails with NotResolved when it reaches the kept value (§3.4, J7; a path through a kept stack is looked up again from the root with no full result answering, §5.3), a substitution whose target is a kept stack that carries ignored fallbacks stays itself, and a pending merge with an object on top next to a list is NotResolved (§8.2). Its results are not written out.
 - the numeric-key object-to-list conversion in §1.3;
 - `${X[]}`, `include required(...)` and other include qualifiers;
-- triple-quoted string edge cases.
+- triple-quoted string edge cases;
+- whitespace inside a key (`a b = 1`, `a. b = 1`, S12.4): a parse error, for every whitespace character. Its whitespace is otherwise the set of `docs/resolution-model.md` §1.3 (`WS`), in the lexer, in §1.3 rule 3 and in the trim of a substitution path.
 
 A sidecar case must not need any of these. The generator fails on any model parse error, internal error or missing include target, which catches the syntax ones; the conversion is not detected, so do not write a sidecar case that concatenates a numeric-key object with a list.
 
