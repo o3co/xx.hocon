@@ -9,9 +9,10 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 - **The model only handles cases with a `<name>.expectation.md` sidecar.** The sidecar sits next to
   the case's `.conf` under `testdata/hocon/`, and it names the E23 rule or the resolution-model §11
   decision behind the expectation. It may also sit next to a `lightbendSkip` deferred-resolution scenario
-  (`<name>.yaml`, dr42–dr44, dr47): the expectation is then the scenario's own `expect:` block, and the model only checks
+  (`<name>.yaml`, dr42–dr44, dr47, dr50, dr51): the expectation is then the scenario's own `expect:` block, and the model only checks
   that it gives that outcome (a single `parseString` source, `take` then `resolve` without the system
-  environment; anything else is refused).
+  environment; anything else is refused). An `isResolved: false` success is checked as "the resolve succeeds
+  and leaves a root field kept", and each of its getters may only be `expectError: NotResolved` on a kept root field.
 - **Both generators refuse the other's cases.** The model exits non-zero for any case that
   `GenerateExpected.java` lists, or that sits in the root of `testdata/hocon/` (the Lightbend mirror).
   `GenerateExpected` throws for any listed case that has an `.expectation.md`. A case is therefore
@@ -25,7 +26,7 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment. Its parser decodes the escapes of quoted strings and of quoted substitution-path segments, `\uXXXX` and surrogate pairs included. It also models the limits after a cycle break of §10.3, so it writes the `.error` of the `o3co-limit` cases.
 
 It does not model:
-- §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3 and J7 need it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py` and for dr42–dr44 and dr47): an undefined required substitution stays itself, a concatenation with such a piece keeps its pieces, and a lookup through a kept stack fails with NotResolved when it reaches the kept value (§3.4, J7; a path through a kept stack is looked up again from the root with no full result answering, §5.3). Its results are not written out.
+- §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3 and J7 need it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py` and for dr42–dr44, dr47, dr50 and dr51): an undefined required substitution stays itself, a concatenation with such a piece keeps its pieces, and a lookup through a kept stack fails with NotResolved when it reaches the kept value (§3.4, J7; a path through a kept stack is looked up again from the root with no full result answering, §5.3). Its results are not written out.
 - the numeric-key object-to-list conversion in §1.3;
 - `${X[]}`, `include required(...)` and other include qualifiers;
 - triple-quoted string edge cases.

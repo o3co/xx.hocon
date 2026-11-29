@@ -88,9 +88,12 @@ def read_scenario(path):
         expect:
           outcome: error             with errorCategory and errorAt: 1 (the resolve step; the source must parse)
           outcome: success           with json: |- (a resolved result), and isResolved: true if given
+          outcome: success           with isResolved: false (allowUnresolved: true only), and at most a
+                                     getter list of { path: "<root key>", expectError: NotResolved }
 
     Each section is read only from its own top-level block, and the HOCON text is opaque.
-    Returns (document text, allowUnresolved, outcome, category or expected JSON)."""
+    Returns (document text, allowUnresolved, outcome, category, expected JSON or the getter paths).
+    The outcome is 'error', 'success' or 'kept' (success with isResolved: false)."""
     lines = open(path, encoding='utf-8').read().split('\n')
     sections, cur = {}, None
     for l in lines:
@@ -171,6 +174,20 @@ def read_scenario(path):
         if cat not in ('NotResolved', 'ResolveError', 'TypeError', 'CycleError'):
             fail('%s: errorCategory %r is outside the modelled subset' % (path, cat))
         return doc, au, 'error', cat
+    if outcome == 'success' and fields.get('isResolved', (0, None))[1] == 'false':
+        if not au: fail('%s: isResolved: false needs allowUnresolved: true' % path)
+        if set(fields) - {'outcome', 'isResolved', 'getter'}:
+            fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - {'outcome', 'isResolved', 'getter'})))
+        paths = []
+        if 'getter' in fields:
+            i, head = fields['getter']
+            if head: fail('%s: expect.getter must be a block list' % path)
+            for l in block_scalar(exp, i, 2):
+                if not l.strip(): continue
+                g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_]+)", expectError: NotResolved \}', l.strip())
+                if not g: fail('%s: getter %r is outside the modelled subset (a root key, expectError: NotResolved)' % (path, l.strip()))
+                paths.append(g.group(1))
+        return doc, au, 'kept', paths
     if outcome == 'success':
         if set(fields) - {'outcome', 'json', 'isResolved'} or fields.get('isResolved', (0, 'true'))[1] != 'true':
             fail('%s: a success scenario must be a resolved json (no getters, isResolved: true if given)' % path)
@@ -187,6 +204,24 @@ def check_scenario(path, rel):
     try: model.parse_file(path, doc)
     except (SyntaxError, model.HardError) as e:
         fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
+    if outcome == 'kept':
+        # The resolve must succeed and leave something kept (isResolved false); each getter's root
+        # field must be one of the kept ones (a getter on it raises NotResolved).
+        model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
+        root = model.parse_file(path, doc)
+        model.PHASE[0] = 'resolve'
+        R = model.Resolver(root, {}, True)
+        R.notes |= model.NOTES
+        try: out = R.resolve_obj(root, model.View(), None)
+        except model.HardError as e: fail('%s: the scenario expects success (isResolved: false), the model gives ERR %s' % (rel, e))
+        except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
+        if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
+        kept = [k for k, f in out.fields.items() if not model.field_resolved(f)]
+        if not kept: fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
+        for k in want:
+            if k not in kept: fail('%s: the getter on %r expects NotResolved, but the model does not keep that root field (kept: %s)' % (rel, k, kept))
+        print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
+        return
     result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
     if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
     if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
@@ -216,8 +251,8 @@ def main():
             scenario = os.path.join(dirpath, name + '.yaml')
             if not os.path.exists(conf) and os.path.exists(scenario):
                 kind = read_expectation(os.path.join(dirpath, f))['kind']
-                if not kind.startswith('o3co-J'):
-                    fail('%s: a scenario sidecar must be an o3co-J* decision, not %r' % (f, kind))
+                if not (kind.startswith('o3co-J') or kind == 'e23-order'):
+                    fail('%s: a scenario sidecar must be an o3co-J* decision or an e23-order case, not %r' % (f, kind))
                 check_scenario(scenario, '%s/%s.yaml' % (group, name))
                 scenarios += 1
                 continue

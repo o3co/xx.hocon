@@ -189,6 +189,9 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr47 | `dr47-kept-stack-lookup-list-reader-last.yaml` | error | `x = ${s}`, `s = [${r}]`, reader last: a memoized list does not answer the second descent → NotResolved; `lightbendSkip`, `o3co-J7` `.expectation.md` |
 | dr48 | `dr48-kept-stack-lookup-list-reader-first.yaml` | error | dr47 with the reader first → NotResolved (Lightbend agrees with these key names) |
 | dr49 | `dr49-unresolved-object-next-to-list-is-type-error.yaml` | error | `allowUnresolved`: `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a TypeError, not a kept concatenation (S10 × E12; resolution-model §8.2). dr33–dr35 are reserved by #145 |
+| dr50 | `dr50-kept-cycle-order-stack-first.yaml` | success | `allowUnresolved`: `b = {y = ${a.y}} ${U}` / `b.y = 1` / `a = ${U} ${?b.x}` (py.hocon#79), stack first: the cycle breaks at `${?b.x}` and the document loads with `a` and `b` kept (resolution-model §11 J9); `lightbendSkip` (Lightbend: "part of a cycle" for these key names), `e23-order` `.expectation.md` |
+| dr51 | `dr51-kept-cycle-order-reader-first.yaml` | error | dr50 with the reader first → NotResolved (J9); `lightbendSkip`, `e23-order` `.expectation.md` |
+| dr52 | `dr52-kept-cycle-order-reader-first-renamed.yaml` | error | dr51 with b → q, a → c → NotResolved, as dr51 (key-name independence; Lightbend agrees with these names) |
 
 ## Per-impl override notes
 
@@ -198,6 +201,7 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 - **dr43** (the same through `a = ${t}`, reader last): Lightbend uses the memoized `t` and gives `z = 5` for these key names; J7 walks the kept stack again with no memoized result answering, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr44** (the same through a nested copy, reader last): Lightbend gives `z = 5` for these key names; J7 looks the path up again from the root with no memoized result answering, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr47** (a memoized list, reader last): Lightbend omits `z` for these key names; J7 judges the raw list, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
+- **dr50**, **dr51** (a cycle through a kept stack, each line order): Lightbend 1.4.10 is order-stable here but key-name-dependent. With these names it reports "${a.y} was part of a cycle" in both orders; with b → q, a → c it gives NotResolved q.x in both (dr52, Lightbend-generated). [resolution-model §11 J9](../../../docs/resolution-model.md) chooses key-name independence: document order decides where the cycle breaks (§3.1, E23 document order), so dr50 loads with `a` and `b` kept and dr51 is NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr19** (idempotency): the assertion "`c.Resolve()` twice yields equivalent Config" is not expressible in scenario YAML (no "compare two builds" op in v1). Per-impl tests verify programmatically. The YAML for dr19 just records the spec assertion as `description`; `expect` is single-resolve outcome.
 - **dr12** (origin preservation): the assertion is that the error message contains source-position info (file:line:col). Lightbend formats positions differently from our impls. Generator emits `errorContains` with a Lightbend-format substring; per-impl tests check their format's analogue.
 
