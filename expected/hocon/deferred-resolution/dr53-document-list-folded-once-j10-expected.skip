@@ -1,0 +1,1 @@
+lightbendSkip=true; description: allowUnresolved; a document list folded under itself through `c = ${?c}` and read by `a = ${c.y}` is kept once (resolution-model J10), so `a.x` resolves to {y = 1}. Lightbend 1.4.10 keeps both copies and a.x stays unresolved, so it is skipped as the oracle.

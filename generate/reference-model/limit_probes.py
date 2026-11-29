@@ -10,7 +10,7 @@ armed, the CPU time, and the outcome, and it checks the outcome the shape must h
   Lightbend 1.4.10 runs for minutes or until it is out of memory).
 
 A shape may also pin the weight counted while armed, where the weight is what is being checked (a
-kept form's entries under allowUnresolved: §10.2 item 9).
+kept form's entries under allowUnresolved: §10.2 item 9, §11 J10).
 
 The four implementations run the same shapes in their own tests and must give the same outcomes,
 measured with their host's or their own nesting-depth guard lifted: such a guard (py's ParseError at
@@ -111,6 +111,11 @@ SHAPES = [
     # duplicate object were skipped).
     ('kept_duplicate_object', lambda: 'p = ${?q}\nq = ${?p}${a}\nb = ${missing}\nb = {x=1}\na = ${b}\na = ${b}\n',
      'loads', True, True, 24),
+    # §11 J10: a document list folded under itself in an overlay is kept once, though its substitution
+    # stays unresolved (Lightbend 1.4.10 and the round-2 model keep both copies: weight 17). dr53 holds the
+    # same shape without the cycle.
+    ('j10_document_list_folded_once', lambda: 'p = ${?q}\nq = ${?p}${a}\na = ${c.y}\nc.y {x : [${m}]}\nc : ${?c}\n',
+     'loads', True, True, 11),
 ]
 
 

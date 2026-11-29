@@ -21,7 +21,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 TESTDATA = os.path.join(ROOT, 'testdata', 'hocon')
 EXPECTED = os.path.join(ROOT, 'expected', 'hocon')
 GENERATE_EXPECTED = os.path.join(ROOT, 'generate', 'src', 'main', 'java', 'GenerateExpected.java')
-KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-J8', 'o3co-limit', 'pending-step-b'}
+KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-J8', 'o3co-J10', 'o3co-limit', 'pending-step-b'}
 MARKER = 'Exception class: o3co reference model (generate/reference-model, not Lightbend)'
 
 spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
@@ -89,7 +89,9 @@ def read_scenario(path):
           outcome: error             with errorCategory and errorAt: 1 (the resolve step; the source must parse)
           outcome: success           with json: |- (a resolved result), and isResolved: true if given
           outcome: success           with isResolved: false (allowUnresolved: true only), and at most a
-                                     getter list of { path: "<root key>", expectError: NotResolved }
+                                     getter list of { path: "<dotted path>", expectError: NotResolved },
+                                     { path: ..., expectError: TypeError } (a resolved object or list there)
+                                     or { path: ..., expectInt: <integer> }
 
     Each section is read only from its own top-level block, and the HOCON text is opaque.
     Returns (document text, allowUnresolved, outcome, category, expected JSON or the getter paths).
@@ -192,9 +194,9 @@ def read_scenario(path):
                 if n <= 2: break
                 if item_ind is None: item_ind = n
                 if n != item_ind: fail('%s: getter items are not aligned (%d and %d spaces)' % (path, item_ind, n))
-                g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_]+)", expectError: NotResolved \}', l.strip())
-                if not g: fail('%s: getter %r is outside the modelled subset (a root key, expectError: NotResolved)' % (path, l.strip()))
-                paths.append(g.group(1))
+                g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_.]+)", (expectError: (?:NotResolved|TypeError)|expectInt: -?[0-9]+) \}', l.strip())
+                if not g: fail('%s: getter %r is outside the modelled subset (expectError NotResolved or TypeError, or expectInt)' % (path, l.strip()))
+                paths.append((g.group(1), g.group(2)))
             if not paths: fail('%s: expect.getter is empty' % path)
         return doc, au, 'kept', paths
     if outcome == 'success':
@@ -204,6 +206,20 @@ def read_scenario(path):
         if head not in ('|', '|-'): fail('%s: expect.json must be a | block' % path)
         return doc, au, 'success', json.loads('\n'.join(block_scalar(exp, i, 2)))
     fail('%s: outcome %r' % (path, outcome))
+
+
+def getter(out, segs):
+    """What a getter on the dotted path sees in a resolve result (E12 decision 12): NotResolved when the
+    value there, or any value above it, contains an unresolved value; TypeError for a resolved object or
+    list (the getter reads a scalar); otherwise the scalar."""
+    v = out
+    for seg in segs:
+        f = v.get_field(seg) if isinstance(v, model.Obj) else None
+        if f is None: return 'missing'
+        if not model.field_resolved(f): return 'expectError: NotResolved'
+        v = f.stack[0]
+    if isinstance(v, (model.Obj, model.Lst)): return 'expectError: TypeError'
+    return 'expectInt: %s' % v.v if v.kind == 'num' else 'expectString: %s' % v.v
 
 
 def check_scenario(path, rel):
@@ -227,10 +243,10 @@ def check_scenario(path, rel):
         if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
         if all(model.field_resolved(f) for f in out.fields.values()):     # stops at the first unresolved field
             fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
-        for k in want:                                                     # only the roots the getters name
-            f = out.fields.get(k)
-            if f is None or model.field_resolved(f):
-                fail('%s: the getter on %r expects NotResolved, but the model %s' % (rel, k, 'omits that root field' if f is None else 'resolves that root field fully'))
+        for p, expect in want:                                             # only the paths the getters name
+            got = getter(out, p.split('.'))
+            if got != expect:
+                fail('%s: the getter on %r expects %s, the model gives %s' % (rel, p, expect, got))
         print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
         return
     result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written

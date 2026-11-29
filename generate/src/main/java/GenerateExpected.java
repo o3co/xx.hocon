@@ -527,6 +527,9 @@ public class GenerateExpected {
         "resolution-model/rv159-fold-object-holding-look-back.conf",
         "resolution-model/rv160-fold-alias-object-holding-look-back.conf",
         "resolution-model/rv162-in-place-write-after-resolved-check.conf",
+        // rv164: §11 J10's document-list shape where Lightbend and the reference model agree (rv163, where
+        // they differ, is model-generated; see its .expectation.md); rv165 (an error) is below
+        "resolution-model/rv164-document-list-copy-count-reader-whole.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl
@@ -760,6 +763,8 @@ public class GenerateExpected {
         "resolution-model/rv011-br-top-seen.conf",
         // rv161: §10.2 item 10 must not turn this error into a value (ts#249's round-3 alignment)
         "resolution-model/rv161-multi-entry-restricted-result-walked-again.conf",
+        // rv165: §11 J10's document-list shape; the error is Lightbend's unresolved ${m}
+        "resolution-model/rv165-document-list-copy-count-error-category.conf",
         "resolution-model/rv021-fo-rv-restricted-then-full.conf",
         "resolution-model/rv033-pye-13.conf",
         "resolution-model/rv034-pye-14.conf",

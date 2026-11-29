@@ -1,0 +1,43 @@
+# dr53 — a document list folded under itself is kept once (resolution-model §11 J10)
+#
+# Under allowUnresolved, `c : ${?c}` folds c's object under itself, and `a = ${c.y}`
+# reads it through a restricted lookup. The list `[${m}]` is one written occurrence met
+# twice; §10.2 item 9 folds it once (a document list is inert), though `${m}` stays
+# unresolved. With `a.x = {y = 1}` over it, `a.x` is then resolved: a getter on `a.x`
+# reads an object (TypeError for a scalar getter) and `a.x.y` is 1, while `c.y.x` stays
+# NotResolved.
+#
+# Lightbend 1.4.10 keeps both copies (its render: `"x":[${m}],"x":[${m}],"x":{y=1}`), so
+# `a.x` is unresolved there and its getter raises NotResolved: a scenario does express
+# the difference. Lightbend is skipped as the oracle; the .expectation.md sidecar records
+# the decision and `make generate-model-check` checks the reference model against the
+# YAML. The copy count itself is also pinned by generate/reference-model/limit_probes.py,
+# shape `j10_document_list_folded_once` (the same shape with a cycle break: weight 11
+# with one copy, 17 with two).
+
+description: allowUnresolved; a document list folded under itself through `c = ${?c}` and read by `a = ${c.y}` is kept once (resolution-model J10), so `a.x` resolves to {y = 1}. Lightbend 1.4.10 keeps both copies and a.x stays unresolved, so it is skipped as the oracle.
+xref: [E12, resolution-model-8.2, resolution-model-10.2, resolution-model-J10]
+
+lightbendSkip: true
+
+sources:
+  receiver:
+    parseString: |
+      a = ${c.y}
+      c.y {x : [${m}]}
+      c : ${?c}
+      a.x = {y = 1}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: false
+  getter:
+    - { path: "a.x", expectError: TypeError }
+    - { path: "a.x.y", expectInt: 1 }
+    - { path: "c.y.x", expectError: NotResolved }

@@ -9,11 +9,12 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 - **The model only handles cases with a `<name>.expectation.md` sidecar.** The sidecar sits next to
   the case's `.conf` under `testdata/hocon/`, and it names the E23 rule or the resolution-model §11
   decision behind the expectation. It may also sit next to a `lightbendSkip` deferred-resolution scenario
-  (`<name>.yaml`, dr42–dr44, dr47, dr50, dr51): the expectation is then the scenario's own `expect:` block, and the model only checks
+  (`<name>.yaml`, dr42–dr44, dr47, dr50, dr51, dr53): the expectation is then the scenario's own `expect:` block, and the model only checks
   that it gives that outcome (a single `parseString` source, `take` then `resolve` without the system
   environment; anything else is refused). An `isResolved: false` success is checked as "the resolve succeeds
-  and leaves something unresolved", and each of its getters may only be `expectError: NotResolved` on a root field
-  whose value contains an unresolved value (E12 decision 12).
+  and leaves something unresolved", and each of its getters is checked on the resolve result: `expectError: NotResolved` where the value
+  or a value above it contains an unresolved value (E12 decision 12), `expectError: TypeError` on a resolved object or list,
+  `expectInt` on a number.
 - **Both generators refuse the other's cases.** The model exits non-zero for any case that
   `GenerateExpected.java` lists, or that sits in the root of `testdata/hocon/` (the Lightbend mirror).
   `GenerateExpected` throws for any listed case that has an `.expectation.md`. A case is therefore
@@ -57,7 +58,7 @@ These are the shapes of `docs/resolution-model.md` §10.2 (`fwd`, `fwd_deep`, `f
 
 The model does not wrap a §5.5 substituted object again when a substitution returns it, nor a child that already is one, as py.hocon does. A chain of wrappers made each access O(depth), so the model alone was O(N³) on `cyclic_chain` (615 s at N = 2000). py.hocon is O(N²), the floor of that shape's N²/2 output.
 
-`limit_probes.py` generates the shapes of §10.3: dense webs of optional cycles, doubling rings, and large configs that must load next to a cycle break. They are too large or too slow to commit as fixtures. For each one it prints the value count V, the budget B, the lookups and the weight counted while armed, and the outcome, and it exits non-zero if an outcome is not the one the shape must have (`loads` or `limit`). It runs with Python's recursion limit raised: a host's or an implementation's nesting-depth guard (py's `ParseError` at about 250 levels by default) is outside §10.3, and the probes measure with it lifted. One shape also pins the weight counted while armed, where the weight is what is checked: `kept_duplicate_object` (§10.2 item 9).
+`limit_probes.py` generates the shapes of §10.3: dense webs of optional cycles, doubling rings, and large configs that must load next to a cycle break. They are too large or too slow to commit as fixtures. For each one it prints the value count V, the budget B, the lookups and the weight counted while armed, and the outcome, and it exits non-zero if an outcome is not the one the shape must have (`loads` or `limit`). It runs with Python's recursion limit raised: a host's or an implementation's nesting-depth guard (py's `ParseError` at about 250 levels by default) is outside §10.3, and the probes measure with it lifted. Two shapes also pin the weight counted while armed, where the weight is what is checked: `kept_duplicate_object` (§10.2 item 9) and `j10_document_list_folded_once` (§11 J10).
 
 `sibling_gate.py` is part of `make generate-model-check` (target `sibling-gate`). It generates 11,025 documents with fixed seeds (5,000 mutations of the documents that §10.2 items 8–10 once changed, rv159–rv162 and `kept_duplicate_object`; about 500 per §10.2 item 1–10; 1,004 around the document-list shape of item 9), resolves each in strict mode and under `allowUnresolved`, and fails unless every outcome equals the one pinned in `sibling-gate.json`: a value's digest (the kept form, entry by entry, under `allowUnresolved`) or the error category. The file also records, per family, how the pin compares with the round-2 model (7e50a01) and Lightbend 1.4.10. The 40k fuzz never reaches these shapes, so a complexity rule (§10.2) is checked here (`docs/resolution-model.md` §12). `--compare FILE.py` counts per family the outcomes another model file gives differently; `--dump DIR` writes the documents for the implementations' own runs; `--write` re-pins, which a PR must justify.
 
@@ -67,7 +68,7 @@ The model does not wrap a §5.5 substituted object again when a substitution ret
 
 | field | meaning |
 | --- | --- |
-| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-J8`, `o3co-limit` (§10.3), or `pending-step-b` |
+| `kind` | `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-J8`, `o3co-J10`, `o3co-limit` (§10.3), or `pending-step-b` |
 | `lightbend-1.4.10` | Lightbend's result (for the record; `ERR` for an error) |
 | `e23-final` | `pending-step-b` only: the E23 final value, which becomes the expected file |
 | `interim` | `pending-step-b` only: the value this step produces (`ERR` or JSON). The generator checks the model still gives it. |
