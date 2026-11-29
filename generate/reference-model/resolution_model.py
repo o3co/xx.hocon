@@ -102,6 +102,7 @@ class Overlay(Obj):
         for layer in s.layers:
             f = layer.get_field(k)
             if f is None: continue
+            STEPS[0] += len(f.stack)
             if first is None:
                 first, st = f, f.stack
             elif not kept and all(seen.get(id(x)) is x and inert(x) for x in f.stack):
@@ -286,6 +287,7 @@ MISSING = object()
 KEEP = []                                           # values whose ids key a memo
 NOTES = set()                                       # parse-time notes (e.g. a missing include target)
 PHASE = ['parse']
+STEPS = [0]        # stack entries walked, and entries of the layers an overlay folds: a deterministic cost (perf_probes.py)
 
 def resolved(v):
     if isinstance(v, Scalar): return True
@@ -804,6 +806,7 @@ class Resolver:
             # a merged leaf is rebuilt by every lookup: intern it by content, once per walk (§3.5, §10.2)
             st = s.intern.setdefault(tuple(id(x) for x in st), st)
         for idx, e in enumerate(st):
+            STEPS[0] += 1
             if merged is not None and ignores_stack(merged): break                       # W1 cut
             if isinstance(e, (Subst, Concat)):
                 if len(st) > 1: v2 = view.with_(F, s.substitute(st, idx + 1, F.synth))   # W3 look-back

@@ -1,4 +1,4 @@
-.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate clean differential differential-corpus differential-adapters differential-fuzz
+.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate limit-probes-quick clean differential differential-corpus differential-adapters differential-fuzz
 
 generate:
 	cd generate && ./gradlew run
@@ -12,14 +12,19 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check: sibling-gate
+generate-model-check: sibling-gate limit-probes-quick
 	python3 generate/reference-model/generate_model.py --check
 
-# The sibling gate (docs/resolution-model.md §12): 5,000 generated mutations around the shapes that
-# §10.2 items 8-10 once changed, each resolved in strict mode and with allowUnresolved; every outcome
-# must equal the one pinned in generate/reference-model/sibling-gate.json. Part of generate-model-check.
+# The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
+# repros, one per §10.2 item 1-10, the duplicated-per-level alias chains, item 9's document-list shape),
+# each resolved in strict mode and with allowUnresolved; every outcome must equal the one pinned in
+# generate/reference-model/sibling-gate.json. limit-probes-quick checks the §10.3 outcomes and the two
+# kept-form weights (§10.2 item 9, §11 J10). Both are part of generate-model-check.
 sibling-gate:
 	python3 generate/reference-model/sibling_gate.py
+
+limit-probes-quick:
+	python3 generate/reference-model/limit_probes.py --quick
 
 # Deletes every expected JSON, including the reference model's: run both
 # `make generate` and `make generate-model` afterwards.

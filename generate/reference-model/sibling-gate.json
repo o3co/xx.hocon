@@ -25001,6 +25001,256 @@
 "ERR ResolveError",
 "value 277ecfc8bb4446cb"
 ],
+"dup-per-level_b0f_n2": [
+"bce7471e7dee5d92",
+"value bcd001a4dd498ab7",
+"value de2d0d968ecd5b17"
+],
+"dup-per-level_b0f_n3": [
+"49304387b7a869ac",
+"value 97860f733ec61a2c",
+"value 0d4a65d542d43b31"
+],
+"dup-per-level_b0f_n4": [
+"3b8ad0ddb87971d6",
+"value 285ca4aa7a953e24",
+"value b233792e8261af94"
+],
+"dup-per-level_b0f_n5": [
+"a6cfea4951c8cd4c",
+"value 5eb9fd1fb43f8a30",
+"value ee17232edff88ec2"
+],
+"dup-per-level_b0f_n6": [
+"9eca52bc77232625",
+"value b7130e259ad0ead9",
+"value 1579514a680fcd24"
+],
+"dup-per-level_b0l_n2": [
+"469fc4e94f4afab2",
+"value bcd001a4dd498ab7",
+"value de2d0d968ecd5b17"
+],
+"dup-per-level_b0l_n3": [
+"e085d42ec231ad02",
+"value 97860f733ec61a2c",
+"value 0d4a65d542d43b31"
+],
+"dup-per-level_b0l_n4": [
+"bc7f86bfa77f1f57",
+"value 285ca4aa7a953e24",
+"value b233792e8261af94"
+],
+"dup-per-level_b0l_n5": [
+"5a56aa13181e751e",
+"value 5eb9fd1fb43f8a30",
+"value ee17232edff88ec2"
+],
+"dup-per-level_b0l_n6": [
+"4abfc2629c05af13",
+"value b7130e259ad0ead9",
+"value 1579514a680fcd24"
+],
+"dup-per-level_b1f_n2": [
+"eb652a4f23f9b463",
+"value 40e6d74120313668",
+"value 32ab41d4c9e09276"
+],
+"dup-per-level_b1f_n3": [
+"0a93b7e173d1270c",
+"value 580a3f3e1764cab9",
+"value 66bd091f99da6763"
+],
+"dup-per-level_b1f_n4": [
+"6360b3e2611cf82b",
+"value 35f6fa6b32d2a9b2",
+"value 4f9d75066a669291"
+],
+"dup-per-level_b1f_n5": [
+"151975cef3a3fdf0",
+"value cb8cbf5dd6fea19c",
+"value 61dea4643d77407e"
+],
+"dup-per-level_b1f_n6": [
+"bca9e99747f3f0df",
+"value 6a90720fa57e052a",
+"value 812d47d62781e69d"
+],
+"dup-per-level_b1l_n2": [
+"3c2c3dac94c69566",
+"value 40e6d74120313668",
+"value 32ab41d4c9e09276"
+],
+"dup-per-level_b1l_n3": [
+"eac6a82ca20ecc42",
+"value 580a3f3e1764cab9",
+"value 66bd091f99da6763"
+],
+"dup-per-level_b1l_n4": [
+"6224e139b9ffddc0",
+"value 35f6fa6b32d2a9b2",
+"value 4f9d75066a669291"
+],
+"dup-per-level_b1l_n5": [
+"f6e7b9653a8465ba",
+"value cb8cbf5dd6fea19c",
+"value 61dea4643d77407e"
+],
+"dup-per-level_b1l_n6": [
+"c12c4745a99136c0",
+"value 6a90720fa57e052a",
+"value 812d47d62781e69d"
+],
+"dup-per-level_b2f_n2": [
+"5f5006624a1394d2",
+"value b8ede76092ff82f2",
+"value c185421e1eb51564"
+],
+"dup-per-level_b2f_n3": [
+"ae8e857e534027dd",
+"value bcf55b87ea95baf7",
+"value 64ccd5e782eaf358"
+],
+"dup-per-level_b2f_n4": [
+"6c6e615414c726b3",
+"value 1b332f23de46e389",
+"value ce91f648a0c6b42d"
+],
+"dup-per-level_b2f_n5": [
+"b3e6ecd978d076c6",
+"value 420ae0365746b1ff",
+"value 4d59a02aa5de2971"
+],
+"dup-per-level_b2f_n6": [
+"f8965f069675a053",
+"value 01f2b8da7ce535f3",
+"value 9d42bbd6a04774bc"
+],
+"dup-per-level_b2l_n2": [
+"53b17b4876deb962",
+"value b8ede76092ff82f2",
+"value c185421e1eb51564"
+],
+"dup-per-level_b2l_n3": [
+"a4fca5fbee677a7c",
+"value bcf55b87ea95baf7",
+"value 64ccd5e782eaf358"
+],
+"dup-per-level_b2l_n4": [
+"bdad010fc4872ed5",
+"value 1b332f23de46e389",
+"value ce91f648a0c6b42d"
+],
+"dup-per-level_b2l_n5": [
+"51162be9b9f11589",
+"value 420ae0365746b1ff",
+"value 4d59a02aa5de2971"
+],
+"dup-per-level_b2l_n6": [
+"11909b9c99d8f8af",
+"value 01f2b8da7ce535f3",
+"value 9d42bbd6a04774bc"
+],
+"dup-per-level_b3f_n2": [
+"9de64fe2155ff6d1",
+"value af8dd7cf85a0daf0",
+"value e9ee794a297da2c0"
+],
+"dup-per-level_b3f_n3": [
+"14bc3743c0428522",
+"value 488e6cd98f006ec2",
+"value 219ea77c0ad0cb4c"
+],
+"dup-per-level_b3f_n4": [
+"fa221b0fc6b2c843",
+"value d05adeddaa3f76b0",
+"value f7b1a15955fd614d"
+],
+"dup-per-level_b3f_n5": [
+"42cfe62baf71631b",
+"value e60199467b76b447",
+"value 4493dbf1381d5912"
+],
+"dup-per-level_b3f_n6": [
+"d450aab9fdbeb3cb",
+"value e89c9c257bebc351",
+"value 73ae3399a01c758d"
+],
+"dup-per-level_b3l_n2": [
+"5f821d9c68ac9e63",
+"value af8dd7cf85a0daf0",
+"value e9ee794a297da2c0"
+],
+"dup-per-level_b3l_n3": [
+"b9e13b32907d4f1a",
+"value 488e6cd98f006ec2",
+"value 219ea77c0ad0cb4c"
+],
+"dup-per-level_b3l_n4": [
+"61e351db9eb98d20",
+"value d05adeddaa3f76b0",
+"value f7b1a15955fd614d"
+],
+"dup-per-level_b3l_n5": [
+"505e5ce92782a875",
+"value e60199467b76b447",
+"value 4493dbf1381d5912"
+],
+"dup-per-level_b3l_n6": [
+"a47437df3cc4903a",
+"value e89c9c257bebc351",
+"value 73ae3399a01c758d"
+],
+"dup-per-level_b4f_n2": [
+"2012bfdca388749c",
+"value 2d618593dc49a57a",
+"value 5b866c6723d07104"
+],
+"dup-per-level_b4f_n3": [
+"989963990f98b373",
+"value 8237546995cfe797",
+"value 636ffb77c9a7170b"
+],
+"dup-per-level_b4f_n4": [
+"ecb160b92346ea41",
+"value 95e5fc8a3d97d420",
+"value d4e8d78f98f94302"
+],
+"dup-per-level_b4f_n5": [
+"b23dfc3b7c001f29",
+"value 712d5988ee76e792",
+"value 179e4d8eb06076ed"
+],
+"dup-per-level_b4f_n6": [
+"85a801bcff248c2d",
+"value 7229cff09400db51",
+"value 8f2fb32abd78ed19"
+],
+"dup-per-level_b4l_n2": [
+"5ce1c118d4f6fe21",
+"value 2d618593dc49a57a",
+"value 5b866c6723d07104"
+],
+"dup-per-level_b4l_n3": [
+"c02e6fc56f8d72d5",
+"value 8237546995cfe797",
+"value 636ffb77c9a7170b"
+],
+"dup-per-level_b4l_n4": [
+"6b68dc59a1dc2312",
+"value 95e5fc8a3d97d420",
+"value d4e8d78f98f94302"
+],
+"dup-per-level_b4l_n5": [
+"52f0dc4219500b4a",
+"value 712d5988ee76e792",
+"value 179e4d8eb06076ed"
+],
+"dup-per-level_b4l_n6": [
+"01ba10f0ae89999f",
+"value 7229cff09400db51",
+"value 8f2fb32abd78ed19"
+],
 "i1-lazy-merge_00000": [
 "7982c04f27ace1fe",
 "value 0f9e319890aad859",
@@ -55128,6 +55378,7 @@
 ]
 },
 "families": {
+"dup-per-level": "differ 0 / 0; Lightbend 50 / 50 of 50. Small N (2-6) of perf_probes dup_* rows: outcomes only; growth is checked by perf_probes.py.",
 "i1-lazy-merge": "differ 0 / 0; Lightbend 450 / 450 of 502.",
 "i10-deep-path": "differ 0 / 0; Lightbend 347 / 347 of 502.",
 "i2-restricted-overlay": "differ 0 / 0; Lightbend 386 / 386 of 502.",

@@ -26,11 +26,21 @@ and the growth factor per doubling.
 | obj_alias_chain | the same through objects: `s0 = {x = [${r}]}`, `s_i = ${s_(i-1)}` written twice (item 9) | O(N^2) at most | |
 | deep_path     | one reader `${a.k.k...}` of an N-level object (item 10)                     | O(N)   | ~2     |
 
+Duplicated per level (item 9; `dup_*`): an alias chain `s_i = ${s_(i-1)}` written twice per level over a base
+`s0`, read through `${?s_N.x.y}` (an object base) or `${?o.x.y}` with `o = {x = ${s_N}}` (a list base), with the
+reader written first or last, in strict mode and under allowUnresolved. These rows count steps (stack entries
+walked, and the entries of each layer an overlay folds: `STEPS` in the model), which is deterministic:
+- `bounded`: an inert base (`{x = [${r}]}`, `[${r}]`). The steps must grow at most O(N^2) (factor <= 4.5 per
+  doubling); the script fails otherwise.
+- `pending`: a base that is not inert (a field holding a substitution, a look-back or a concatenation).
+  Item 9 folds such a copy again, so the steps double per level. Whether that is an accepted cost is
+  pending (PENDING_NON_INERT below); until then these rows are printed, not checked.
+
 The four implementations run the same shapes in their own benchmarks and must stay within
 the same bounds. A factor clearly above them means a merge, a restricted object or a
 substitute is being copied instead of shared (§10.2).
 
-Usage: python3 generate/reference-model/perf_probes.py [--quick]
+Usage: python3 generate/reference-model/perf_probes.py [--quick] [--dup] [name ...]
 """
 import importlib.util, os, sys, tempfile, time
 
@@ -94,11 +104,63 @@ SHAPES = {
                   lambda r, n: r['z'] == 1, (400, 800, 1600), (200, 400)),
 }
 
+# §10.2 item 9, duplicated per level (see the docstring). Base kind -> (base line, inert).
+DUP_BASES = {
+    'obj_inert': ('s0 = {x = [${r}]}', True),
+    'list_inert': ('s0 = [${r}]', True),
+    'obj_subst': ('s0 = {x = [${r}], w = ${r}}', False),
+    'obj_lookback': ('s0 = {x = [${r}], w = ${?s0.x}}', False),
+    'obj_concat': ('s0 = {x = [${r}], w = "a"${r}}', False),
+}
+PENDING_NON_INERT = True        # §10.2 item 9 non-inert duplicates: accepted exponential cost or not, pending (2)
+
+
+def dup_document(base, n, reader_first):
+    line, _ = DUP_BASES[base]
+    reader = 'z = ${?s%d.x.y}\n' % n if base.startswith('obj') else 'z = ${?o.x.y}\n'
+    body = line + '\nr = 5\n' + ''.join('s%d = ${s%d}\ns%d = ${s%d}\n' % (i, i - 1, i, i - 1) for i in range(1, n + 1))
+    if base.startswith('list'): body += 'o = {x = ${s%d}}\n' % n
+    return reader + body if reader_first else body + reader
+
+
+def dup_rows():
+    for base, (_, inert) in DUP_BASES.items():
+        for reader_first in (True, False):
+            for au in (False, True):
+                yield ('dup_%s_%s_%s' % (base, 'reader_first' if reader_first else 'reader_last', 'au' if au else 'strict'),
+                       base, reader_first, au, inert)
+
+
+def steps(text, au):
+    model.STEPS[0] = 0
+    model.run_file('probe.conf', {}, au, text=text)
+    return model.STEPS[0]
+
+
+def dup_main(quick, only):
+    bad = 0
+    for name, base, reader_first, au, inert in dup_rows():
+        if only and name not in only: continue
+        sizes = ((50, 100) if quick else (100, 200, 400)) if inert else ((8, 10) if quick else (8, 10, 12, 14))
+        prev, line = None, []
+        for n in sizes:
+            k = steps(dup_document(base, n, reader_first), au)
+            line.append('N=%d %d' % (n, k) + ('' if prev is None else ' (x%.1f)' % (k / prev)))
+            if inert and prev is not None and k > 4.5 * prev: bad += 1
+            prev = k
+        group = 'bounded O(N^2)' if inert else ('pending (2)' if PENDING_NON_INERT else 'accepted exponential')
+        print('%-38s %-20s steps: %s' % (name, group, ', '.join(line)), flush=True)
+    return bad
+
 
 def main():
     quick = '--quick' in sys.argv[1:]
     only = [a for a in sys.argv[1:] if not a.startswith('--')]
     sys.setrecursionlimit(100000)
+    if '--dup' in sys.argv[1:] or not only or any(o.startswith('dup_') for o in only):
+        bad = dup_main(quick, [o for o in only if o.startswith('dup_')])
+        if bad: print('ERROR: %d bounded duplicated-per-level row(s) grew faster than O(N^2)' % bad); sys.exit(1)
+        if '--dup' in sys.argv[1:]: return
     with tempfile.TemporaryDirectory() as d:
         for name, (gen, check, sizes, quick_sizes) in SHAPES.items():
             if only and name not in only: continue

@@ -99,7 +99,9 @@ FAMILY_COUNT, J10_COUNT = 500, 1000
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and
 # Lightbend 1.4.10, measured when the families were added (#150). "differ" counts documents whose outcome
 # differs from round-2's (strict / allowUnresolved); "Lightbend" counts strict outcomes equal to Lightbend's
-# (round-2 / pinned).
+# (round-2 / pinned), comparing error categories exactly: a CycleError and a ResolveError differ, though
+# Lightbend reports some re-entries as an unresolved substitution (#153), which accounts for many of the
+# disagreements. allowUnresolved outcomes were not compared with Lightbend (its kept forms differ by design).
 FAMILY_NOTES = {
     'ts249': 'differ 0 / 0; Lightbend 4198 / 4198 of 5000. Equal to round-2 everywhere: items 8-10 change no outcome here.',
     'i1-lazy-merge': 'differ 0 / 0; Lightbend 450 / 450 of 502.',
@@ -112,6 +114,7 @@ FAMILY_NOTES = {
     'i8-parse-writes': 'differ 0 / 0; Lightbend 494 / 494 of 502.',
     'i9-self-fold': 'differ 0 / 0; Lightbend 485 / 485 of 503.',
     'i10-deep-path': 'differ 0 / 0; Lightbend 347 / 347 of 502.',
+    'dup-per-level': 'differ 0 / 0; Lightbend 50 / 50 of 50. Small N (2-6) of perf_probes dup_* rows: outcomes only; growth is checked by perf_probes.py.',
     'j10-document-list': 'differ 162 / 278; Lightbend 728 / 804 of 1004 (Lightbend value -> error: round-2 22, pinned 9; '
                          'Lightbend error -> value: round-2 11, pinned 14). A document list is folded once (§10.2 item 9); '
                          'the copy count decides some outcomes through §3.5 (#154).',
@@ -143,6 +146,22 @@ def family_mutate(r, lines, keys, sub, vals):
     return lines
 
 
+# §10.2 item 9 duplicated per level (perf_probes.py `dup_*`): the alias chain `s_i = ${s_(i-1)}` written twice
+# per level over each base, reader first and last, N = 2..6. Fixed documents, not mutated.
+DUP_BASES = ['s0 = {x = [${r}]}', 's0 = [${r}]', 's0 = {x = [${r}], w = ${r}}', 's0 = {x = [${r}], w = ${?s0.x}}',
+             's0 = {x = [${r}], w = "a"${r}}']
+
+
+def dup_documents():
+    for bi, base in enumerate(DUP_BASES):
+        for reader_first in (True, False):
+            for n in range(2, 7):
+                reader = 'z = ${?o.x.y}\n' if base.startswith('s0 = [') else 'z = ${?s%d.x.y}\n' % n
+                body = base + '\nr = 5\n' + ''.join('s%d = ${s%d}\ns%d = ${s%d}\n' % (i, i - 1, i, i - 1) for i in range(1, n + 1))
+                if base.startswith('s0 = ['): body += 'o = {x = ${s%d}}\n' % n
+                yield 'dup-per-level_b%d%s_n%d' % (bi, 'f' if reader_first else 'l', n), (reader + body if reader_first else body + reader)
+
+
 def family_documents():
     for fi, (fam, (seeds, keys, sub, vals)) in enumerate(sorted(FAMILIES.items())):
         r = random.Random(1000 + fi); seen = set(); k = 0
@@ -153,6 +172,7 @@ def family_documents():
             d = '\n'.join(family_mutate(r, seeds[k % len(seeds)], keys, sub, vals)) + '\n'
             if d in seen: continue
             seen.add(d); yield '%s_%05d' % (fam, k), d; k += 1
+    yield from dup_documents()
 
 
 def rpath(r):
@@ -195,6 +215,7 @@ def documents():
 
 
 def family_of(name):
+    if name.startswith('dup-per-level_'): return 'dup-per-level'
     return 'ts249' if name.split('_')[0] in SEEDS else name.rsplit('_', 1)[0]
 
 
@@ -221,32 +242,60 @@ def kept_form(v):
     return ['?', type(v).__name__]
 
 
-def outcome(text, allow_unresolved):
+def resolve(text, allow_unresolved):
+    """('value', resolve result) or ('ERR', category) or ('CRASH', kind)."""
     sys.setrecursionlimit(20000)
     model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
     try: root = model.parse_file('sibling.conf', text)
-    except SyntaxError: return 'ERR parse'
-    except model.HardError as e: return 'ERR ' + category(str(e))
+    except SyntaxError: return 'ERR', 'parse'
+    except model.HardError as e: return 'ERR', category(str(e))
     model.PHASE[0] = 'resolve'
     R = model.Resolver(root, {}, allow_unresolved)
-    try:
-        out = R.resolve_obj(root, model.View(), None)
-        v = kept_form(out) if allow_unresolved else model.to_json(out)
+    try: return 'value', R.resolve_obj(root, model.View(), None)
+    except model.HardError as e: return 'ERR', category(str(e))
+    except (model.ReEntry, RecursionError) as e: return 'CRASH', type(e).__name__
+
+
+def outcome(text, allow_unresolved):
+    kind, v = resolve(text, allow_unresolved)
+    if kind != 'value': return '%s %s' % (kind, v)
+    try: v = kept_form(v) if allow_unresolved else model.to_json(v)
     except model.HardError as e: return 'ERR ' + category(str(e))
-    except (model.ReEntry, RecursionError) as e: return 'CRASH ' + type(e).__name__
     return 'value ' + digest(json.dumps(v, sort_keys=True))
+
+
+def plain(text):
+    """The outcome an implementation can compare (--dump): strict, the value as JSON or the error category;
+    allowUnresolved, the error category or whether the result is resolved. The pinned allowUnresolved digest
+    is of the reference model's own kept form, which the implementations do not share."""
+    out = {}
+    kind, v = resolve(text, False)
+    out['strict'] = {'value': model.to_json(v)} if kind == 'value' else {'error': v if kind == 'ERR' else 'CRASH ' + v}
+    kind, v = resolve(text, True)
+    out['allowUnresolved'] = {'isResolved': v.is_resolved()} if kind == 'value' else {'error': v if kind == 'ERR' else 'CRASH ' + v}
+    return out
 
 
 def main():
     global model
     args = sys.argv[1:]
+    docs = list(documents())
     if args[:1] == ['--dump']:
         os.makedirs(args[1], exist_ok=True)
-        for name, d in documents():
+        for name, d in docs:
             with open(os.path.join(args[1], name + '.conf'), 'w') as f: f.write(d)
-        return
-    if args[:1] == ['--compare']: model = load_model(os.path.abspath(args[1]))
-    got = {name: [digest(d), outcome(d, False), outcome(d, True)] for name, d in documents()}
+            with open(os.path.join(args[1], name + '.expected.json'), 'w') as f:
+                json.dump(plain(d), f, sort_keys=True); f.write('\n')
+        print('sibling gate: %d documents and their expected outcomes written to %s' % (len(docs), args[1])); return
+    compare = args[:1] == ['--compare']
+    if compare and '--write' in args: sys.exit('sibling gate: --compare never writes the pins')
+    if compare: model = load_model(os.path.abspath(args[1]))
+    if '--write' not in args:
+        pinned = json.load(open(PINNED))['cases']
+        if set(pinned) != {n for n, _ in docs}: sys.exit('sibling gate: the document set differs from sibling-gate.json')
+        gen = [n for n, d in docs if digest(d) != pinned[n][0]]
+        if gen: sys.exit('sibling gate: %d generated documents differ from the pinned ones (e.g. %s): the generator changed' % (len(gen), gen[0]))
+    got = {name: [digest(d), outcome(d, False), outcome(d, True)] for name, d in docs}
     if '--write' in args:
         with open(PINNED, 'w') as f:
             json.dump({'about': 'Pinned outcomes of generate/reference-model/sibling_gate.py (docs/resolution-model.md §12): '
@@ -256,20 +305,16 @@ def main():
                        'cases': got}, f, indent=0, sort_keys=True)
             f.write('\n')
         print('sibling gate: %d documents pinned' % len(got)); return
-    pinned = json.load(open(PINNED))['cases']
-    if set(pinned) != set(got): sys.exit('sibling gate: the document set differs from sibling-gate.json')
-    gen = [n for n in got if got[n][0] != pinned[n][0]]
-    if gen: sys.exit('sibling gate: %d generated documents differ from the pinned ones (e.g. %s): the generator changed' % (len(gen), gen[0]))
     bad = [(n, mode, pinned[n][i], got[n][i]) for n in sorted(got) for i, mode in ((1, 'strict'), (2, 'allowUnresolved')) if got[n][i] != pinned[n][i]]
-    if args[:1] == ['--compare']:
+    if compare:
         per = {}
         for n, mode, _, _ in bad:
             c = per.setdefault(family_of(n), [set(), set()]); c[mode != 'strict'].add(n)
-        docs = {}
-        for n in got: docs[family_of(n)] = docs.get(family_of(n), 0) + 1
-        for f in sorted(docs):
+        count = {}
+        for n in got: count[family_of(n)] = count.get(family_of(n), 0) + 1
+        for f in sorted(count):
             st, au = per.get(f, [set(), set()])
-            print('%-24s %5d documents: %5d strict, %5d allowUnresolved outcomes differ (%d documents)' % (f, docs[f], len(st), len(au), len(st | au)))
+            print('%-24s %5d documents: %5d strict, %5d allowUnresolved outcomes differ (%d documents)' % (f, count[f], len(st), len(au), len(st | au)))
         return
     for n, mode, want, have in bad[:20]: print('sibling gate: %s (%s): pinned %s, the model gives %s' % (n, mode, want, have), file=sys.stderr)
     if bad: sys.exit('sibling gate: %d outcome(s) changed of %d (run with --dump DIR to get the documents)' % (len(bad), 2 * len(got)))
