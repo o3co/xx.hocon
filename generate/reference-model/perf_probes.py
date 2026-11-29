@@ -34,9 +34,10 @@ walked and the entries folded by a walk, an overlay and a lookup through a parti
   doubling, N = 8 to 128); a run past 200 N^2 + 2000 steps is stopped, so an exponential model fails fast.
 - `accepted`: a list kept unresolved under allowUnresolved (`[${missing}]`): a kept form is kept per copy,
   as Lightbend writes it, so it doubles per level; an acyclic expansion of the go.hocon#227 class.
-- `pending`: a base that is not inert (a field holding a substitution, a look-back or a concatenation).
-  Item 9 folds such a copy again, so the steps double per level. Whether that is an accepted cost is
-  pending (PENDING_NON_INERT below); until then these rows are printed, not checked.
+- `accepted (#156)`: a base that is not inert (a field holding a substitution, a look-back or a
+  concatenation). Item 9 folds such a copy again, so the steps double per level: an accepted cost (the
+  user, 2026-11-29; resolution-model §10.2 row `dup_alias_obj`). Printed, not checked, like the
+  go.hocon#227 rows.
 
 The four implementations run the same shapes in their own benchmarks and must stay within
 the same bounds. A factor clearly above them means a merge, a restricted object or a
@@ -117,7 +118,7 @@ DUP_BASES = {
     # (§10.2 item 9); an accepted acyclic expansion (go.hocon#227 class), printed, not checked
     'list_kept': ('s0 = [${missing}]', None),
 }
-PENDING_NON_INERT = True        # §10.2 item 9 non-inert duplicates: accepted exponential cost or not, pending (2)
+# §10.2 item 9 non-inert duplicates double per level: an accepted cost (#156, user 2026-11-29), printed, not asserted
 
 
 def dup_document(base, n, reader_first):
@@ -164,8 +165,7 @@ def dup_main(quick, only):
             line.append('N=%d %d' % (n, k) + ('' if prev is None else ' (x%.1f)' % (k / prev)))
             if inert and prev is not None and k > 4.5 * prev: bad += 1
             prev = k
-        group = ('bounded O(N^2)' if inert else 'accepted (go.hocon#227)' if inert is None
-                 else 'pending (2)' if PENDING_NON_INERT else 'accepted exponential')
+        group = 'bounded O(N^2)' if inert else 'accepted (go.hocon#227)' if inert is None else 'accepted (#156)'
         print('%-38s %-24s steps: %s' % (name, group, ', '.join(line)), flush=True)
     return bad
 
