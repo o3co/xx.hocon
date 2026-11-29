@@ -81,23 +81,73 @@ class Obj(Val):
             s._unres = [k for k, f in s.fields.items() if not field_resolved(f)]
         return iter(s._unres)
 
+def under_wrappers(o):
+    while isinstance(o, (Substituted, Patch)): o = o.base
+    return o
+
+CHAIN_INDEX_MIN = 8    # a concatenation's overlay with more layers indexes its keys; a short one is scanned
+                       # (an index costs the layers' keys, which a two-layer chain like selfcat's pays per level)
+
 class Overlay(Obj):
     """§10 lazy merge of objects built while resolving: `layers` top first, merged with F1-F7 only on demand.
     get_field(k) folds k's stacks top-down and stops at the first stack that ignores fallbacks (F2);
-    `fields` (a full merge) is built only when the object is iterated, i.e. for the output."""
+    `fields` (a full merge) is built only when the object is iterated, i.e. for the output, in one pass over
+    the layers (§10.2 item 1). A `chain` overlay holds the objects one concatenation joined (join()): its
+    layers are a deque, pushed on top in place, and its fields are folded join by join (chain_field)."""
     def __init__(s, layers, flag=None):
         Obj.__init__(s, None, False)
         s.layers, s._flag, s._fields, s._cache = layers, flag, None, {}
         s._keys = s._carl = s._kref = None
+        s.chain, s._kidx = False, None          # chain: built by one concatenation's object joins (join())
     @property
     def flag(s): return s.layers[-1].flag if s._flag is None else s._flag    # F5: the bottom layer's flag
     @flag.setter
     def flag(s, v): pass
     def append(s, layer):                     # only while a walk still owns this overlay (§3.2 W5)
         s.layers.append(layer); s._cache = {}; s._fields = None; s._res = s._car = s._keys = s._carl = s._kref = None
+    def push_top(s, layer):                   # only while a concatenation still owns this overlay (§1.3, §10.2 item 1)
+        s.layers.appendleft(layer); s._cache = {}; s._fields = None; s._res = s._car = s._keys = s._carl = s._kref = None
+        s._kidx = None
+    def build_index(s):
+        """The key -> layers index of a concatenation's overlay (§10.2 item 1), O(the layers' keys), built once.
+        Only for more than CHAIN_INDEX_MIN layers, none of which is (through §5.5 wrappers and patches) an
+        overlay: listing a nested overlay's keys on its own would walk the structure that this overlay's key
+        walk shares (item 6), so such a chain is scanned layer by layer, as a walk's overlay is."""
+        if len(s.layers) <= CHAIN_INDEX_MIN or any(isinstance(under_wrappers(l), Overlay) for l in s.layers):
+            s._kidx = False; return
+        idx = {}
+        for layer in s.layers:
+            for kk in layer.keys(): idx.setdefault(kk, []).append(layer)
+        s._kidx = idx
+    def chain_field(s, k):
+        """get_field of a concatenation's overlay (§1.3, §10.2 item 1). Its layers are the joined objects, top
+        first, and each join folds the new object over the result so far: the join of q_j onto R_(j-1) is the
+        two-layer fold [q_j, R_(j-1)] of get_field, §10.2 item 9's skip included (judged against q_j's entries
+        only). That is the fold a nested overlay per join would give, computed over the layers that hold k only
+        (build_index; a short chain, or one with an overlay layer, is scanned), from the topmost layer whose stack
+        ignores fallbacks down, so a layer below it is never asked, as with the nested overlays."""
+        if s._kidx is None: s.build_index()
+        fs = []
+        for layer in (s.layers if s._kidx is False else s._kidx.get(k, ())):
+            f = layer.get_field(k)
+            if f is None: continue
+            fs.append(f)
+            if ignores_stack(f.stack): break
+        r = None
+        for f in reversed(fs):
+            if r is None: r = f; continue
+            step(len(f.stack)); step(len(r.stack))
+            seen = {id(x): x for x in f.stack}
+            if not any(isinstance(x, Unres) for x in f.stack) and all(seen.get(id(x)) is x and inert(x) for x in r.stack):
+                r = f; continue                   # §10.2 item 9: an inert value folded under itself adds nothing
+            r = Field(k, fold_into(list(f.stack), r.stack), f.path, True)
+        return r
     def get_field(s, k):
         if s._fields is not None: return s._fields.get(k)
         if k in s._cache: return s._cache[k]
+        if s.chain:
+            r = s._cache[k] = s.chain_field(k)
+            return r
         first, st, owned = None, None, False
         seen, kept = {}, False                    # the entries folded so far, by identity; a kept one met
         for layer in s.layers:
@@ -147,8 +197,47 @@ class Overlay(Obj):
     def nkeys(s): return len(s.keys())
     @property
     def fields(s):
-        if s._fields is None:
+        """§10.2 item 1: the full merge in one pass over the layers, top first, each layer folding only its own
+        keys: O(the keys written per layer). Each key's fold is exactly get_field's (the same steps in the same
+        order, the same §10.2 item 9 skip, the same stop at the first stack that ignores fallbacks), and a field
+        get_field already built is reused, so a slot keeps its identity."""
+        if s._fields is None and s.chain:
+            ks = s.keys()
+            if s._kidx is None: s.build_index()
+            s._fields = {k: s.get_field(k) for k in ks}
+        if s._fields is None and any(isinstance(under_wrappers(l), Overlay) for l in s.layers):
+            # A layer that is (through §5.5 wrappers and patches) an overlay is folded per key: listing its keys
+            # on its own would walk the structure that this overlay's key walk shares (item 6).
             s._fields = {k: s.get_field(k) for k in s.keys()}
+        if s._fields is None:
+            acc = {}                                  # k -> [first, st, owned, seen, kept, done]
+            for layer in s.layers:
+                for k in layer.keys():
+                    a = acc.get(k)
+                    if a is not None and a[5]: continue
+                    if k in s._cache:                 # already folded by get_field
+                        if a is None: acc[k] = [None, None, False, None, False, True]
+                        continue
+                    f = layer.get_field(k)
+                    if f is None: continue
+                    step(len(f.stack))
+                    if a is None:
+                        a = acc[k] = [f, f.stack, False, {}, False, False]
+                    elif not a[4] and all(a[3].get(id(x)) is x and inert(x) for x in f.stack):
+                        continue      # §10.2 item 9: an inert value folded under itself adds nothing
+                    else:
+                        if not a[2]: a[1], a[2] = list(a[1]), True
+                        a[1] = fold_into(a[1], f.stack)
+                    for x in f.stack: a[3][id(x)] = x
+                    a[4] = a[4] or any(isinstance(x, Unres) for x in f.stack)
+                    if ignores_stack(a[1]): a[5] = True
+            out = {}
+            for k in s.keys():
+                if k not in s._cache:
+                    a = acc.get(k)
+                    s._cache[k] = None if a is None else a[0] if not a[2] else Field(k, a[1], a[0].path, True)
+                out[k] = s._cache[k]
+            s._fields = out
         return s._fields
     def unresolved(s):
         # A key resolved in every layer that has it is resolved in the merge (F2/F5/F6 keep it so),
@@ -737,7 +826,10 @@ def numeric_object_to_list(o):
                               'entries (%r); Lightbend keeps them as one delayed-merge item' % k)
     return Lst(items)
 
-def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
+def join(builder, right, owned=None):  # §1.3 [LB ConfigConcatenation.join]
+    """`owned`: the ids of the overlays this concatenation built. While resolving, an object joined onto
+    one of them is pushed on top of it in place, so the object joins of one concatenation build one overlay,
+    as a walk's do (§10.2 item 1); fallback()'s F5 would nest one overlay per join."""
     left = builder[-1]
     if isinstance(left, Obj) and isinstance(right, Lst) or isinstance(left, Lst) and isinstance(right, Obj):
         obj = left if isinstance(left, Obj) else right   # rule 0
@@ -746,6 +838,11 @@ def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
             if obj is left: left = builder[-1] = conv
             else: right = conv
     if isinstance(left, Obj) and isinstance(right, Obj):
+        if owned is not None and PHASE[0] == 'resolve' and not ignores(right):     # F5, as fallback() gives it
+            if isinstance(left, Overlay) and id(left) in owned: left.push_top(right)
+            else:
+                ov = builder[-1] = Overlay(deque([right, left])); ov.chain = True; owned.add(id(ov))
+            return
         st = fallback([right], [left])
         if len(st) != 1: raise HardError('internal: unresolved object concatenation')
         builder[-1] = st[0]; return
@@ -758,11 +855,11 @@ def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
     builder[-1] = Scalar('str', s1 + s2, None, True)
 
 def consolidate(pieces):
-    out = []
+    out, owned = [], set()
     for p in pieces:
         for q in (p.pieces if isinstance(p, Concat) else [p]):
             if not out: out.append(q)
-            else: join(out, q)
+            else: join(out, q, owned)
     return out
 
 def make_concat(pieces):
@@ -1064,6 +1161,7 @@ class Resolver:
           the object to a list, and an unresolved merge has no keys to convert [LB ConfigConcatenation.join ->
           DefaultTransformer.java:83-93 keySet() -> ConfigDelayedMergeObject.java:195-202]."""
         run, prev, pending = [], None, False          # pending: prev is a pending merge (classified once)
+        owned = set()                                 # one overlay per run of object joins (§10.2 item 1)
         for x in out:
             if isinstance(x, (Unres, Partial)):
                 xp = pending_object(x)
@@ -1074,7 +1172,7 @@ class Resolver:
                 if isinstance(x, Lst): raise HardError(NOT_RESOLVED_JOIN)
                 if isinstance(x, Obj): continue
                 if isinstance(x, Scalar) and x.kind == 'str' and not x.quoted and all(is_ws(ch) for ch in x.v): continue
-            if run: join(run, x)
+            if run: join(run, x, owned)
             else: run = [x]
             prev, pending = run[-1], False
 

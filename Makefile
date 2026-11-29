@@ -1,4 +1,4 @@
-.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate limit-probes-quick refusal-probes sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
+.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate concat-join-gate limit-probes-quick refusal-probes sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
 
 generate:
 	cd generate && ./gradlew run
@@ -12,7 +12,7 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check: sibling-gate sibling-lbstatus-check limit-probes-quick refusal-probes
+generate-model-check: sibling-gate concat-join-gate sibling-lbstatus-check limit-probes-quick refusal-probes
 	python3 generate/reference-model/generate_model.py --check
 
 # The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
@@ -22,6 +22,14 @@ generate-model-check: sibling-gate sibling-lbstatus-check limit-probes-quick ref
 # kept-form weights (§10.2 item 9, §11 J10, §8.2, §3.2 W2). Both are part of generate-model-check.
 sibling-gate:
 	python3 generate/reference-model/sibling_gate.py
+
+# §10.2 item 1: a concatenation's object joins build one overlay, folded join by join. 7,000 generated documents
+# in 7 families (precedence, look-backs, restrictions, kept forms, rule 0, a duplicate join, joins charged while
+# §10.3 is armed), each in both modes; every outcome (value, kept form, error text, §10.3 lookups and weight)
+# must equal the one pinned in generate/reference-model/concat-join-gate.json, pinned from the model before the
+# change (9e4eac9, one nested overlay per join).
+concat-join-gate:
+	python3 generate/reference-model/concat_join_gate.py
 
 # lbStatus of the sibling documents against Lightbend 1.4.10 (needs a JVM; not part of generate-model-check,
 # which checks the committed labels against the committed Lightbend outcomes instead).
