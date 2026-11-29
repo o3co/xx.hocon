@@ -32,7 +32,7 @@ It does not model:
 - the numeric-key object-to-list conversion in §1.3;
 - `${X[]}`, `include required(...)` and other include qualifiers;
 - triple-quoted string edge cases;
-- whitespace inside a key (`a b = 1`, `a. b = 1`, S12.4): a parse error, for every whitespace character. Its whitespace is otherwise the set of `docs/resolution-model.md` §1.3 (`WS`), in the lexer, in §1.3 rule 3 and in the trim of a substitution path.
+- whitespace inside a key (`a b = 1`, `a. b = 1`, S12.4): a parse error, for every whitespace character. Its whitespace is otherwise the set of `docs/resolution-model.md` §1.3 (`WS`), in the lexer, in §1.3 rule 3 and in the trim of a substitution path's two ends (whitespace inside the path, next to a dot too, is part of a segment, as in Lightbend).
 
 A sidecar case must not need any of these. The generator fails on any model parse error, internal error or missing include target, which catches the syntax ones; the conversion is not detected, so do not write a sidecar case that concatenates a numeric-key object with a list.
 

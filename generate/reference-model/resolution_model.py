@@ -478,6 +478,7 @@ class P:
         while s.peek() != '"':
             c = s.peek()
             if c == '' or c == '\n': s.err('unterminated string')
+            if c < ' ': s.err('raw control character in a quoted string')   # S1.2.4 [LB Tokenizer.java:505-507]
             if c == '\\' and s.peek(1) == 'u':
                 out += s.unicode_escape()
             elif c == '\\': out += {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f'}.get(s.peek(1), s.peek(1)); s.i += 2
@@ -513,8 +514,10 @@ class P:
             elif c == '$' and s.peek(1) == '{':
                 s.i += 2; opt = False
                 if s.peek() == '?': opt = True; s.i += 1
-                j = s.t.index('}', s.i); expr = s.t[s.i:j].strip(WS_CHARS); s.i = j + 1
-                if expr.replace(' ', '').endswith('[]'): s.err('${X[]} list expansion is not modelled')
+                j = s.t.index('}', s.i); expr = s.t[s.i:j]; s.i = j + 1
+                if '\n' in expr: s.err('newline in a substitution path')    # [LB: BadPath]
+                expr = expr.strip(WS_CHARS)       # only the whole expression's ends: whitespace next to a dot stays
+                if ''.join(ch for ch in expr if not is_ws(ch)).endswith('[]'): s.err('${X[]} list expansion is not modelled')
                 pieces.append(Subst(tuple(split_path(expr)), opt, 0))
             else:
                 j = s.i
@@ -534,33 +537,28 @@ class P:
             if s.peek() == ']': s.i += 1; return Lst(items)
             items.append(s.value(path))
 
-def segment(parts):
-    """A path segment from its parts [text, quoted]: whitespace (is_ws) is trimmed from its unquoted ends
-    only. A quoted part is kept as decoded, whitespace included (`${" a"}` is the key " a")."""
-    if parts and not parts[0][1]: parts[0][0] = parts[0][0].lstrip(WS_CHARS)
-    if parts and not parts[-1][1]: parts[-1][0] = parts[-1][0].rstrip(WS_CHARS)
-    return ''.join(t for t, _ in parts)
-
 def split_path(expr):
-    out = []; parts = []; i = 0
+    """The segments of a substitution path whose ends are already trimmed. Whitespace inside it is part of
+    a segment, next to a dot too (`${a. b}` is a." b"), as Lightbend keeps the whitespace between tokens."""
+    out = []; cur = ''; i = 0
     while i < len(expr):
         c = expr[i]
         if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
-            q = P(expr, '<path>'); q.i = i; parts.append([q.qstring(), True]); i = q.i
-        elif c == '.': out.append(segment(parts)); parts = []; i += 1
+            q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
+        elif c == '.': out.append(cur); cur = ''; i += 1
         else:
-            if parts and not parts[-1][1]: parts[-1][0] += c
-            else: parts.append([c, False])
-            i += 1
-    out.append(segment(parts))
+            k = i
+            while i < len(expr) and expr[i] not in '".': i += 1
+            cur += expr[k:i]
+    out.append(cur)
     return out
 
-NUM = re.compile(r'^-?\d+(\.\d+)?([eE][+-]?\d+)?$')
+NUM = re.compile(r'^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$')     # ASCII digits only
 def unquoted(t):
     if t == 'true': return Scalar('bool', True, t)
     if t == 'false': return Scalar('bool', False, t)
     if t == 'null': return Scalar('null', None, t)
-    if NUM.match(t): return Scalar('num', json.loads(t), t)
+    if NUM.match(t): return Scalar('num', int(t) if re.fullmatch(r'-?[0-9]+', t) else float(t), t)   # 01 is 1 (leading-zero-value/)
     return Scalar('str', t, t, False)
 
 def to_string(v):
@@ -621,7 +619,7 @@ def join_weight(pieces):
 # §1.3 whitespace: exactly the 29 code points of Lightbend's ConfigImplUtil.isWhitespace [LB 1.4.10
 # ConfigImplUtil.java:104-121: ' ', '\n', U+00A0, U+2007, U+202F, U+FEFF, then Character.isWhitespace],
 # enumerated over U+0000-U+10FFFF on JDK 17, 21 and 26 (#168). Every whitespace decision of the model uses
-# it: the lexer (newline is '\n' alone), §1.3 rule 3, and the trim of substitution paths. Not
+# it: the lexer (newline is '\n' alone), §1.3 rule 3, and the trim of a substitution path's two ends. Not
 # str.isspace() or str.strip(): Python adds U+0085 (NEL), which Lightbend reads as text, and strip() also
 # leaves U+FEFF.
 WS = frozenset('\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \u00a0\u1680' + ''.join(map(chr, range(0x2000, 0x200b)))

@@ -144,11 +144,11 @@ public class GenerateExpected {
         // Whitespace predicate (xx.hocon#168): Lightbend's ConfigImplUtil.isWhitespace is exactly 29 code
         // points (docs/resolution-model.md §1.3). U+0085 (NEL) is not one of them: it is unquoted text
         // wherever it appears (E1), so a run ending in NEL keeps it (wp03-wp10). wp11-wp16 pin the other
-        // classes in the set, each in the same five positions (end of a key and of a value, between two
+        // classes in the set, each in the same six positions on five lines (end of a key and of a value, between two
         // lists, around a substitution path, inside a value, between two objects): U+00A0 (no-break,
         // which Java's own isWhitespace leaves out), U+3000 (Zs), U+2028 (Zl, not a newline), U+001C (C0
         // separator), U+FEFF (BOM mid-document) and CR (whitespace, not a newline). The .conf files hold
-        // the raw characters (wp16: raw CR, CRLF at line ends) -- edit them with a script, not an editor.
+        // the raw characters (wp16: raw CR; a line whose value ends in CR ends in CR LF) -- edit them with a script, not an editor.
         "whitespace-predicate/wp03-nel-end-of-value.conf",
         "whitespace-predicate/wp04-nel-end-of-key.conf",
         "whitespace-predicate/wp05-nel-after-number.conf",
