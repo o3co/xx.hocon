@@ -123,7 +123,7 @@ Per-impl conformance tests do:
 3. **Execute `build` steps** in order, maintaining a name→artifact map.
 4. **Validate `expect`**:
    - For `outcome: success`: the final artifact (named `result` if present, else the last step's output) must succeed all `getter` assertions and (if `json` provided) JSON-equal the expected.
-   - **Getter assertions** probe with the string getter first, as `DeferredResolutionRunner` probes Lightbend: an object, a list, or a kept stack whose top entry is an object is `expectError: TypeError` (Lightbend's WrongType), resolved or not; any other value kept unresolved is `expectError: NotResolved`; a path passes through an object or the top object of a kept stack. See docs/fixture-conventions.md "Scenario YAML fixtures".
+   - **Getter assertions** probe with the string getter first, as `DeferredResolutionRunner` probes Lightbend: an object, a list, or a kept stack whose top entry is an object is `expectError: TypeError` (Lightbend's WrongType), resolved or not; any other value kept unresolved is `expectError: NotResolved`; a path passes through an object, and through the top object of a kept stack only where the key's stack there ignores fallbacks (otherwise NotResolved). See docs/fixture-conventions.md "Scenario YAML fixtures".
    - For `outcome: error`: the build step at index `errorAt` (or any step, if `errorAt` omitted) must throw an error mapped to `errorCategory`. `errorContains` is substring-matched against the error message.
 
 ## Generator behaviour (DeferredResolutionRunner)

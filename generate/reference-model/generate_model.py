@@ -209,24 +209,30 @@ def read_scenario(path):
 
 
 def getter(out, segs):
-    """What the runner's getter probe sees at the dotted path (docs/fixture-conventions.md "Scenario YAML
-    fixtures", as DeferredResolutionRunner probes Lightbend: the string getter first). An object, a list or
-    a kept stack whose top entry is an object is TypeError, resolved or not; any other value kept
-    unresolved (a substitution, a kept concatenation, a kept stack of other entries) is NotResolved; a
-    scalar is its value. A path passes through an object, or through the top object of a kept stack."""
-    v = out
+    """What the runner's getter probe sees at the dotted path (docs/fixture-conventions.md "Getter
+    assertions", as DeferredResolutionRunner probes Lightbend: the string getter first). The final value:
+    an object, a list, or a kept stack whose top entry is an object is TypeError, resolved or not; any
+    other value kept unresolved is NotResolved; a scalar is its value. On the way there, a path passes
+    through an object; through a kept stack whose top entry is an object only where the key's stack in
+    that object ignores fallbacks (Lightbend's peek, J7), and is NotResolved otherwise."""
+    cont = [out]                                   # the entries the next key is looked up in
     for i, seg in enumerate(segs):
-        f = v.get_field(seg) if isinstance(v, model.Obj) else None
-        if f is None: return 'missing'
+        if len(cont) > 1:                          # a kept stack with an object on top
+            f = cont[0].get_field(seg)
+            if f is None or not model.ignores_stack(f.stack): return 'expectError: NotResolved'
+        else:
+            f = cont[0].get_field(seg) if isinstance(cont[0], model.Obj) else None
+            if f is None: return 'missing'
         st = f.stack
-        if i < len(segs) - 1:
-            if isinstance(st[0], model.Obj): v = st[0]; continue
-            return 'expectError: NotResolved' if not model.field_resolved(f) else 'missing'
-        if len(st) > 1: return 'expectError: TypeError' if isinstance(st[0], model.Obj) else 'expectError: NotResolved'
-        x = st[0]
-        if isinstance(x, (model.Obj, model.Lst)): return 'expectError: TypeError'
-        if isinstance(x, model.Scalar): return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
-        return 'expectError: NotResolved'
+        if i == len(segs) - 1:
+            if len(st) > 1: return 'expectError: TypeError' if isinstance(st[0], model.Obj) else 'expectError: NotResolved'
+            x = st[0]
+            if isinstance(x, (model.Obj, model.Lst)): return 'expectError: TypeError'
+            if isinstance(x, model.Scalar): return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
+            return 'expectError: NotResolved'
+        if isinstance(st[0], model.Obj): cont = list(st) if len(st) > 1 else [st[0]]; continue
+        if len(st) > 1 or not isinstance(st[0], (model.Scalar, model.Lst)): return 'expectError: NotResolved'
+        return 'missing'
 
 
 def check_scenario(path, rel):
