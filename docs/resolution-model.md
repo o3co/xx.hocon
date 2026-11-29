@@ -57,7 +57,7 @@ A slot has a **path**, which is the full key path from the document root. Slots 
 
 Pieces are joined left to right. Each step joins the last built value `L` with the next piece `R` [LB ConfigConcatenation.java:94-143]:
 
-0. If one side is an object and the other a list, the object is first converted to a list by the S15 numeric-key conversion (S15.3–S15.5: non-integer keys are ignored, and there is no conversion when no eligible key remains), as in `numeric-obj-array/`. [LB ConfigConcatenation.java:98-104, DefaultTransformer]
+0. If one side is an object and the other a list, the object is first converted to a list by the S15 numeric-key conversion (S15.3–S15.5: non-integer keys are ignored, and there is no conversion when no eligible key remains, so an empty object or one without an index key falls through to rule 4, a WrongType error), as in `numeric-obj-array/`. An index key is a canonical non-negative decimal integer within Java's `int` range. **Exception to Lightbend** (extra-spec-conventions E2, E3, E4): `00`, `+1` and `-0` are not index keys, and only ASCII digits count; Lightbend's `Integer.parseInt` takes all of these. The items are the keys' values in index order, gaps closed (S15.6, S15.7). Each join converts on its own, so in `{"0":"x"} [y] {"0":"z"}` the two objects never merge (na18). [LB ConfigConcatenation.java:98-104, DefaultTransformer]
 1. `L` and `R` are both objects: the result is `fallback([R], [L])` (§2.1). The right piece is on top.
 2. `L` and `R` are both lists: the result is their concatenation.
 3. `L` is a list or an object, and `R` is an unquoted string that is **whitespace only** (every character is whitespace, as defined below) [LB ConfigImplUtil.unicodeTrim]: `R` is dropped. Any other text after a list or an object (`[1] s`, `{ b: 1 } x`, a substituted `s`) falls through to rule 4 and is a WrongType error. This applies to the parse-time joins of §1.4 and to the resolve-time joins alike [E5; LB 1.4.10 ConfigConcatenation.java:84-89, 114-116, lightbend/config#862]. 1.4.9 dropped any unquoted text here (zig 051 resolved); 1.4.10 rejects it (zig 051 and 067 are errors).
@@ -601,7 +601,7 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
   - For each concatenation that is resolved (not a §5.2 memo hit) and has at least one piece left after §1.3's omissions of MISSING pieces, before it is joined, the sum over its pieces of the following. A whitespace piece that §1.3 rule 3 drops (one that follows a list or an object) counts nothing, so widening that whitespace never changes an outcome.
     - for a scalar, its own weight;
     - for a list, 1 plus its number of items;
-    - for an object, 1.
+    - for an object, 1 (also an object that §1.3 rule 0 converts to a list: pieces are weighed before they are joined).
   - For each unrestricted lookup that finishes with a value (not MISSING, not an error), the written-out weight of that value. The §5.5 rewrite of an unrestricted result only clears flags, so the value weighs the same before and after it. A restricted lookup's value is not charged (the lookup itself still counts toward L).
   - The limit is **B = 10,000 × V**. It has no cap.
 

@@ -1,0 +1,2 @@
+Exception class: com.typesafe.config.ConfigException$WrongType
+Message: ../testdata/hocon/numeric-obj-array/na16-concat-no-eligible.conf: 3: Cannot concatenate object or list with a non-object-or-list, SimpleConfigObject({"foo":"x"}) and SimpleConfigList(["a"]) are not compatible

@@ -71,6 +71,13 @@ public class GenerateExpected {
         "numeric-obj-array/na10b-minus-zero.conf",
         "numeric-obj-array/na11-overflow.conf",
         "numeric-obj-array/na12-no-eligible.conf",
+        // §1.3 rule 0 at concat time (resolution-model.md): direct objects on either side of a list
+        // (na13, na14; na03a/na03b substitute them), a substituted object in index order (na15), and a
+        // list between two objects (na18). Errors: na16, na17.
+        "numeric-obj-array/na13-concat-direct-obj-left.conf",
+        "numeric-obj-array/na14-concat-direct-obj-right.conf",
+        "numeric-obj-array/na15-concat-index-order.conf",
+        "numeric-obj-array/na18-concat-list-between-objects.conf",
         // concat-errors success fixtures (regression guards: ce09 S15 bridge, ce15 optional-omission)
         "concat-errors/ce09-numeric-obj-still-works.conf",
         "concat-errors/ce15-optional-missing-suppresses-pair.conf",
@@ -713,6 +720,10 @@ public class GenerateExpected {
     // (no exact message matching required). Shared convention for clusters 3b, 3c, 3e, 3f
     // and any future cluster using the .error sidecar pattern (see docs/fixture-conventions.md).
     static final String[] SIDECAR_ERROR_CONFS = {
+        // §1.3 rules 0 and 4: an object with no index key (na16) or an empty object (na17) next to
+        // a list is not converted, and the join is a WrongType error, as in Lightbend.
+        "numeric-obj-array/na16-concat-no-eligible.conf",
+        "numeric-obj-array/na17-concat-empty-object.conf",
         // S11.7 empty path segments in KEY position (xx.hocon#68). The spec's own
         // examples: "`a..b` is invalid", "a path that starts or ends with a `.` is
         // invalid". pe07 (quoted empty segment, S11.6) is the SUCCESS_CONFS guard,

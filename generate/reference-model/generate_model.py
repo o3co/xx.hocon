@@ -10,6 +10,11 @@ A sidecar may also sit next to a deferred-resolution scenario (`<name>.yaml`, E1
 `lightbendSkip: true`. Its expectation is in the YAML itself (`expect:`), so nothing is written:
 the script only checks that the model gives that outcome (see read_scenario for the subset).
 
+A group listed in LIGHTBEND_CHECKED_GROUPS is checked the other way round: its cases are Lightbend's
+(GenerateExpected lists them), and the model must give each case's Lightbend-generated expected file.
+Nothing is written for them. This is how a rule the model lacks is caught (§1.3 rule 0 was missing
+while no case checked it).
+
 Usage (from the repository root):
   python3 generate/reference-model/generate_model.py           # write
   python3 generate/reference-model/generate_model.py --check   # fail if a file would change
@@ -23,6 +28,15 @@ EXPECTED = os.path.join(ROOT, 'expected', 'hocon')
 GENERATE_EXPECTED = os.path.join(ROOT, 'generate', 'src', 'main', 'java', 'GenerateExpected.java')
 KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-J8', 'o3co-J10', 'o3co-limit', 'pending-step-b'}
 MARKER = 'Exception class: o3co reference model (generate/reference-model, not Lightbend)'
+# Lightbend-aligned groups checked against their Lightbend-generated expected files (nothing written).
+# Every .conf in the group must be listed in GenerateExpected.java and have an `-expected.json` or `.error`.
+LIGHTBEND_CHECKED_GROUPS = ('numeric-obj-array',)
+# The model's error text for each Lightbend exception class a checked group's `.error` may name.
+LB_ERROR_PREFIX = {
+    'com.typesafe.config.ConfigException$WrongType': 'WrongType:',
+    'com.typesafe.config.ConfigException$NotResolved': 'NotResolved:',
+    'com.typesafe.config.ConfigException$UnresolvedSubstitution': 'UnresolvedSubstitution:',
+}
 
 spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
 model = importlib.util.module_from_spec(spec)
@@ -293,6 +307,48 @@ def check_scenario(path, rel):
     print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
 
 
+def check_lightbend_group(group, lightbend_listed):
+    """The model must give every case of a Lightbend-aligned group its Lightbend-generated expected file:
+    the same JSON, or an error of the class its `.error` names. Any other layout of the group's files fails:
+    a .conf without exactly one expected file, an expected file without its .conf. A case with an
+    .expectation.md is the model's own (an o3co decision Lightbend does not share, such as E2-E4): main()
+    writes and checks it, and it is skipped here. Returns the number of cases checked."""
+    d = os.path.join(TESTDATA, group)
+    if not os.path.isdir(d): fail('LIGHTBEND_CHECKED_GROUPS: %s is not a group under testdata/hocon/' % group)
+    confs = sorted(f[:-len('.conf')] for f in os.listdir(d) if f.endswith('.conf')
+                   and not os.path.exists(os.path.join(d, f[:-len('.conf')] + '.expectation.md')))
+    exp_dir = os.path.join(EXPECTED, group)
+    for f in sorted(os.listdir(exp_dir)) if os.path.isdir(exp_dir) else []:
+        m = re.match(r'^(.*?)(-expected\.json|\.error)$', f)
+        if m and not os.path.exists(os.path.join(d, m.group(1) + '.conf')): fail('%s/%s: an expected file without its .conf' % (group, f))
+    n = 0
+    for name in confs:
+        rel = '%s/%s.conf' % (group, name)
+        if rel not in lightbend_listed: fail('%s is in a Lightbend-checked group but not listed in GenerateExpected.java' % rel)
+        json_path = os.path.join(exp_dir, name + '-expected.json')
+        err_path = os.path.join(exp_dir, name + '.error')
+        if os.path.exists(json_path) == os.path.exists(err_path):
+            fail('%s: needs exactly one Lightbend-generated expected file (-expected.json or .error; run make generate)' % rel)
+        result, notes = model.run_file(os.path.join(d, name + '.conf'))
+        if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
+        if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
+            fail('%s: the model cannot evaluate this case (%s)' % (rel, result))
+        if os.path.exists(json_path):
+            want = json.dumps(json.load(open(json_path, encoding='utf-8')), sort_keys=True)
+            got = result if isinstance(result, str) else strict_json(result, rel)
+            if got != want: fail('%s: Lightbend gives %s, the model gives %s' % (rel, want, got))
+        else:
+            first = open(err_path, encoding='utf-8').readline().strip()
+            if not first.startswith('Exception class: '): fail('%s: %s does not start with "Exception class: "' % (rel, err_path))
+            cls = first[len('Exception class: '):]
+            if cls not in LB_ERROR_PREFIX: fail('%s: Lightbend error class %r has no model category' % (rel, cls))
+            if not (isinstance(result, str) and result.startswith('ERR ' + LB_ERROR_PREFIX[cls])):
+                fail('%s: Lightbend gives %s, the model gives %s' % (rel, cls, result))
+        print('OK (reference model, checked against Lightbend): %s' % rel)
+        n += 1
+    return n
+
+
 def main():
     check = '--check' in sys.argv[1:]
     lightbend_listed = set(re.findall(r'"([^"]+\.conf)"', open(GENERATE_EXPECTED, encoding='utf-8').read()))
@@ -369,8 +425,10 @@ def main():
 
     if check and changed:
         fail('out of date: ' + ', '.join(changed) + ' (run make generate-model)')
-    print('Done. %d expectation(s); %d written%s; %d scenario(s) checked.'
-          % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios))
+    # Only with --check: the Lightbend files come from `make generate`, which write mode must not depend on.
+    lightbend_checked = sum(check_lightbend_group(g, lightbend_listed) for g in LIGHTBEND_CHECKED_GROUPS) if check else 0
+    print('Done. %d expectation(s); %d written%s; %d scenario(s) checked; %d Lightbend case(s) checked.'
+          % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios, lightbend_checked))
 
 
 if __name__ == '__main__':

@@ -2,8 +2,9 @@
 """Reference model of docs/resolution-model.md: an expectation generator, NOT a HOCON implementation.
 
 It exists to compute the expected value of fixtures whose answer is an E23 / o3co decision
-(see README.md). It parses only the HOCON subset those fixtures use, and it must never be used
-for a case whose answer comes from Lightbend.
+(see README.md). It parses only the HOCON subset those fixtures use, and it must never write the
+expected file of a case whose answer comes from Lightbend. It is checked against such cases
+(generate_model.py LIGHTBEND_CHECKED_GROUPS), which writes nothing.
 
 Usage: python3 resolution_model.py file.conf [...]
 Prints one JSON line per file: {"file":..., "result": <json or "ERR ...">, "notes": [...]}
@@ -639,8 +640,43 @@ WS_CHARS = ''.join(sorted(WS))
 WS_NOT_NL = WS_CHARS.replace('\n', '')
 def is_ws(c): return c in WS
 
+# §1.3 rule 0: the S15 numeric-key conversion of an object next to a list. A key is an index when it is a
+# canonical non-negative decimal integer within Java's int range (S15.5, and E2-E4: `00`, `+1` and `-0` are
+# not indexes; Lightbend's Integer.parseInt also takes those, and non-ASCII digits, which o3co does not).
+INDEX_KEY = re.compile(r'(?:0|[1-9][0-9]{0,9})\Z')   # at most 10 digits: int() never sees a huge key
+INDEX_MAX = 2 ** 31 - 1
+def is_index_key(k): return INDEX_KEY.match(k) is not None and int(k) <= INDEX_MAX
+
+def numeric_object_to_list(o):
+    """The list an object converts to (S15.3-S15.7), or None when no key is an index (S15.4, S15.5: the join
+    then fails as rule 4 says). Items in index order, gaps closed (S15.6, S15.7). An item is the key's value.
+    While resolving, a stack of several entries (a value kept unresolved, §8.2) stays one item, as Lightbend
+    keeps its delayed merge; under allowUnresolved an item may also be a substitution left as itself, as
+    Lightbend keeps its ConfigReference (such results are never written out). While parsing, a stack of
+    several entries (`{"0":1,"0":${?x}}`) would have to become one item resolved as a stack, which the model
+    does not represent: it refuses the case (README, "does not model").
+    [LB 1.4.10 DefaultTransformer.java:83-110]"""
+    idx = []
+    for k in o.keys():
+        if is_index_key(k): idx.append((int(k), k))
+    if not idx: return None
+    items = []
+    for _, k in sorted(idx):
+        st = o.get_field(k).stack
+        if len(st) == 1: items.append(st[0])
+        elif PHASE[0] == 'resolve': items.append(Partial(list(st)))
+        else: raise HardError('internal: not modelled: §1.3 rule 0 while parsing, with an index key of several '
+                              'entries (%r); Lightbend keeps them as one delayed-merge item' % k)
+    return Lst(items)
+
 def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
     left = builder[-1]
+    if isinstance(left, Obj) and isinstance(right, Lst) or isinstance(left, Lst) and isinstance(right, Obj):
+        obj = left if isinstance(left, Obj) else right   # rule 0
+        conv = numeric_object_to_list(obj)
+        if conv is not None:
+            if obj is left: left = builder[-1] = conv
+            else: right = conv
     if isinstance(left, Obj) and isinstance(right, Obj):
         st = fallback([right], [left])
         if len(st) != 1: raise HardError('internal: unresolved object concatenation')
@@ -933,7 +969,7 @@ class Resolver:
         elif any(isinstance(x, (Unres, Partial)) for x in out):
             # §8.2: kept, not joined, when a piece is an unresolved substitution or a kept stack. (An
             # unresolved object or list is still joined as §1.3 joins it: objects merge, lists
-            # concatenate, and an object next to a list is a type error, as in Lightbend.) It weighs
+            # concatenate, and an object next to a list is converted by rule 0 or is a type error, as in Lightbend.) It weighs
             # 1 + each piece it keeps, each resolved piece on its own, and nothing is charged at a join
             # (§10.3). The joins Lightbend still makes are checked, left to right (check_kept_joins).
             s.check_kept_joins(out)
