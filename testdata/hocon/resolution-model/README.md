@@ -135,9 +135,9 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv114-fo-e23-p2-bfirst` | e23-view-reentry | P2 b-first renamed (b->a, a->b) |
 | `rv115-fo-rq29` | o3co-J2 | rq29 with inner a renamed to z (x resolved before z) |
 | `rv116-pye-19` | e23-view-reentry | window probe `edge.txt` line 19 |
-| `rv117-rv-restricted-dm` | o3co-J1 | lookup into an unresolved object stacked over a scalar |
-| `rv118-rv-restricted-dm2` | o3co-J1 | same, two keys |
-| `rv119-rv-restricted-dm3` | o3co-J1 | same, deeper path |
+| `rv117-rv-restricted-dm` | lightbend (`.error`) | lookup into an unresolved object stacked over a scalar: not found (§11 J1, Lightbend's peek; o3co-J1 "found" until 2026-11-29) |
+| `rv118-rv-restricted-dm2` | lightbend (`.error`) | same, two keys |
+| `rv119-rv-restricted-dm3` | o3co-J1 | same, deeper path: the key's collected stack holds only objects, so it is found (§11 J1) |
 | `rv120-rv-restricted-then-full` | e23-order | Subst first resolved under restriction, then fully |
 | `rv121-e23-x5-pending-step-b` | pending-step-b | E23 "why we diverge" example |
 | `rv122-alias-presence-j2` | o3co-J2 | presence through an already-resolved alias (found in review) |

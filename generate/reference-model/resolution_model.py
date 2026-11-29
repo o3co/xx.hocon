@@ -767,6 +767,9 @@ class Resolver:
         # J7: restricted results computed during such descents, where no full result answered; reused only
         # by them (a separate memo, journalled like the others, §5.4)
         s.rawst, s.rawsub = {}, {}
+        # §3.4 / J1: the paths that Lightbend's peek gave up on, per view: not found (Lightbend's
+        # MemoKey(root, path) keeps the not-found); `peek_nf` marks a give-up in the current descent
+        s.notfound, s.peek_nf = {}, False
 
     def charge(s, w, at):
         s.weight += w
@@ -1021,7 +1024,13 @@ class Resolver:
                     if isinstance(layer, Unres) and i > 0:
                         raise HardError('NotResolved: %s is not available, because a kept unresolved value '
                                         'below it may hold or hide it' % '.'.join(path))
-                    break                                     # J1: a resolved non-object ends the objects
+                    # J1: a resolved non-object ends the objects. When the key's stack collected so far holds a
+                    # non-object entry and does not ignore fallbacks, Lightbend's peek gives up: not found
+                    # [LB 1.4.10 ConfigDelayedMergeObject.java:263-275, 296-316]
+                    if st is not None and not ignores_stack(st) and not all(isinstance(x, Obj) for x in st):
+                        s.peek_nf = True
+                        return None
+                    break
                 f = layer.get_field(key)
                 if f is None: continue
                 step(len(f.stack))
@@ -1032,6 +1041,17 @@ class Resolver:
         return None
 
     def find(s, path, view, S):                           # §3.3; returns (slot or None, reached EMPTY?)
+        # J1: a path that the peek gave up on in this view stays not found [LB ResolveContext.java:149-227,
+        # MemoKey(root, path)]: keyed by (path, view), never a value, and journalled like the memos (§5.3, §5.4)
+        pk = (tuple(path), view.key)
+        if pk in s.notfound: return None, False
+        s.peek_nf = False
+        F, e = s.descend(path, view, S)
+        if F is None and s.peek_nf: s.remember(s.notfound, pk, True)
+        s.peek_nf = False
+        return F, e
+
+    def descend(s, path, view, S):
         F = s.root.fields.get(path[0])
         if F is None: return None, False
         for i in range(len(path)):
@@ -1046,7 +1066,7 @@ class Resolver:
                 # again from the root with no full result answering a restricted request at any level, so
                 # what was resolved first does not matter.
                 s.raw += 1
-                try: return s.find(path, view, S)
+                try: return s.descend(path, view, S)
                 finally: s.raw -= 1
             if v is MISSING: return None, False
             F = s.child(v, path[i+1], F.path + (path[i+1],))

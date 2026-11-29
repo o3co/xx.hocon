@@ -121,6 +121,15 @@ REPINS = [
     'goes from a CycleError to Lightbend\'s unresolved value (#161); 45 kept forms only (42 agrees, 3 #162). '
     'Fixes (3) and (4) both change the kept form of 5 documents, so the per-fix counts sum to 119. '
     'No outcome moves away from a stable Lightbend answer.',
+    '2026-11-29 (§11 J1 replaced by Lightbend\'s peek, "v5", user decision): a lookup through a partial stack whose '
+    'key\'s collected stack holds a non-object entry is not found, and the not-found is kept per (path, view) '
+    '(§3.4). 659 strict and 653 allowUnresolved outcomes (ts249 481 / 485, i10-deep-path 135 / 124, j10-document-list '
+    '17 / 17, i1-lazy-merge 15 / 14, i8-parse-writes 6 / 6, i3-look-back 5 / 5, i2-restricted-overlay 0 / 1, '
+    'i6-overlay-keys 0 / 1). Strict: 491 error categories (mostly a CycleError that becomes Lightbend\'s '
+    'ResolveError), 114 values that become Lightbend\'s ResolveError, 15 errors that become values, 39 other values. '
+    'Judged against Lightbend with its 52 renamings: strict stable +153 -1 (C_04542, E23 rule 0, stated), '
+    'name-dependent +6 -1; allowUnresolved stable +239 -1 (C_04542), name-dependent +276 -2 (422 cycle errors '
+    'become kept unresolved documents, as Lightbend loads them). #157: 101 of 106 reach Lightbend.',
 ]
 
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and

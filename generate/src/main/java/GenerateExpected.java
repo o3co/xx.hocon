@@ -772,6 +772,10 @@ public class GenerateExpected {
         "resolution-model/rv161-multi-entry-restricted-result-walked-again.conf",
         // rv165: §11 J10's document-list shape; the error is Lightbend's unresolved ${m}
         "resolution-model/rv165-document-list-copy-count-error-category.conf",
+        // rv117, rv118: §11 J1 (v5, 2026-11-29): a lookup through a partial stack whose key's collected stack
+        // holds a non-object entry is not found, as Lightbend's peek gives up (rv119, all objects, stays o3co-J1)
+        "resolution-model/rv117-rv-restricted-dm.conf",
+        "resolution-model/rv118-rv-restricted-dm2.conf",
         "resolution-model/rv021-fo-rv-restricted-then-full.conf",
         "resolution-model/rv033-pye-13.conf",
         "resolution-model/rv034-pye-14.conf",
