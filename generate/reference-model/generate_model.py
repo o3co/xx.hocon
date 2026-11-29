@@ -280,7 +280,7 @@ def check_scenario(path, rel):
     if outcome == 'error':
         ok = isinstance(result, str) and category_matches(want, result[len('ERR '):])
     else:
-        ok = not isinstance(result, str) and json.dumps(result, sort_keys=True) == json.dumps(want, sort_keys=True)
+        ok = not isinstance(result, str) and json.dumps(result, sort_keys=True, allow_nan=False) == json.dumps(want, sort_keys=True)
     if not ok:
         fail('%s: the scenario expects %s %s, the model gives %s' % (rel, outcome, want, result))
     print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
@@ -318,7 +318,7 @@ def main():
             if is_err and result.startswith(('ERR parse', 'ERR internal')):
                 fail('%s: the model cannot evaluate this case (%s); it is outside the modelled subset' % (rel, result))
             if fields['kind'] == 'pending-step-b':
-                got = 'ERR' if is_err else json.dumps(result, sort_keys=True)
+                got = 'ERR' if is_err else json.dumps(result, sort_keys=True, allow_nan=False)
                 want = fields['interim'] if fields['interim'] == 'ERR' else json.dumps(json.loads(fields['interim']), sort_keys=True)
                 if got != want:
                     fail('%s: the model gives %s for the interim, the sidecar records %s' % (rel, got, fields['interim']))
@@ -336,7 +336,7 @@ def main():
         err_path = os.path.join(out_dir, name + '.error')
         if kind == 'json':
             path, other = json_path, err_path
-            text = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+            text = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + '\n'
         else:
             path, other = err_path, json_path
             text = MARKER + '\nMessage: ' + value[len('ERR '):] + '\n'
