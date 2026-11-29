@@ -10,7 +10,7 @@ Prints one JSON line per file: {"file":..., "result": <json or "ERR ...">, "note
 The environment is empty (the fixtures are hermetic); run_file(path, env) takes one for tests.
 Section numbers in comments (§n) refer to docs/resolution-model.md.
 """
-import json, os, sys, re
+import json, math, os, sys, re
 from collections import deque
 
 # ================================================================ §1 values
@@ -514,9 +514,8 @@ class P:
             elif c == '$' and s.peek(1) == '{':
                 s.i += 2; opt = False
                 if s.peek() == '?': opt = True; s.i += 1
-                j = s.t.index('}', s.i); expr = s.t[s.i:j]; s.i = j + 1
-                if '\n' in expr: s.err('newline in a substitution path')    # [LB: BadPath]
-                expr = expr.strip(WS_CHARS)       # only the whole expression's ends: whitespace next to a dot stays
+                j = s.t.index('}', s.i)
+                expr = s.t[s.i:j].strip(WS_NOT_NL); s.i = j + 1   # only the ends: whitespace next to a dot stays
                 if ''.join(ch for ch in expr if not is_ws(ch)).endswith('[]'): s.err('${X[]} list expansion is not modelled')
                 pieces.append(Subst(tuple(split_path(expr)), opt, 0))
             else:
@@ -549,6 +548,7 @@ def split_path(expr):
         else:
             k = i
             while i < len(expr) and expr[i] not in '".': i += 1
+            if '\n' in expr[k:i]: raise SyntaxError('newline in a substitution path')   # [LB: BadPath]
             cur += expr[k:i]
     out.append(cur)
     return out
@@ -558,7 +558,12 @@ def unquoted(t):
     if t == 'true': return Scalar('bool', True, t)
     if t == 'false': return Scalar('bool', False, t)
     if t == 'null': return Scalar('null', None, t)
-    if NUM.match(t): return Scalar('num', int(t) if re.fullmatch(r'-?[0-9]+', t) else float(t), t)   # 01 is 1 (leading-zero-value/)
+    if NUM.match(t):
+        v = int(t) if re.fullmatch(r'-?[0-9]+', t) else float(t)        # 01 is 1 (leading-zero-value/)
+        try: finite = math.isfinite(float(v))
+        except OverflowError: finite = False
+        if not finite: raise SyntaxError('invalid float %r (E19)' % t)   # refused: E19's overflow rule is not modelled
+        return Scalar('num', v, t)
     return Scalar('str', t, t, False)
 
 def to_string(v):
@@ -625,6 +630,7 @@ def join_weight(pieces):
 WS = frozenset('\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \u00a0\u1680' + ''.join(map(chr, range(0x2000, 0x200b)))
                + '\u2028\u2029\u202f\u205f\u3000\ufeff')
 WS_CHARS = ''.join(sorted(WS))
+WS_NOT_NL = WS_CHARS.replace('\n', '')
 def is_ws(c): return c in WS
 
 def join(builder, right):             # §1.3 [LB ConfigConcatenation.join]
