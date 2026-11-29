@@ -1,34 +1,44 @@
 #!/usr/bin/env python3
-"""The sibling gate: 5,000 mutations around the shapes that §10.2 items 8-10 once changed (docs/resolution-model.md §12).
+"""The sibling gate (docs/resolution-model.md §12): generated families of documents around the shapes that
+the §10.2 complexity rules short-circuit, each resolved in strict mode and with allowUnresolved (§8.2).
 
 The 40k fuzz corpus never met these shapes: §10.2 items 9 and 10 changed no document there, while a
-mutation search around ts#249's repros found hundreds (rv159-rv162). This set is therefore part of the
-parity gate. Each document is resolved twice, in strict mode and with allowUnresolved (§8.2), and the
-outcome must equal the one pinned in sibling-gate.json:
+mutation search around ts#249's repros found hundreds (rv159-rv162). The gate is therefore part of the
+parity gate. Every outcome must equal the one pinned in sibling-gate.json:
 
 - strict: a value (a digest of its canonical JSON), or the error category (§0, §12);
 - allowUnresolved: a value (a digest of the kept form, every entry of every kept stack, in order), or
   the error category.
 
-When the file was written, every pinned outcome was the round-2 model's (main 7e50a01, before §10.2
-items 6-10), so the gate also says "items 6-10 change no outcome here". A change that moves an outcome
-must update the file in the same PR and say why (`--write`).
+Families:
+- `ts249`: 5,000 mutations of ts#249's repros (A, B, C, F, E2). Pinned from the round-2 model (main
+  7e50a01), which the current model reproduces on every outcome.
+- `i1-...` to `i10-...`: one family per §10.2 item, about 500 mutations each (seed documents included),
+  building the structure that item short-circuits; `j10-document-list`: 1,000 around §11 J10's shape.
+  Pinned from the current model. FAMILY_NOTES records, per family, how the pinned outcomes compare with
+  the round-2 model and with Lightbend 1.4.10 (the justification of the pin).
 
-The documents are generated, not committed: a fixed seed and the five seed documents below. The file
-records a digest of every document, so a change to the generator is caught before any outcome is read.
+A change that moves an outcome updates sibling-gate.json in the same PR and says why (`--write`).
+`--compare MODEL.py` counts, per family, the outcomes another model file gives differently from the pin
+(this is how the counts in §12 are measured). The documents are generated, not committed (fixed seeds);
+the file records a digest of every document, so a change to a generator is caught before any outcome.
 
 Usage (from the repository root):
-  python3 generate/reference-model/sibling_gate.py           # check (make generate-model-check)
-  python3 generate/reference-model/sibling_gate.py --write   # pin the current outcomes
-  python3 generate/reference-model/sibling_gate.py --dump DIR  # write the documents to DIR, to run elsewhere
+  python3 generate/reference-model/sibling_gate.py                    # check (make generate-model-check)
+  python3 generate/reference-model/sibling_gate.py --write            # pin the current outcomes
+  python3 generate/reference-model/sibling_gate.py --compare FILE.py  # per-family differences of another model
+  python3 generate/reference-model/sibling_gate.py --dump DIR         # write the documents to DIR
 """
 import hashlib, importlib.util, json, os, random, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PINNED = os.path.join(HERE, 'sibling-gate.json')
-spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
-model = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(model)
+def load_model(path):
+    spec = importlib.util.spec_from_file_location('resolution_model', path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+model = load_model(os.path.join(HERE, 'resolution_model.py'))
 
 # ts#249's repros: (a) A and B, (b) C, (d) F (rv159-rv162), and (c) E2 (limit_probes kept_duplicate_object).
 SEEDS = {
@@ -42,6 +52,107 @@ KEYS = ['a', 'b', 'c', 'z']
 SUB = ['x', 'y', 'z']
 VALS = ['{}', '[]', '[[]]', '1', '{x = 1}', '{y = {}}']
 COUNT = 5000
+
+# One family per §10.2 item (and §11 J10's shape): (seed documents, key pool, sub-key pool, extra values).
+FAMILIES = {
+  # item: (seed documents, key pool, sub-key pool, extra values)
+  'i1-lazy-merge': ([['a = ${b} {x = 1}', 'b = {y = ${?a.x}}', 'c = ${a}'],
+                     ['a = {x = {m = 1}}', 'a = ${r}', 'a = {x = ${a.x} {n = 2}}', 'r = {x = {k = 1}}']],
+                    ['a', 'b', 'c', 'r'], ['x', 'y', 'm', 'n'], ['{n = 2}']),
+  'i2-restricted-overlay': ([['r = ${p.k.v}', 'p = ${o}', 'o = ${base}', 'o { u = ${?nope} }', 'base = {k = {v = 1}}'],
+                             ['r = ${p.k}', 'p = ${o}', 'o = ${base}', 'o { k { w = ${?r} } }', 'base = {k = {v = 1}}']],
+                            ['r', 'p', 'o', 'base'], ['k', 'v', 'u', 'w'], ['{v = 2}']),
+  'i3-look-back': ([['a = {}', 'a = ${a} {k = 1}', 'a = ${a} {j = ${a.k}}', 'b = ${a}'],
+                    ['d { x = [] }', 'c = ${d}', 'c { x += 1 }', 'c { x += 2 }', 'e = ${c.x}']],
+                   ['a', 'b', 'c', 'd', 'e'], ['k', 'j', 'x'], ['[0]']),
+  'i4-memo-journal': ([['a = ${?b} {x = 1}', 'b = ${?a} {y = 2}', 'c = ${a.y}', 'd = ${b.x}'],
+                       ['a = [${?b}]', 'b = [${?a}]', 'c = [${a}, ${b}]']],
+                      ['a', 'b', 'c', 'd'], ['x', 'y'], ['[1]']),
+  'i5-patch': ([['r = ${p.k.v}', 'p = ${o}', 'o = {k = {v = ${?q}}, u = ${?nope}}', 'q = 2', 's = ${p.u}'],
+                ['r = ${?p.k.v}', 'p = ${o}', 'o = {k = {v = 1}}', 'o.k.v = ${?q}', 'q = ${r}']],
+               ['r', 'p', 'o', 'q', 's'], ['k', 'v', 'u'], ['{v = 3}']),
+  'i6-overlay-keys': ([['b0 = {x = 0}', 'b1 = ${b0} {x = 1}', 'b2 = ${b1} {y = ${b2.x}}', 'c = ${b2}'],
+                       ['b2 = ${b1} {x = 2}', 'b1 = ${b0} {y = ${?b2.x}}', 'b0 = {x = 0}', 'c = ${b2.y}']],
+                      ['b0', 'b1', 'b2', 'c'], ['x', 'y'], ['{x = 5}']),
+  'i7-carries': ([['o { a = ${base} }', 'o { a { u = ${?nope} } }', 'base = {k = {v = 1}}', 'p = ${o}', 'r = ${p.a.k.v}'],
+                  ['o = {a = ${base}}', 'o.a.k.w = ${?p.a.k.v}', 'base = {k = {v = 1}}', 'p = ${o}', 'r = ${p.a.k}']],
+                 ['o', 'p', 'r', 'base'], ['a', 'k', 'v', 'u', 'w'], ['{v = 2}']),
+  'i8-parse-writes': ([['a.k = [${?u}]', 'a.k = [${?u}]', 'a = {}', 'a.b += 1', 'u = ${?a.b}'],
+                       ['a = 5', 'a { n { p = 1 } }', 'a.n.z = ${c}', 'c = 7', 'q = ${a}', 'r = ${q.n.p}']],
+                      ['a', 'c', 'q', 'r', 'u'], ['k', 'b', 'n', 'p', 'z'], ['5', '{p = 2}']),
+  'i9-self-fold': ([['c = ${b.x}', 'b.x.z = ${?b}', 'b.x.z = {}', 'b = ${b.x.z}'],
+                    ['b = ${missing}', 'b = {x=1}', 'a = ${b}', 'a = ${b}'],
+                    ['t0 = [${r}]', 'r = 5', 't1 = ${t0}', 't1 = ${t0}', 'o = {x = ${t1}}', 'z = ${?o.x.y}']],
+                   ['a', 'b', 'c', 'o', 't0', 't1', 'z'], ['x', 'y', 'z'], ['[${r}]']),
+  'i10-deep-path': ([['z = ${a.k.k.k}', 'a = {k = {k = {k = 1}}}', 'a.k.k = ${?b}', 'b = {k = 2}'],
+                     ['b.x = ${?a.x}', 'b.x.y = ${b.x}', 'c.x = ${b.x.y}', 'c = ${?b.x.y}', 'b.x.y += ${?c.x.y}', 'a.x = [[]]']],
+                    ['a', 'b', 'c', 'z'], ['k', 'x', 'y'], ['[[]]']),
+  'j10-document-list': ([['d = ${a.x}', 'c.y.x = [${?a.x}]', 'a = ${c.y}', 'c = ${?c}', 'a.x = {y = 1}'],
+                         ['d = ${a}', 'c.y.x = [${?a.x}]', 'a = ${c.y}', 'c = ${?c}', 'a.x = {y = 1}'],
+                         ['a = ${c.y}', 'c.y {x : [${m}]}', 'c : ${?c}', 'c : ${?c}', 'c.y = ${c.y}'],
+                         ['a = ${c.y}', 'c.y {x : [${m}]}', 'c : ${?c}', 'a.x = {y = 1}']],
+                        ['a', 'c', 'd', 'm'], ['x', 'y'], ['[${m}]', '[${?a.x}]']),
+}
+FAMILY_VALS = ['{}', '[]', '[[]]', '1', '{x = 1}', '{y = {}}']
+FAMILY_COUNT, J10_COUNT = 500, 1000
+
+# Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and
+# Lightbend 1.4.10, measured when the families were added (#150). "differ" counts documents whose outcome
+# differs from round-2's (strict / allowUnresolved); "Lightbend" counts strict outcomes equal to Lightbend's
+# (round-2 / pinned).
+FAMILY_NOTES = {
+    'ts249': 'differ 0 / 0; Lightbend 4198 / 4198 of 5000. Equal to round-2 everywhere: items 8-10 change no outcome here.',
+    'i1-lazy-merge': 'differ 0 / 0; Lightbend 450 / 450 of 502.',
+    'i2-restricted-overlay': 'differ 0 / 0; Lightbend 386 / 386 of 502.',
+    'i3-look-back': 'differ 0 / 0; Lightbend 473 / 473 of 502.',
+    'i4-memo-journal': 'differ 0 / 0; Lightbend 459 / 459 of 502.',
+    'i5-patch': 'differ 0 / 0; Lightbend 392 / 392 of 502.',
+    'i6-overlay-keys': 'differ 0 / 12; Lightbend 466 / 466 of 502. The 12 are kept forms only (an unresolved value in round-2, here and in Lightbend).',
+    'i7-carries': 'differ 0 / 0; Lightbend 389 / 389 of 502.',
+    'i8-parse-writes': 'differ 0 / 0; Lightbend 494 / 494 of 502.',
+    'i9-self-fold': 'differ 0 / 0; Lightbend 485 / 485 of 503.',
+    'i10-deep-path': 'differ 0 / 0; Lightbend 347 / 347 of 502.',
+    'j10-document-list': 'differ 162 / 278; Lightbend 728 / 804 of 1004 (Lightbend value -> error: round-2 22, pinned 9; '
+                         'Lightbend error -> value: round-2 11, pinned 14). A document list is folded once (§10.2 item 9); '
+                         'the copy count decides some outcomes through §3.5 (#154).',
+}
+
+
+def family_mutate(r, lines, keys, sub, vals):
+    def rpath(): return '.'.join([r.choice(keys)] + [r.choice(sub) for _ in range(r.choice([0, 1, 1, 2]))])
+    V = FAMILY_VALS + vals
+    lines = list(lines)
+    for _ in range(r.randint(1, 3)):
+        op = r.randrange(9); i = r.randrange(len(lines)); l = lines[i]
+        if op == 0 and len(lines) > 2: del lines[i]
+        elif op == 1: lines.insert(r.randrange(len(lines) + 1), l)
+        elif op == 2:
+            j = r.randrange(len(lines)); lines[i], lines[j] = lines[j], lines[i]
+        elif op == 3: lines[i] = re.sub(r'\$\{(\??)', lambda m: '${' + ('' if m.group(1) else '?'), l, count=1)
+        elif op == 4: lines[i] = re.sub(r'\$\{\??[a-z0-9.]+\}', lambda m: '${' + ('?' if '?' in m.group(0) else '') + rpath() + '}', l, count=1)
+        elif op == 5:
+            m = re.match(r'^([a-z0-9.]+)(\s*(\+?=|:|\{).*)$', l)
+            if m: lines[i] = rpath() + m.group(2)
+        elif op == 6:
+            m = re.match(r'^([a-z0-9.]+)\s*(\+?=|:)\s*(.*)$', l)
+            if m: lines[i] = '%s %s %s' % (m.group(1), m.group(2), r.choice(V + ['${%s%s}' % (r.choice(['', '?']), rpath())]))
+        elif op == 7:
+            m = re.match(r'^([a-z0-9.]+)\s*(\+?=|:)\s*(.*)$', l)
+            if m: lines[i] = '%s %s %s' % (m.group(1), r.choice(['=', '+=', ':']), m.group(3))
+        else: lines.insert(r.randrange(len(lines) + 1), '%s = %s' % (rpath(), r.choice(V + ['${?%s}' % rpath(), '${%s}' % rpath()])))
+    return lines
+
+
+def family_documents():
+    for fi, (fam, (seeds, keys, sub, vals)) in enumerate(sorted(FAMILIES.items())):
+        r = random.Random(1000 + fi); seen = set(); k = 0
+        n = J10_COUNT if fam.startswith('j10') else FAMILY_COUNT
+        for si, sd in enumerate(seeds):                   # the seed documents themselves first
+            d = '\n'.join(sd) + '\n'; seen.add(d); yield '%s_seed%d' % (fam, si), d
+        while k < n:
+            d = '\n'.join(family_mutate(r, seeds[k % len(seeds)], keys, sub, vals)) + '\n'
+            if d in seen: continue
+            seen.add(d); yield '%s_%05d' % (fam, k), d; k += 1
 
 
 def rpath(r):
@@ -80,6 +191,11 @@ def documents():
         d = '\n'.join(mutate(r, SEEDS[s])) + '\n'
         if d in seen: continue
         seen.add(d); yield '%s_%05d' % (s, k), d; k += 1
+    yield from family_documents()
+
+
+def family_of(name):
+    return 'ts249' if name.split('_')[0] in SEEDS else name.rsplit('_', 1)[0]
 
 
 def digest(text): return hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -122,18 +238,21 @@ def outcome(text, allow_unresolved):
 
 
 def main():
+    global model
     args = sys.argv[1:]
     if args[:1] == ['--dump']:
         os.makedirs(args[1], exist_ok=True)
         for name, d in documents():
             with open(os.path.join(args[1], name + '.conf'), 'w') as f: f.write(d)
         return
+    if args[:1] == ['--compare']: model = load_model(os.path.abspath(args[1]))
     got = {name: [digest(d), outcome(d, False), outcome(d, True)] for name, d in documents()}
     if '--write' in args:
         with open(PINNED, 'w') as f:
             json.dump({'about': 'Pinned outcomes of generate/reference-model/sibling_gate.py (docs/resolution-model.md §12): '
-                                '[document digest, strict outcome, allowUnresolved outcome]. Written from the round-2 model '
-                                "(7e50a01)'s outcomes, which the current model reproduces on every document.",
+                                '[document digest, strict outcome, allowUnresolved outcome] per document; per family, why the '
+                                'pin is what it is (FAMILY_NOTES in sibling_gate.py).',
+                       'families': {f: FAMILY_NOTES[f] for f in sorted(FAMILY_NOTES)},
                        'cases': got}, f, indent=0, sort_keys=True)
             f.write('\n')
         print('sibling gate: %d documents pinned' % len(got)); return
@@ -142,6 +261,16 @@ def main():
     gen = [n for n in got if got[n][0] != pinned[n][0]]
     if gen: sys.exit('sibling gate: %d generated documents differ from the pinned ones (e.g. %s): the generator changed' % (len(gen), gen[0]))
     bad = [(n, mode, pinned[n][i], got[n][i]) for n in sorted(got) for i, mode in ((1, 'strict'), (2, 'allowUnresolved')) if got[n][i] != pinned[n][i]]
+    if args[:1] == ['--compare']:
+        per = {}
+        for n, mode, _, _ in bad:
+            c = per.setdefault(family_of(n), [set(), set()]); c[mode != 'strict'].add(n)
+        docs = {}
+        for n in got: docs[family_of(n)] = docs.get(family_of(n), 0) + 1
+        for f in sorted(docs):
+            st, au = per.get(f, [set(), set()])
+            print('%-24s %5d documents: %5d strict, %5d allowUnresolved outcomes differ (%d documents)' % (f, docs[f], len(st), len(au), len(st | au)))
+        return
     for n, mode, want, have in bad[:20]: print('sibling gate: %s (%s): pinned %s, the model gives %s' % (n, mode, want, have), file=sys.stderr)
     if bad: sys.exit('sibling gate: %d outcome(s) changed of %d (run with --dump DIR to get the documents)' % (len(bad), 2 * len(got)))
     print('sibling gate: %d documents x 2 modes, all as pinned' % len(got))
