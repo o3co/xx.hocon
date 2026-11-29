@@ -461,13 +461,20 @@ class P:
         for k, f in sub.fields.items():
             s.write(obj, k, f.stack, path)
     def keypath(s):
-        keys = []; cur = ''
+        keys = []; cur = ''; quoted = False                # quoted: the segment has a quoted part
         while True:
             c = s.peek()
-            if c == '"': cur += s.qstring()
-            elif c == '.': keys.append(cur); cur = ''; s.i += 1
+            if c == '"': cur += s.qstring(); quoted = True
+            elif c == '.':
+                if not cur and not quoted: s.err(EMPTY_SEGMENT)
+                keys.append(cur); cur = ''; quoted = False; s.i += 1
+            elif c == '`': s.err(BACKTICK)
             elif c and not is_ws(c) and c not in ':={}+[],#$"' and not (c == '/' and s.peek(1) == '/'): cur += c; s.i += 1
             else: break
+        if keys and not cur and not quoted:          # a trailing '.': refused where the key ends at its separator;
+            k = s.i                                   # otherwise (`a. b`, `a.${b}`) the key goes on, as before
+            while k < len(s.t) and s.t[k] != '\n' and is_ws(s.t[k]): k += 1
+            if s.t[k:k+1] in (':', '=', '{') or s.t.startswith('+=', k): s.err(EMPTY_SEGMENT)
         keys.append(cur)
         if not keys[0] and len(keys) == 1: s.err('empty key')
         return keys
@@ -503,7 +510,7 @@ class P:
                 return chr(0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00))
         return chr(u)
     def value(s, path):
-        pieces = []
+        pieces = []; toks = []                       # toks: the pieces read as unquoted tokens
         while True:
             c = s.peek()
             if c in ('', '\n', ',', '}', ']') or c == '#' or (c == '/' and s.peek(1) == '/'): break
@@ -517,7 +524,8 @@ class P:
             elif c == '$' and s.peek(1) == '{':
                 s.i += 2; opt = False
                 if s.peek() == '?': opt = True; s.i += 1
-                j = s.t.index('}', s.i)
+                j = s.t.find('}', s.i)
+                if j < 0: s.err('unterminated substitution')   # [LB Tokenizer: "${ was not closed with a }"]
                 expr = s.t[s.i:j].strip(WS_NOT_NL); s.i = j + 1   # only the ends: whitespace next to a dot stays
                 if ''.join(ch for ch in expr if not is_ws(ch)).endswith('[]'): s.err('${X[]} list expansion is not modelled')
                 pieces.append(Subst(tuple(split_path(expr)), opt, 0))
@@ -525,10 +533,23 @@ class P:
                 j = s.i
                 while s.peek() and not is_ws(s.peek()) and s.peek() not in ',}]$"{[#' and not (s.peek() == '/' and s.peek(1) == '/'): s.i += 1
                 if j == s.i: s.err('bad char %r' % c)
-                pieces.append(unquoted(s.t[j:s.i]))
+                t = s.t[j:s.i]
+                if '`' in t: s.err(BACKTICK)
+                if '+' in t and not plus_as_text(t): s.err(PLUS)
+                pieces.append(unquoted(t)); toks.append(pieces[-1])
         while pieces and isinstance(pieces[-1], Ws): pieces.pop()
         while pieces and isinstance(pieces[0], Ws): pieces.pop(0)
         if not pieces: s.err('empty value')
+        # An unquoted token that Lightbend reads otherwise when it can end up the whole value (alone, or next
+        # to only optional substitutions, which may be missing; `${?b}1.` is refused even with b defined): a
+        # whole number within Java's long with an exponent '+' (us35: Lightbend writes `1e+5` as 100000), or
+        # text that Java's parseDouble reads as a number (`1.`, `1.e+5`). Next to anything else, whitespace
+        # included, only the token's text counts, and that is the same.
+        rest = [p for p in pieces if not (isinstance(p, Subst) and p.optional)]
+        if len(rest) == 1 and any(rest[0] is x for x in toks):
+            t = rest[0].text
+            if (rest[0].kind == 'num' and '+' in t and whole_long(float(t))) or TRAILING_DOT.fullmatch(t):
+                s.err(NUMBER_LEX)
         v = make_concat(pieces)
         if isinstance(v, Scalar) and v.kind == 'num' and not finite(v.v):
             s.err('invalid float %r (E19)' % v.text)      # refused: E19's overflow rule is not modelled; as text
@@ -545,17 +566,20 @@ class P:
 def split_path(expr):
     """The segments of a substitution path whose ends are already trimmed. Whitespace inside it is part of
     a segment, next to a dot too (`${a. b}` is a." b"), as Lightbend keeps the whitespace between tokens."""
-    out = []; cur = ''; i = 0
+    out = []; cur = ''; i = 0; quoted = False
     while i < len(expr):
         c = expr[i]
         if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
-            q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
-        elif c == '.': out.append(cur); cur = ''; i += 1
+            q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i; quoted = True
+        elif c == '.':
+            if not cur and not quoted: raise SyntaxError(EMPTY_SEGMENT + ' in a substitution path')
+            out.append(cur); cur = ''; i += 1; quoted = False
         else:
             k = i
             while i < len(expr) and expr[i] not in '".': i += 1
             if '\n' in expr[k:i]: raise SyntaxError('newline in a substitution path')   # [LB: BadPath]
             cur += expr[k:i]
+    if out and not cur and not quoted: raise SyntaxError(EMPTY_SEGMENT + ' in a substitution path')
     out.append(cur)
     return out
 
@@ -564,6 +588,35 @@ def finite(n):
     except OverflowError: return False
 
 NUM = re.compile(r'^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$')     # ASCII digits only
+
+# Lexing the model does not do (docs/resolution-model.md §0: the lexer is out of scope). Where its plain
+# reading of an unquoted token could differ from Lightbend's number lexing or reserved characters, it
+# refuses the input with a parse error instead of giving a value. [LB Tokenizer.java pullNumber,
+# notInUnquotedText; Path / PathParser for empty elements]
+PLUS = "'+' outside quotes is not modelled (number lexing)"
+NUMBER_LEX = 'a number in this form is not modelled (number lexing)'
+BACKTICK = 'a backtick outside quotes is not modelled'
+EMPTY_SEGMENT = "an empty path element (a leading, trailing or doubled '.') is not modelled"
+EXP_PLUS = re.compile(r'-?[0-9]+(\.[0-9]*)?[eE]\+[0-9]+')     # parseDouble takes `1.e+5` too
+TRAILING_DOT = re.compile(r'-?[0-9]+\.([eE][+-]?[0-9]+)?')    # `1.`, `1.e5`: Java's parseDouble reads a number
+
+def whole_long(v):
+    """Lightbend's ConfigNumber.newNumber turns a whole double within long into a long: -2^63 is a long,
+    +2^63 and beyond stay a double (measured on 1.4.10), which the model writes the same way."""
+    return v.is_integer() and -2 ** 63 <= v < 2 ** 63
+
+def plus_as_text(t):
+    """True when the token's only '+' is the exponent sign of the number it starts with, and that number
+    ends where Lightbend's greedy run of number characters ends: then Lightbend's number token and the text
+    after it concatenate into the token's own text, as the model reads it (`1e+5ms`). Any other '+' is a
+    reserved character or a number run Java does not parse (`1+2`, `1e+x`, `1e+5.5`, `x1e+5`). A leading
+    `true`, `false` or `null` (or several) is a token of its own in Lightbend, so the number may start
+    after it. A number run before it (`1true1e+5`) is not looked through: refused, though Lightbend reads text."""
+    while t.startswith(('true', 'false', 'null')):
+        t = t[5:] if t.startswith('false') else t[4:]
+    m = EXP_PLUS.match(t)
+    return bool(m) and t.count('+') == 1 and (m.end() == len(t) or t[m.end()] not in '0123456789eE+-.')
+
 def unquoted(t):
     if t == 'true': return Scalar('bool', True, t)
     if t == 'false': return Scalar('bool', False, t)

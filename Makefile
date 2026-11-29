@@ -1,4 +1,4 @@
-.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate limit-probes-quick sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
+.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate limit-probes-quick refusal-probes sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
 
 generate:
 	cd generate && ./gradlew run
@@ -12,7 +12,7 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check: sibling-gate sibling-lbstatus-check limit-probes-quick
+generate-model-check: sibling-gate sibling-lbstatus-check limit-probes-quick refusal-probes
 	python3 generate/reference-model/generate_model.py --check
 
 # The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
@@ -39,6 +39,10 @@ sibling-lbstatus-check:
 
 limit-probes-quick:
 	python3 generate/reference-model/limit_probes.py --quick
+
+# The inputs the model refuses with a parse error (lexing it does not model), and the nearest ones it reads.
+refusal-probes:
+	python3 generate/reference-model/refusal_probes.py
 
 # Deletes every expected JSON, including the reference model's: run both
 # `make generate` and `make generate-model` afterwards.
