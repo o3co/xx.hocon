@@ -830,9 +830,9 @@ class Resolver:
                 # nothing. Without this, a restricted walk over twice-written aliases of a list kept
                 # both copies at every level (2^n). A value that is not inert is folded again: its
                 # copy can be reached by a look-back (rv159, rv160). Once a value kept unresolved
-                # (§8.2) is met, nothing is skipped: the kept form keeps every entry, as Lightbend
-                # writes it. Membership is by identity in a map, so each step stays O(1).
-                if not kept and not any(isinstance(x, Unres) for x in rs):
+                # (§8.2) is met, nothing after it is skipped: the kept form keeps every entry, as
+                # Lightbend writes it. Membership is by identity in a map, so each step stays O(1).
+                if not kept:
                     rs = [x for x in rs if not (seen.get(id(x)) is x and inert(x))]
                     if not rs: continue
             for x in rs: seen[id(x)] = x
