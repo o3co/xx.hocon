@@ -17,7 +17,8 @@ import java.io.*;
  *   <name>-expected.txt    — success scenario: getter assertions + isResolved record
  *   <name>-expected.error  — error scenario: Category / At / Message
  *   <name>-expected.skip   — lightbendSkip: true — written with reason, runner skips
- *   <name>-expected.UNEXPECTED — outcome mismatch (build threw but expected success, or vice versa)
+ *   <name>-expected.UNEXPECTED — a mismatch with Lightbend (outcome, JSON, isResolved, errorCategory,
+ *                                errorAt, errorContains or a getter); make generate then exits non-zero
  *
  * Scenario YAML schema is defined in testdata/hocon/deferred-resolution/README.md.
  *
@@ -90,6 +91,11 @@ public class DeferredResolutionRunner {
 
         System.out.println();
         System.out.printf("Done. Scenarios OK: %d, Errors: %d, Skipped: %d%n", okCount, errCount, skipCount);
+        if (errCount > 0) {
+            // A schema error (an unknown key, a wrong value type) or an UNEXPECTED
+            // mismatch fails `make generate`, after every scenario has been reported.
+            throw new IllegalStateException(errCount + " deferred-resolution scenario(s) failed; see the Error / UNEXPECTED lines above");
+        }
     }
 
     /**
@@ -103,6 +109,10 @@ public class DeferredResolutionRunner {
         if (doc == null) {
             throw new RuntimeException("Empty/null YAML document in " + yamlFile);
         }
+
+        // Unknown expect / getter keys fail the scenario, skipped ones included:
+        // a key nobody reads would otherwise pass unchecked.
+        rejectUnknownKeys(doc, yamlFile);
 
         // --- lightbendSkip check ---
         Object lightbendSkip = doc.get("lightbendSkip");
@@ -425,6 +435,16 @@ public class DeferredResolutionRunner {
             }
         }
 
+        // Getter verification (hard-fail on mismatch — Lightbend is the truth).
+        for (GetterRecord gr : getterRecords) {
+            if (gr.mismatchExpected != null) {
+                return Result.unexpected(
+                    "getter mismatch in " + yamlFile.getFileName() + " at " + gr.path
+                        + ": scenario expected " + gr.mismatchExpected
+                        + " but Lightbend gave " + gr.result);
+            }
+        }
+
         // Build txt content
         StringBuilder txt = new StringBuilder();
         txt.append("isResolved: ").append(actualIsResolved).append("\n");
@@ -490,25 +510,74 @@ public class DeferredResolutionRunner {
     // Getter runner
     // ---------------------------------------------------------------------------
 
+    private static final List<String> EXPECT_KEYS = List.of(
+        "expectInt", "expectDouble", "expectString", "expectArray", "expectObject", "expectError");
+
+    /**
+     * Runs one getter assertion through Lightbend and compares the result with the
+     * scenario's expectation. The record carries both, so a mismatch (a fixture
+     * value that is not Lightbend's) fails the scenario instead of being written.
+     */
     private static GetterRecord runGetter(Config cfg, Map<String, Object> g, Path yamlFile) {
         String path = getString(g, "path", yamlFile);
+
+        List<String> present = new ArrayList<>();
+        for (String k : EXPECT_KEYS) {
+            if (g.containsKey(k)) present.add(k);
+        }
+        if (present.size() != 1) {
+            throw new RuntimeException("Getter on '" + path + "' in " + yamlFile
+                + " must set exactly one of " + EXPECT_KEYS + ", got " + present);
+        }
+        Object probe = g.get("probe");
+        if (probe != null) {
+            if (!g.containsKey("expectError")) {
+                throw new RuntimeException("Getter on '" + path + "' in " + yamlFile
+                    + ": 'probe' applies only to expectError");
+            }
+            if (!"int".equals(probe) && !"double".equals(probe)) {
+                throw new RuntimeException("Getter on '" + path + "' in " + yamlFile
+                    + ": 'probe' must be int or double, got " + probe);
+            }
+        }
+
+        // A YAML scalar that is not the expected type (an unquoted 010 for expectString,
+        // 1e3 for expectDouble, which YAML 1.1 loads as a string) would otherwise
+        // compare as a false mismatch.
+        requireType(g, "expectInt", Integer.class, Long.class);
+        requireType(g, "expectDouble", Double.class);
+        requireType(g, "expectString", String.class);
+        requireType(g, "expectError", String.class);
+
+        String label = path;
+        String expected;
         String result;
 
         if (g.containsKey("expectInt")) {
+            expected = String.valueOf(g.get("expectInt"));
             try {
-                int val = cfg.getInt(path);
-                result = String.valueOf(val);
+                result = String.valueOf(cfg.getInt(path));
+            } catch (ConfigException e) {
+                result = "ERROR: " + mapExceptionToCategory(e);
+            }
+        } else if (g.containsKey("expectDouble")) {
+            label = path + " [getDouble]";
+            Object ev = g.get("expectDouble");
+            expected = (ev instanceof Number) ? String.valueOf(((Number) ev).doubleValue()) : String.valueOf(ev);
+            try {
+                result = String.valueOf(cfg.getDouble(path));
             } catch (ConfigException e) {
                 result = "ERROR: " + mapExceptionToCategory(e);
             }
         } else if (g.containsKey("expectString")) {
+            expected = String.valueOf(g.get("expectString"));
             try {
-                String val = cfg.getString(path);
-                result = val;
+                result = cfg.getString(path);
             } catch (ConfigException e) {
                 result = "ERROR: " + mapExceptionToCategory(e);
             }
         } else if (g.containsKey("expectArray")) {
+            expected = GSON.toJson(sortJsonElement(GSON.toJsonTree(g.get("expectArray"))));
             try {
                 ConfigList list = cfg.getList(path);
                 JsonArray arr = new JsonArray();
@@ -520,34 +589,85 @@ public class DeferredResolutionRunner {
                 result = "ERROR: " + mapExceptionToCategory(e);
             }
         } else if (g.containsKey("expectObject")) {
+            expected = GSON.toJson(sortJsonElement(GSON.toJsonTree(g.get("expectObject"))));
             try {
                 Config sub = cfg.getConfig(path);
                 result = GSON.toJson(sortJsonElement(configValueToJson(sub.root())));
             } catch (ConfigException e) {
                 result = "ERROR: " + mapExceptionToCategory(e);
             }
-        } else if (g.containsKey("expectError")) {
-            // Caller expects a specific error category — verify isResolved would throw
-            String expectedErrCat = (String) g.get("expectError");
-            try {
-                // Try getString first — the most common probe for unresolved path
-                cfg.getString(path);
-                // If that didn't throw, try getAnyRef
-                cfg.getAnyRef(path);
-                result = "UNEXPECTED_SUCCESS (expected " + expectedErrCat + ")";
-            } catch (ConfigException e) {
-                String actual = mapExceptionToCategory(e);
-                if (actual.equals(expectedErrCat)) {
-                    result = "ERROR: " + actual;
-                } else {
-                    result = "ERROR: " + actual + " (expected " + expectedErrCat + ")";
-                }
-            }
         } else {
-            result = "UNKNOWN_ASSERTION (no expectInt/expectString/expectArray/expectObject/expectError)";
+            String expectedErrCat = (String) g.get("expectError");
+            expected = "ERROR: " + expectedErrCat;
+            try {
+                if ("int".equals(probe)) {
+                    label = path + " [getInt]";
+                    cfg.getInt(path);
+                } else if ("double".equals(probe)) {
+                    label = path + " [getDouble]";
+                    cfg.getDouble(path);
+                } else {
+                    // The string getter first — the most common probe for an unresolved path
+                    cfg.getString(path);
+                    // If that didn't throw, try getAnyRef
+                    cfg.getAnyRef(path);
+                }
+                result = "UNEXPECTED_SUCCESS";
+            } catch (ConfigException e) {
+                result = "ERROR: " + mapExceptionToCategory(e);
+            }
         }
 
-        return new GetterRecord(path, result);
+        return new GetterRecord(label, result, expected.equals(result) ? null : expected);
+    }
+
+    private static final Set<String> EXPECT_BLOCK_KEYS = Set.of(
+        "outcome", "json", "isResolved", "getter", "errorAt", "errorCategory", "errorContains");
+
+    /**
+     * Fails on any key of `expect:` or of a getter assertion that this runner does not
+     * know (docs/fixture-conventions.md "Getter assertions"): a misspelt or newer key
+     * must stop the run, not be skipped.
+     */
+    static void rejectUnknownKeys(Map<String, Object> doc, Path yamlFile) {
+        Object expectObj = doc.get("expect");
+        // A missing 'expect' is reported by runScenario, except on a lightbendSkip scenario,
+        // which returns before that check.
+        if (!(expectObj instanceof Map)) return;
+        @SuppressWarnings("unchecked")
+        Map<String, Object> expect = (Map<String, Object>) expectObj;
+        for (String k : expect.keySet()) {
+            if (!EXPECT_BLOCK_KEYS.contains(k)) {
+                throw new RuntimeException("Unknown expect key '" + k + "' in " + yamlFile
+                    + " (known: " + new TreeSet<>(EXPECT_BLOCK_KEYS) + ")");
+            }
+        }
+        Object getterObj = expect.get("getter");
+        if (getterObj == null) return;
+        if (!(getterObj instanceof List)) {
+            throw new RuntimeException("expect.getter must be a list in " + yamlFile);
+        }
+        for (Object gObj : (List<?>) getterObj) {
+            if (!(gObj instanceof Map)) {
+                throw new RuntimeException("A getter assertion must be a map in " + yamlFile + ", got: " + gObj);
+            }
+            for (Object k : ((Map<?, ?>) gObj).keySet()) {
+                if (!"path".equals(k) && !"probe".equals(k) && !EXPECT_KEYS.contains(k)) {
+                    throw new RuntimeException("Unknown getter key '" + k + "' on '" + ((Map<?, ?>) gObj).get("path")
+                        + "' in " + yamlFile + " (known: path, probe, " + EXPECT_KEYS + ")");
+                }
+            }
+        }
+    }
+
+    private static void requireType(Map<String, Object> g, String key, Class<?>... types) {
+        if (!g.containsKey(key)) return;
+        Object v = g.get(key);
+        for (Class<?> t : types) {
+            if (t.isInstance(v)) return;
+        }
+        throw new RuntimeException("Getter key '" + key + "' on '" + g.get("path") + "' has a "
+            + (v == null ? "null" : v.getClass().getSimpleName()) + " value: " + v);
     }
 
     // ---------------------------------------------------------------------------
@@ -778,10 +898,13 @@ public class DeferredResolutionRunner {
     private static class GetterRecord {
         final String path;
         final String result;
+        /** The scenario's expectation when it differs from Lightbend's result; null when they agree. */
+        final String mismatchExpected;
 
-        GetterRecord(String path, String result) {
+        GetterRecord(String path, String result, String mismatchExpected) {
             this.path = path;
             this.result = result;
+            this.mismatchExpected = mismatchExpected;
         }
     }
 }

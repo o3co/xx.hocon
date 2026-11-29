@@ -1,0 +1,29 @@
+# dr72 — the string "1.5" read with the integer and the double getter
+#
+# A string read as a number goes through Lightbend's DefaultTransformer: Long.parseLong,
+# then Double.parseDouble. Only parseDouble trims, and only the code points <= U+0020;
+# neither accepts an underscore. getInt truncates a double. The getter expectations are
+# Lightbend 1.4.10's: make generate reports a fixture value that differs as UNEXPECTED.
+#
+# The integer getter truncates 1.5 to 1. Whether every implementation must is still open (#171).
+#
+# xref: xx.hocon#171
+
+description: The string `"1.5"`, a float spelling with a fractional part, read with the integer getter and the double getter (xx.hocon#171).
+xref: [xx.hocon#171]
+
+sources:
+  receiver:
+    parseString: |
+      a = "1.5"
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  getter:
+    - { path: "a", expectInt: 1 }
+    - { path: "a", expectDouble: 1.5 }
