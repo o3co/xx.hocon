@@ -731,7 +731,7 @@ arrive with the suite vendoring ([#132](https://github.com/o3co/xx.hocon/issues/
 | `ce01`–`ce15` | `concat-errors/` | S10.4 / S10.13 / S10.19 concat type-check (cluster 3b) |
 | `st01`–`st20` | `subst-tokenize/` | Substitution tokenization (Phase 4) |
 | `st-err01`–`st-err11` | `subst-tokenize/` | Substitution tokenization errors (Phase 4) |
-| `na01`–`na12` | `numeric-obj-array/` | Numeric-object-to-array conversion (Phase 6 #2, S15) |
+| `na01`–`na18` | `numeric-obj-array/` | Numeric-object-to-array conversion (Phase 6 #2, S15; na13–na18 the concat-time conversion of resolution-model §1.3 rule 0) |
 | `ev01`–`ev11` | `env-var-list/` | S13c env-var list expansion `${X[]}` / `${?X[]}` (cluster 3a) |
 | `ev12a`–`ev12b` | `env-var-list/` | S13c.5 — list suffix suppresses scalar env-var fallback (cluster 3g follow-up) |
 | `ev13` | `env-var-list/` | S13c — optional list expansion in isolation, not inside concat (cluster 3g follow-up) |
