@@ -540,11 +540,12 @@ class P:
         while pieces and isinstance(pieces[-1], Ws): pieces.pop()
         while pieces and isinstance(pieces[0], Ws): pieces.pop(0)
         if not pieces: s.err('empty value')
-        # An unquoted token that Lightbend's number lexing reads otherwise when it can end up the whole value
-        # (alone, or next to only whitespace and optional substitutions, which may be missing): a number with
-        # an exponent '+' (Lightbend writes `1e+5` as 100000), or text that Java's parseDouble reads as a
-        # number (`1.`). Next to anything else only the token's text counts, and that is the same.
-        rest = [p for p in pieces if not isinstance(p, Ws) and not (isinstance(p, Subst) and p.optional)]
+        # An unquoted token that Lightbend reads otherwise when it can end up the whole value (alone, or next
+        # to only optional substitutions, which may be missing; `${?b}1.` is refused even with b defined): a
+        # number with an exponent '+' (us35: Lightbend writes `1e+5` as 100000), or text that Java's
+        # parseDouble reads as a number (`1.`, `1.e+5`). Next to anything else, whitespace included, only the
+        # token's text counts, and that is the same.
+        rest = [p for p in pieces if not (isinstance(p, Subst) and p.optional)]
         if len(rest) == 1 and any(rest[0] is x for x in toks):
             t = rest[0].text
             if (rest[0].kind == 'num' and '+' in t) or TRAILING_DOT.fullmatch(t): s.err(NUMBER_LEX)
@@ -595,14 +596,17 @@ PLUS = "'+' outside quotes is not modelled (number lexing)"
 NUMBER_LEX = 'a number in this form is not modelled (number lexing)'
 BACKTICK = 'a backtick outside quotes is not modelled'
 EMPTY_SEGMENT = "an empty path element (a leading, trailing or doubled '.') is not modelled"
-EXP_PLUS = re.compile(r'-?[0-9]+(\.[0-9]+)?[eE]\+[0-9]+')
+EXP_PLUS = re.compile(r'-?[0-9]+(\.[0-9]*)?[eE]\+[0-9]+')     # parseDouble takes `1.e+5` too
 TRAILING_DOT = re.compile(r'-?[0-9]+\.([eE][+-]?[0-9]+)?')    # `1.`, `1.e5`: Java's parseDouble reads a number
 
 def plus_as_text(t):
     """True when the token's only '+' is the exponent sign of the number it starts with, and that number
     ends where Lightbend's greedy run of number characters ends: then Lightbend's number token and the text
     after it concatenate into the token's own text, as the model reads it (`1e+5ms`). Any other '+' is a
-    reserved character or a number run Java does not parse (`1+2`, `1e+x`, `1e+5.5`, `x1e+5`)."""
+    reserved character or a number run Java does not parse (`1+2`, `1e+x`, `1e+5.5`, `x1e+5`). A leading
+    `true`, `false` or `null` is a token of its own in Lightbend, so the number may start after it."""
+    for w in ('true', 'false', 'null'):
+        if t.startswith(w): t = t[len(w):]; break
     m = EXP_PLUS.match(t)
     return bool(m) and t.count('+') == 1 and (m.end() == len(t) or t[m.end()] not in '0123456789eE+-.')
 

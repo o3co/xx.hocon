@@ -6,8 +6,9 @@ fixtures use. Where its plain reading could differ from Lightbend 1.4.10, it ref
 (`ERR parse ... not modelled`) instead of giving a value, so a sidecar case that needs such an input
 fails `make generate-model` rather than getting a wrong expectation. Each refused class has a minimal
 input here, with the model's own message for it, so a later change cannot start accepting the class
-without failing this check. The `reads` rows are the nearest inputs the model reads like Lightbend
-(the fixture named), so the refusals cannot quietly grow either.
+without failing this check. The READS rows are the nearest inputs the model reads like Lightbend
+(the fixture named; a row without one keeps the model's reading from before the refusals), so the
+refusals cannot quietly grow either.
 
 Usage: python3 generate/reference-model/refusal_probes.py      (part of make generate-model-check)
 """
@@ -28,6 +29,7 @@ REFUSES = [
     # unquoted-starts: a number Lightbend lexes otherwise, when it can be the whole value
     ('number', 'a = 1e+5\n', model.NUMBER_LEX),                         # us35: Lightbend writes 100000
     ('number', 'a = 1.\n', model.NUMBER_LEX),                           # us60: Lightbend reads 1
+    ('number', 'a = 1.e+5\n', model.NUMBER_LEX),                        # us53
     ('number', 'a = ${?b}1.\n', model.NUMBER_LEX),                      # the optional piece may be missing
     # path-empty-segment: a leading, trailing or doubled '.' in a key or a substitution path
     ('empty-element', 'a..b = 1\n', model.EMPTY_SEGMENT),               # pe01
@@ -48,10 +50,13 @@ READS = [
     ('plus', 'a = 1e+5ms\n', {'a': '1e+5ms'}),                          # us40
     ('plus', 'a = 1e+5 ms\n', {'a': '1e+5 ms'}),                        # us41
     ('plus', 'x = [1]\nx += 2\n', {'x': [1, 2]}),                       # us58
+    ('plus', 'a = 1.e+5ms\n', {'a': '1.e+5ms'}),                        # parseDouble("1.e+5"), then text
+    ('plus', 'a = true1e+5\n', {'a': 'true1e+5'}),                      # `true` is a token of its own
     ('number', 'a = 1.x\n', {'a': '1.x'}),                              # us11
     ('number', 'a = -.5\n', {'a': '-.5'}),                              # us63
     ('number', 'a = 1.5.\n', {'a': '1.5.'}),                            # us64
     ('number', 'a = foo\nb = ${a}1.\n', {'a': 'foo', 'b': 'foo1.'}),    # a required piece: text
+    ('number', 'a = ${?b} 1.\n', {'a': ' 1.'}),                         # the whitespace stays: text
     ('empty-element', 'a."".b = 1\n', {'a': {'': {'b': 1}}}),           # pe07
     ('empty-element', 'x = 1\ny = ${?a."".b}\n', {'x': 1}),
     ('backtick', 'a = "x`y"\n', {'a': 'x`y'}),                          # uf04
