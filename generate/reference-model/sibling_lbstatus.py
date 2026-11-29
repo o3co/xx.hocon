@@ -9,8 +9,9 @@ them on every document, whatever the label. The label only says what Lightbend 1
   unresolved) and, when both resolve, the same value; for an error, the same category;
 - `agrees-except-category:#153`: both error, the two categories among cycle, unresolved substitution
   and NotResolved (the categories Lightbend does not reliably tell apart, #153);
-- `explained:E23`: consistent with some Lightbend order: Lightbend's answer depends on key names and
-  the model gives one of its answers (#163 samples whether E23's rules pick it);
+- `explained:E23`: consistent with some Lightbend order: Lightbend's answer depends on key names (its
+  variants give more than one) and the model gives one of its answers (#163 samples whether E23's rules
+  pick it); an agreement with the document as written is this label too when its variants differ;
 - `explained:J10`: rerunning the model with J10 switched off gives Lightbend's outcome back;
 - `no-oracle:lb-crash`: Lightbend throws BugOrBroken or a Throwable that is not a ConfigException;
 - `no-oracle:lb-timeout`: Lightbend runs longer than 10 s;
@@ -20,11 +21,12 @@ them on every document, whatever the label. The label only says what Lightbend 1
   the pinned outcome may change in that issue's fix.
 
 How it is computed, reproducibly:
-1. `--docs DIR` writes each document, and each under 10 deterministic key renamings, with list files.
+1. `--docs DIR` writes each document and its variants (`variants`: 40 deterministic random renamings of
+   every name, and each name renamed alone to `aa` and to `zz`), with one list file.
 2. `make sibling-lightbend` runs Lightbend 1.4.10 on them (generate/src/main/java/SiblingLightbend.java,
    gradle task siblingLightbend) and `--collect DIR` stores the outcomes in sibling-lightbend.json
-   (committed: per document its sibling-gate digest and, per mode, the original's outcome and the other
-   outcomes the renamings gave).
+   (committed: per document the digest of the text Lightbend ran and, per mode, the original's outcome
+   and the other outcomes its variants gave).
 3. `--write` computes the labels from sibling-lightbend.json and the current model and writes
    sibling-lbstatus.json (labels, counts, and per unexplained group its issue and documents) and the
    §12 table. `--check` (in make generate-model-check) rebuilds both and fails unless they are byte for
@@ -41,7 +43,8 @@ import hashlib, importlib.util, json, os, random, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 LB_FILE = os.path.join(HERE, 'sibling-lightbend.json')
 STATUS_FILE = os.path.join(HERE, 'sibling-lbstatus.json')
-RENAMINGS = 10
+RENAMINGS = 40                     # random renamings of every name, besides the extreme ones (variants)
+EXTREMES = ('aa', 'zz')            # each name renamed alone to one of these (variants)
 MODES = ('strict', 'allowUnresolved')
 
 DOCS_FILE = os.path.join(HERE, '..', '..', 'docs', 'resolution-model.md')
@@ -89,6 +92,25 @@ def renaming(text, i, j):
     r = random.Random(j * 1000003 + i); perm = list(toks); r.shuffle(perm)
     mp = {k: ('k' * (1 + r.randrange(3))) + v + '_' + str(r.randrange(100)) for k, v in zip(toks, perm)}   # '_' never occurs in a token: injective
     return IDENT.sub(lambda m: mp.get(m.group(1), m.group(1)), text), mp
+
+
+def extreme(text, tok, new):
+    """Document text with the one name `tok` renamed to `new` (a name no token of the text is)."""
+    return IDENT.sub(lambda m: new if m.group(1) == tok else m.group(1), text), {tok: new}
+
+
+def variants(i, text):
+    """[(id, text, map)]: the document, its RENAMINGS random renamings, and each of its names renamed
+    alone to each of EXTREMES. Lightbend's order depends on key names through its HashMaps and their
+    hashes, so the random names vary the hash order, and `aa` / `zz` put one key at the start or the
+    end of the sort order (both land in bucket 0 of a small HashMap: iterated first)."""
+    out = [('0', text, None)] + [('r%d' % j,) + renaming(text, i, j) for j in range(1, RENAMINGS + 1)]
+    toks = sorted(set(IDENT.findall(text)))
+    for k, tok in enumerate(toks):
+        for e in EXTREMES:
+            new = e if e not in toks else e + '_0'      # '_' never occurs in a token: never a collision
+            out.append(('%s%d' % (e[0], k),) + extreme(text, tok, new))
+    return out
 
 
 def digest(v): return hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest()[:16]
@@ -179,15 +201,16 @@ def label(text, mode, lb):
     mk, msg = model_key(text, au)
     keys = lb[mode]
     l0 = keys[0]
-    if mk == l0: return 'agrees', None
     if l0 == 'crash': return 'no-oracle:lb-crash', None
     if l0 == 'timeout': return 'no-oracle:lb-timeout', None
-    if mk in SOFT and l0 in SOFT: return 'agrees-except-category:#153', None
     answers = set(k for k in keys if k not in ('crash', 'timeout'))
+    if len(answers) == 1:                       # Lightbend's answer does not depend on key names
+        if mk == l0: return 'agrees', None
+        if mk in SOFT and l0 in SOFT: return 'agrees-except-category:#153', None
     # Lightbend's answer depends on key names, and one of its answers is of the model's class: only then is
-    # the difference a matter of order (E23). A model outcome of another class than every Lightbend answer
-    # is a real disagreement, whatever the names.
-    if len(answers) > 1 and klass(mk) in {klass(a) for a in answers}:
+    # the difference (or the agreement) a matter of order (E23). A model outcome of another class than every
+    # Lightbend answer is a real disagreement, whatever the names.
+    elif klass(mk) in {klass(a) for a in answers}:
         return ('explained:E23' if mk in answers else 'no-oracle:lb-name-dependent'), None
     # J8 is not attributed this way: with the created-reference marker switched off, the model re-enters
     # without bound on J8's own shapes (rv150-rv153) and changes no sibling outcome.
@@ -207,42 +230,43 @@ def main():
     args = sys.argv[1:]
     docs = list(gate.documents())
     if args[:1] == ['--docs']:
-        d = args[1]
-        for j in range(RENAMINGS + 1):
-            os.makedirs(os.path.join(d, 'r%d' % j), exist_ok=True)
-        maps = {}
-        lists = {j: [] for j in range(RENAMINGS + 1)}
+        d = args[1]; os.makedirs(os.path.join(d, 'v'), exist_ok=True)
+        maps, files = {}, []
         for i, (name, text) in enumerate(docs):
-            for j in range(RENAMINGS + 1):
-                t, mp = (text, None) if j == 0 else renaming(text, i, j)
-                if mp: maps.setdefault(name, {})[j] = mp
-                p = os.path.abspath(os.path.join(d, 'r%d' % j, name + '.conf'))
-                open(p, 'w').write(t); lists[j].append(p)
-        for j, l in lists.items(): open(os.path.join(d, 'r%d.txt' % j), 'w').write('\n'.join(l) + '\n')
+            for vid, t, mp in variants(i, text):
+                if mp: maps.setdefault(name, {})[vid] = mp
+                p = os.path.abspath(os.path.join(d, 'v', '%s__%s.conf' % (name, vid)))
+                open(p, 'w').write(t); files.append(p)
+        open(os.path.join(d, 'list.txt'), 'w').write('\n'.join(files) + '\n')
         json.dump(maps, open(os.path.join(d, 'maps.json'), 'w'))
-        print('sibling lbstatus: %d documents x %d variants written to %s' % (len(docs), RENAMINGS + 1, d)); return
+        print('sibling lbstatus: %d documents, %d variants written to %s' % (len(docs), len(files), d)); return
     if args[:1] == ['--collect']:
         d = args[1]; maps = json.load(open(os.path.join(d, 'maps.json')))
-        out = {name: {'strict': [], 'allowUnresolved': [], 'doc': gate.digest(text)} for name, text in docs}
-        for j in range(RENAMINGS + 1):
-            for mode, au in (('strict', False), ('allowUnresolved', True)):
-                for line in open(os.path.join(d, 'r%d-%s.tsv' % (j, 'au' if au else 'strict'))):
-                    p, _, r = line.rstrip('\n').partition('\t')
-                    name = os.path.basename(p)[:-5]
-                    if name not in out: sys.exit('sibling lbstatus: %s is not a sibling-gate document (a stale run?)' % p)
-                    out[name][mode].append(lb_key(r, au, maps[name][str(j)] if j else None))
-        bad = [(n, m) for n, v in out.items() for m in MODES if len(v[m]) != RENAMINGS + 1]
+        want = {name: {vid for vid, _, _ in variants(i, text)} for i, (name, text) in enumerate(docs)}
+        got = {name: {m: {} for m in MODES} for name, _ in docs}
+        for mode, fn in (('strict', 'strict.tsv'), ('allowUnresolved', 'au.tsv')):
+            for line in open(os.path.join(d, fn)):
+                p, _, r = line.rstrip('\n').partition('\t')
+                name, _, vid = os.path.basename(p)[:-5].rpartition('__')
+                if vid not in want.get(name, ()): sys.exit('sibling lbstatus: %s is not a variant of a sibling-gate document (a stale run?)' % p)
+                got[name][mode][vid] = lb_key(r, mode == 'allowUnresolved', maps[name][vid] if vid != '0' else None)
+        bad = [(n, m) for n in got for m in MODES if set(got[n][m]) != want[n]]
         if bad: sys.exit('sibling lbstatus: %d document/mode pairs lack Lightbend outcomes (e.g. %s): a run was cut short' % (len(bad), bad[0]))
-        # kept compact: the original's outcome, then the other outcomes the renamings gave (usually none)
-        for v in out.values():
-            for mode in MODES: v[mode] = [v[mode][0]] + sorted(set(v[mode][1:]) - {v[mode][0]})
+        # kept compact: the original's outcome, then the other outcomes its variants gave (usually none). The
+        # digest is of the text Lightbend ran, so outcomes collected from other texts fail the labels.
+        out = {}
+        for n in got:
+            out[n] = {m: [got[n][m]['0']] + sorted(set(got[n][m].values()) - {got[n][m]['0']}) for m in MODES}
+            out[n]['doc'] = gate.digest(open(os.path.join(d, 'v', n + '__0.conf')).read())
         with open(LB_FILE, 'w') as f:
             f.write('{"about": %s,\n "cases": {\n' % json.dumps('Lightbend 1.4.10 outcomes of the sibling-gate documents '
                     '(sibling_lbstatus.py; SiblingLightbend.java): per document and mode, the outcome of the document, '
-                    'then the other outcomes %d key renamings of it gave; doc is the document digest of sibling-gate.json' % RENAMINGS))
+                    'then the other outcomes its variants gave (%d random renamings, and each name renamed alone to %s); '
+                    'doc is the digest of the text Lightbend ran, as in sibling-gate.json' % (RENAMINGS, ' and '.join(EXTREMES))))
             f.write(',\n'.join('  %s: %s' % (json.dumps(n), json.dumps(out[n], sort_keys=True)) for n in sorted(out)))
             f.write('\n }\n}\n')
         print('sibling lbstatus: Lightbend outcomes collected in %s' % LB_FILE); return
+    if args not in (['--write'], ['--check']): sys.exit(__doc__)
     lb = lightbend(docs)
     status = render_status(docs, lb)
     doc = open(DOCS_FILE).read()
@@ -275,10 +299,10 @@ def lightbend(docs):
     if missing or extra:
         sys.exit('sibling lbstatus: sibling-lightbend.json lacks %d documents (e.g. %s) and has %d it should not (e.g. %s); '
                  'rerun make sibling-lightbend' % (len(missing), missing[:1], len(extra), extra[:1]))
-    stale = [n for n, t in docs if lb[n].get('doc') != gate.digest(t)]
+    stale = [n for n, t in docs if not isinstance(lb[n], dict) or lb[n].get('doc') != gate.digest(t)]
     if stale: sys.exit('sibling lbstatus: %d documents changed since their Lightbend outcomes were collected (e.g. %s); '
                        'rerun make sibling-lightbend' % (len(stale), stale[0]))
-    bad = [(n, m) for n in lb for m in MODES if not (isinstance(lb[n].get(m), list) and lb[n][m])]
+    bad = [(n, m) for n in lb for m in MODES if not (isinstance(lb[n], dict) and isinstance(lb[n].get(m), list) and lb[n][m])]
     if bad: sys.exit('sibling lbstatus: sibling-lightbend.json has no Lightbend outcome for %d document/mode pairs (e.g. %s)' % (len(bad), bad[0]))
     return lb
 

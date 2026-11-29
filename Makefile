@@ -29,10 +29,8 @@ SIBLING_LB_DIR := generate/build/sibling-lightbend
 sibling-lightbend:
 	rm -rf $(SIBLING_LB_DIR) && mkdir -p $(SIBLING_LB_DIR)
 	python3 generate/reference-model/sibling_lbstatus.py --docs $(SIBLING_LB_DIR)
-	for j in 0 1 2 3 4 5 6 7 8 9 10; do \
-	  (cd generate && ./gradlew -q siblingLightbend -Dsibling.list=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j.txt -Dsibling.out=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j-strict.tsv -Dsibling.au=0) || exit 1; \
-	  (cd generate && ./gradlew -q siblingLightbend -Dsibling.list=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j.txt -Dsibling.out=$(CURDIR)/$(SIBLING_LB_DIR)/r$$j-au.tsv -Dsibling.au=1) || exit 1; \
-	done
+	cd generate && ./gradlew -q siblingLightbend -Dsibling.list=$(CURDIR)/$(SIBLING_LB_DIR)/list.txt -Dsibling.out=$(CURDIR)/$(SIBLING_LB_DIR)/strict.tsv -Dsibling.au=0
+	cd generate && ./gradlew -q siblingLightbend -Dsibling.list=$(CURDIR)/$(SIBLING_LB_DIR)/list.txt -Dsibling.out=$(CURDIR)/$(SIBLING_LB_DIR)/au.tsv -Dsibling.au=1
 	python3 generate/reference-model/sibling_lbstatus.py --collect $(SIBLING_LB_DIR)
 	python3 generate/reference-model/sibling_lbstatus.py --write
 

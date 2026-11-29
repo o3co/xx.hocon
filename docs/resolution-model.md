@@ -766,28 +766,28 @@ The reference model was checked against Lightbend **1.4.10** on a 291-case windo
 }
 ```
 
-`lbStatus` is metadata and is never compared: every field of `strict` and `allowUnresolved` must match, **whatever the document's lbStatus**. The labels:
-- `agrees`: the values agree. In strict mode, the same value; under `allowUnresolved`, the same kind (resolved or unresolved), and, when both resolve, the same value. For an error, both error with the same category. An unresolved result is not compared further, because Lightbend's kept forms differ by design.
-- `agrees-except-category:#153`: both error, one with a cycle, an unresolved substitution or NotResolved, and the other with another of these three. These are the categories Lightbend does not reliably tell apart. Any other pair of categories is a real difference.
-- `explained:E23`, *consistent with some Lightbend order*. Lightbend's answer depends on key names (its outcomes under the 10 renamings differ), and the model gives one of those answers. Whether E23's rules pick that order is what #163 samples; the label does not claim it.
+`lbStatus` is metadata and is never compared: every field of `strict` and `allowUnresolved` must match, **whatever the document's lbStatus**. Lightbend's answer *depends on key names* when its variants of the document give more than one outcome (crashes and timeouts aside). The variants are 40 random renamings of every name, and each name renamed alone to `aa` and to `zz`. The labels:
+- `agrees`: Lightbend's answer does not depend on key names, and the values agree. In strict mode, the same value; under `allowUnresolved`, the same kind (resolved or unresolved), and, when both resolve, the same value. For an error, both error with the same category. An unresolved result is not compared further, because Lightbend's kept forms differ by design.
+- `agrees-except-category:#153`: Lightbend's answer does not depend on key names; both error, one with a cycle, an unresolved substitution or NotResolved, and the other with another of these three. These are the categories Lightbend does not reliably tell apart. Any other pair of categories is a real difference.
+- `explained:E23`, *consistent with some Lightbend order*. Lightbend's answer depends on key names, and the model gives one of those answers, whether or not it is the one for the document as written. Whether E23's rules pick that order is what #163 samples; the label does not claim it.
 - `explained:J10`: rerunning the model with J10 switched off (a document list is not inert) gives Lightbend's outcome back. J8 is not attributed this way. With the created-reference marker switched off, the model re-enters without bound on J8's own shapes (rv150–rv153), and it changes no sibling outcome, so such a rerun could never explain one.
 - `no-oracle:lb-crash`: Lightbend does not finish with a result or a `ConfigException`. It throws `ConfigException.BugOrBroken`, or a Throwable that is not a `ConfigException` (a `StackOverflowError`, for example).
 - `no-oracle:lb-timeout`: Lightbend runs longer than 10 s. No document has this label today.
-- `no-oracle:lb-name-dependent`: Lightbend's answer depends on key names, at least one of its answers is in the model's class, and the model gives none of them. The classes are: it loads, a soft error (the three categories above), or one other category. #163 samples whether E23's rules explain these. When every Lightbend answer is in another class than the model's, the difference is real whatever the names, and the document is `unexplained`.
+- `no-oracle:lb-name-dependent`: Lightbend's answer depends on key names, at least one of its answers is in the model's class, and the model gives none of them. The classes are: it loads, a soft error (the three categories above), or one other category. #163 samples whether E23's rules explain these. When every Lightbend answer is in another class than the model's, the difference is real whatever the names, and the document is attributed as below (`explained:J10`, else `unexplained`).
 - `unexplained:#NNN`: none of the above. **Such an outcome is not contract:** the pin may move in that issue's fix, and the move is tracked there; until then implementations match it like any other pin (#157–#162, #165, the root-cause round of #67). `sibling-lbstatus.json` lists each group's documents per mode under `groups`, with the group's issue.
 
-The labels are reproducible. `make sibling-lightbend` (needs a JVM) runs Lightbend on every document and on 10 key renamings of it, through `generate/src/main/java/SiblingLightbend.java`, stores the outcomes in `sibling-lightbend.json`, with each document's digest, and writes `sibling-lbstatus.json` and the table below. The attribution to J10 reruns the model with J10 switched off: it explains a difference when Lightbend's outcome comes back without it. `make generate-model-check` rebuilds `sibling-lbstatus.json` and this table from the committed Lightbend outcomes and the current model, and fails unless both are byte for byte as committed. It also fails when the committed Lightbend outcomes do not cover exactly the gate's documents, or were collected from other document texts.
+The labels are reproducible. `make sibling-lightbend` (needs a JVM) runs Lightbend on every document and its variants, through `generate/src/main/java/SiblingLightbend.java`, stores the outcomes in `sibling-lightbend.json`, with the digest of each document's text as Lightbend ran it, and writes `sibling-lbstatus.json` and the table below. The attribution to J10 reruns the model with J10 switched off: it explains a difference when Lightbend's outcome comes back without it. `make generate-model-check` rebuilds `sibling-lbstatus.json` and this table from the committed Lightbend outcomes and the current model, and fails unless both are byte for byte as committed. It also fails when the committed Lightbend outcomes do not cover exactly the gate's documents, or were collected from other document texts.
 
 <!-- lbstatus-table: generated by sibling_lbstatus.py --write -->
 | label | strict | allowUnresolved |
 |---|---|---|
-| agrees | 9,393 | 9,466 |
-| agrees-except-category:#153 | 824 | 136 |
-| explained:E23 | 519 | 626 |
-| explained:J10 | 2 | 2 |
+| agrees | 7,845 | 7,933 |
+| agrees-except-category:#153 | 631 | 100 |
+| explained:E23 | 2,244 | 2,197 |
+| explained:J10 | 1 | 1 |
 | no-oracle:lb-crash | 15 | 18 |
-| no-oracle:lb-name-dependent | 96 | 105 |
-| unexplained | 226 (#157: 108, #158: 47, #159: 32, #160: 32, #165: 7) | 722 (#158: 47, #161: 565, #162: 106, #165: 4) |
+| no-oracle:lb-name-dependent | 116 | 108 |
+| unexplained | 223 (#157: 106, #158: 46, #159: 32, #160: 32, #165: 7) | 718 (#158: 46, #161: 564, #162: 104, #165: 4) |
 <!-- /lbstatus-table -->
 
 **The parity gate.** For each pinned document (a fixture, a corpus case, a fuzz document), the outcome must be the same in all four implementations: the value, or, when the document errors, the error's category (§0). §3.1 fixes the visit order, so when several fields fail, every implementation must report the same first error, and the gate compares its category exactly. Today's tooling is weaker: a conformance runner of a `.error` fixture checks only that the document errors (fixture-conventions.md), and `DifferentialDriver` / `FuzzRunner` count any two errors as agreeing. Deferred-resolution scenarios compare `errorCategory`. Comparing the category in the `.error` fixtures and the differential harness is a follow-up (#153); until then, the round-3 gate compared categories with a harness around the reference model that is not in the repository.

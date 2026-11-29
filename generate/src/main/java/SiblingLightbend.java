@@ -25,7 +25,7 @@ public class SiblingLightbend {
             String r;
             try { r = fu.get(10, TimeUnit.SECONDS); }
             catch (TimeoutException t) { fu.cancel(true); ex.shutdownNow(); ex = Executors.newSingleThreadExecutor(); r = "TIMEOUT"; }
-            catch (ExecutionException e) { r = "ERR " + e.getCause().getClass().getSimpleName(); }
+            catch (ExecutionException e) { r = "CRASH " + e.getCause().getClass().getSimpleName(); }
             out.append(f).append('\t').append(r.replace('\n', ' ')).append('\n');
         }
         ex.shutdownNow();
