@@ -522,6 +522,11 @@ public class GenerateExpected {
         "resolution-model/rv156-parse-concat-multi-entry-stacks.conf",
         "resolution-model/rv157-parse-concat-multi-entry-stacks-both.conf",
         "resolution-model/rv158-parse-concat-multi-entry-stacks-list.conf",
+        // rv159, rv160, rv162: §10.2 items 8-9 must not change an outcome (ts#249's round-3 alignment
+        // found the model's item 9 and item 8 doing so; rv161 is the item 10 case, an error, below)
+        "resolution-model/rv159-fold-object-holding-look-back.conf",
+        "resolution-model/rv160-fold-alias-object-holding-look-back.conf",
+        "resolution-model/rv162-in-place-write-after-resolved-check.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl
@@ -753,6 +758,8 @@ public class GenerateExpected {
         "optional-cycle-repeat/oc02-required-cycle-twice.conf",
         // resolution-model/: Lightbend-aligned error cases (see SUCCESS_CONFS).
         "resolution-model/rv011-br-top-seen.conf",
+        // rv161: §10.2 item 10 must not turn this error into a value (ts#249's round-3 alignment)
+        "resolution-model/rv161-multi-entry-restricted-result-walked-again.conf",
         "resolution-model/rv021-fo-rv-restricted-then-full.conf",
         "resolution-model/rv033-pye-13.conf",
         "resolution-model/rv034-pye-14.conf",

@@ -177,3 +177,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv156-parse-concat-multi-entry-stacks` | lightbend (json) | §1.4 / §10.2 item 8: an object concatenation joined while parsing, keys with several entries |
 | `rv157-parse-concat-multi-entry-stacks-both` | lightbend (json) | rv156 with several entries on both sides |
 | `rv158-parse-concat-multi-entry-stacks-list` | lightbend (json) | rv157 with list values |
+| `rv159-fold-object-holding-look-back` | lightbend (json) | §10.2 item 9: an object whose field holds a look-back is folded under itself; skipping the copy gave a cycle error (ts#249) |
+| `rv160-fold-alias-object-holding-look-back` | lightbend (json) | rv159's class through an alias (sibling search) |
+| `rv161-multi-entry-restricted-result-walked-again` | lightbend (`.error`) | §10.2 item 10: a multi-entry restricted result is walked again; recording it gave a value (ts#249) |
+| `rv162-in-place-write-after-resolved-check` | lightbend (json) | §10.2 item 8: a parse-time "resolved" answer is not kept past a later in-place write (ts#249, a model-only bug) |
