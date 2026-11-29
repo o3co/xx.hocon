@@ -71,8 +71,9 @@ public class GenerateExpected {
         "numeric-obj-array/na10b-minus-zero.conf",
         "numeric-obj-array/na11-overflow.conf",
         "numeric-obj-array/na12-no-eligible.conf",
-        // §1.3 rule 0 at concat time (resolution-model.md): direct and substituted objects on either
-        // side of a list, index order, and a list between two objects. Errors: na16, na17.
+        // §1.3 rule 0 at concat time (resolution-model.md): direct objects on either side of a list
+        // (na13, na14; na03a/na03b substitute them), a substituted object in index order (na15), and a
+        // list between two objects (na18). Errors: na16, na17.
         "numeric-obj-array/na13-concat-direct-obj-left.conf",
         "numeric-obj-array/na14-concat-direct-obj-right.conf",
         "numeric-obj-array/na15-concat-index-order.conf",

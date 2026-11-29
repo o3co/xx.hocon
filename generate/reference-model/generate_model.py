@@ -309,30 +309,41 @@ def check_scenario(path, rel):
 
 def check_lightbend_group(group, lightbend_listed):
     """The model must give every case of a Lightbend-aligned group its Lightbend-generated expected file:
-    the same JSON, or an error of the class its `.error` names. Returns the number of cases checked."""
+    the same JSON, or an error of the class its `.error` names. Any other layout of the group's files fails:
+    a .conf without exactly one expected file, an expected file without its .conf. A case with an
+    .expectation.md is the model's own (an o3co decision Lightbend does not share, such as E2-E4): main()
+    writes and checks it, and it is skipped here. Returns the number of cases checked."""
     d = os.path.join(TESTDATA, group)
     if not os.path.isdir(d): fail('LIGHTBEND_CHECKED_GROUPS: %s is not a group under testdata/hocon/' % group)
+    confs = sorted(f[:-len('.conf')] for f in os.listdir(d) if f.endswith('.conf')
+                   and not os.path.exists(os.path.join(d, f[:-len('.conf')] + '.expectation.md')))
+    exp_dir = os.path.join(EXPECTED, group)
+    for f in sorted(os.listdir(exp_dir)) if os.path.isdir(exp_dir) else []:
+        m = re.match(r'^(.*?)(-expected\.json|\.error)$', f)
+        if m and not os.path.exists(os.path.join(d, m.group(1) + '.conf')): fail('%s/%s: an expected file without its .conf' % (group, f))
     n = 0
-    for f in sorted(os.listdir(d)):
-        if not f.endswith('.conf'): continue
-        name, rel = f[:-len('.conf')], '%s/%s' % (group, f)
+    for name in confs:
+        rel = '%s/%s.conf' % (group, name)
         if rel not in lightbend_listed: fail('%s is in a Lightbend-checked group but not listed in GenerateExpected.java' % rel)
-        if os.path.exists(os.path.join(d, name + '.expectation.md')): fail('%s: a Lightbend-checked case has an .expectation.md' % rel)
-        json_path = os.path.join(EXPECTED, group, name + '-expected.json')
-        err_path = os.path.join(EXPECTED, group, name + '.error')
-        result, notes = model.run_file(os.path.join(d, f))
+        json_path = os.path.join(exp_dir, name + '-expected.json')
+        err_path = os.path.join(exp_dir, name + '.error')
+        if os.path.exists(json_path) == os.path.exists(err_path):
+            fail('%s: needs exactly one Lightbend-generated expected file (-expected.json or .error; run make generate)' % rel)
+        result, notes = model.run_file(os.path.join(d, name + '.conf'))
         if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
+        if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
+            fail('%s: the model cannot evaluate this case (%s)' % (rel, result))
         if os.path.exists(json_path):
             want = json.dumps(json.load(open(json_path, encoding='utf-8')), sort_keys=True)
             got = result if isinstance(result, str) else strict_json(result, rel)
             if got != want: fail('%s: Lightbend gives %s, the model gives %s' % (rel, want, got))
-        elif os.path.exists(err_path):
-            cls = open(err_path, encoding='utf-8').readline().strip()[len('Exception class: '):]
+        else:
+            first = open(err_path, encoding='utf-8').readline().strip()
+            if not first.startswith('Exception class: '): fail('%s: %s does not start with "Exception class: "' % (rel, err_path))
+            cls = first[len('Exception class: '):]
             if cls not in LB_ERROR_PREFIX: fail('%s: Lightbend error class %r has no model category' % (rel, cls))
             if not (isinstance(result, str) and result.startswith('ERR ' + LB_ERROR_PREFIX[cls])):
                 fail('%s: Lightbend gives %s, the model gives %s' % (rel, cls, result))
-        else:
-            fail('%s: no Lightbend-generated expected file (run make generate)' % rel)
         print('OK (reference model, checked against Lightbend): %s' % rel)
         n += 1
     return n
@@ -414,7 +425,8 @@ def main():
 
     if check and changed:
         fail('out of date: ' + ', '.join(changed) + ' (run make generate-model)')
-    lightbend_checked = sum(check_lightbend_group(g, lightbend_listed) for g in LIGHTBEND_CHECKED_GROUPS)
+    # Only with --check: the Lightbend files come from `make generate`, which write mode must not depend on.
+    lightbend_checked = sum(check_lightbend_group(g, lightbend_listed) for g in LIGHTBEND_CHECKED_GROUPS) if check else 0
     print('Done. %d expectation(s); %d written%s; %d scenario(s) checked; %d Lightbend case(s) checked.'
           % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios, lightbend_checked))
 
