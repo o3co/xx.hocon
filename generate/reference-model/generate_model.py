@@ -164,7 +164,7 @@ def read_scenario(path):
         if m:
             if m.group(1) in fields: fail('%s: expect.%s given twice' % (path, m.group(1)))
             fields[m.group(1)] = (i, m.group(2).strip())
-        elif l.strip() and len(l) - len(l.lstrip(' ')) <= 2:
+        elif l.strip() and not l.strip().startswith('#') and len(l) - len(l.lstrip(' ')) <= 2:
             # e.g. an indentless list (`  - {...}` under `  getter:`): refused, never skipped
             fail('%s: expect line %r is outside the modelled subset (list items must be indented under their field)' % (path, l.strip()))
     outcome = fields.get('outcome', (0, None))[1]
@@ -210,8 +210,8 @@ def check_scenario(path, rel):
         fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
     if outcome == 'kept':
         # The resolve must succeed and leave something unresolved (isResolved false), and each
-        # getter's root field must itself be kept: a kept stack, or a kept value on its own (an
-        # object or list that merely holds one is returned by a getter, not refused).
+        # getter's root field must contain an unresolved value: a getter on it raises NotResolved
+        # (E12 decision 12: a path whose value, or any parent, contains one).
         sys.setrecursionlimit(20000)                  # as run_file does
         model.PHASE[0] = 'resolve'
         R = model.Resolver(root, {}, True)
@@ -220,12 +220,10 @@ def check_scenario(path, rel):
         except model.HardError as e: fail('%s: the scenario expects success (isResolved: false), the model gives ERR %s' % (rel, e))
         except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
         if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
-        if all(model.field_resolved(f) for f in out.fields.values()):
-            fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
-        kept = [k for k, f in out.fields.items()
-                if len(f.stack) != 1 or not isinstance(f.stack[0], (model.Scalar, model.Lst, model.Obj))]
+        kept = [k for k, f in out.fields.items() if not model.field_resolved(f)]
+        if not kept: fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
         for k in want:
-            if k not in kept: fail('%s: the getter on %r expects NotResolved, but the model does not keep that root field (kept: %s)' % (rel, k, kept))
+            if k not in kept: fail('%s: the getter on %r expects NotResolved, but the model resolves that root field fully (unresolved: %s)' % (rel, k, kept))
         print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
         return
     result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
