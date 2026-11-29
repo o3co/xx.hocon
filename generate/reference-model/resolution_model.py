@@ -534,15 +534,25 @@ class P:
             if s.peek() == ']': s.i += 1; return Lst(items)
             items.append(s.value(path))
 
+def segment(parts):
+    """A path segment from its parts [text, quoted]: whitespace (is_ws) is trimmed from its unquoted ends
+    only. A quoted part is kept as decoded, whitespace included (`${" a"}` is the key " a")."""
+    if parts and not parts[0][1]: parts[0][0] = parts[0][0].lstrip(WS_CHARS)
+    if parts and not parts[-1][1]: parts[-1][0] = parts[-1][0].rstrip(WS_CHARS)
+    return ''.join(t for t, _ in parts)
+
 def split_path(expr):
-    out = []; cur = ''; i = 0
+    out = []; parts = []; i = 0
     while i < len(expr):
         c = expr[i]
         if c == '"':                                  # decoded like a quoted key (escapes, \\uXXXX)
-            q = P(expr, '<path>'); q.i = i; cur += q.qstring(); i = q.i
-        elif c == '.': out.append(cur.strip(WS_CHARS)); cur = ''; i += 1
-        else: cur += c; i += 1
-    out.append(cur.strip(WS_CHARS))
+            q = P(expr, '<path>'); q.i = i; parts.append([q.qstring(), True]); i = q.i
+        elif c == '.': out.append(segment(parts)); parts = []; i += 1
+        else:
+            if parts and not parts[-1][1]: parts[-1][0] += c
+            else: parts.append([c, False])
+            i += 1
+    out.append(segment(parts))
     return out
 
 NUM = re.compile(r'^-?\d+(\.\d+)?([eE][+-]?\d+)?$')
