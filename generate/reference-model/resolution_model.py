@@ -542,13 +542,13 @@ class P:
         if not pieces: s.err('empty value')
         # An unquoted token that Lightbend reads otherwise when it can end up the whole value (alone, or next
         # to only optional substitutions, which may be missing; `${?b}1.` is refused even with b defined): a
-        # whole number with an exponent '+' (us35: Lightbend writes `1e+5` as 100000), or text that Java's
-        # parseDouble reads as a number (`1.`, `1.e+5`). Next to anything else, whitespace included, only the
-        # token's text counts, and that is the same.
+        # whole number within Java's long with an exponent '+' (us35: Lightbend writes `1e+5` as 100000), or
+        # text that Java's parseDouble reads as a number (`1.`, `1.e+5`). Next to anything else, whitespace
+        # included, only the token's text counts, and that is the same.
         rest = [p for p in pieces if not (isinstance(p, Subst) and p.optional)]
         if len(rest) == 1 and any(rest[0] is x for x in toks):
             t = rest[0].text
-            if (rest[0].kind == 'num' and '+' in t and float(t).is_integer()) or TRAILING_DOT.fullmatch(t):
+            if (rest[0].kind == 'num' and '+' in t and whole_long(float(t))) or TRAILING_DOT.fullmatch(t):
                 s.err(NUMBER_LEX)
         v = make_concat(pieces)
         if isinstance(v, Scalar) and v.kind == 'num' and not finite(v.v):
@@ -599,6 +599,11 @@ BACKTICK = 'a backtick outside quotes is not modelled'
 EMPTY_SEGMENT = "an empty path element (a leading, trailing or doubled '.') is not modelled"
 EXP_PLUS = re.compile(r'-?[0-9]+(\.[0-9]*)?[eE]\+[0-9]+')     # parseDouble takes `1.e+5` too
 TRAILING_DOT = re.compile(r'-?[0-9]+\.([eE][+-]?[0-9]+)?')    # `1.`, `1.e5`: Java's parseDouble reads a number
+
+def whole_long(v):
+    """Lightbend's ConfigNumber.newNumber turns a double into a long when `(long) v == v`: whole and within
+    long (2^63 itself saturates to Long.MAX_VALUE, and is refused too). Past that it stays a double."""
+    return v.is_integer() and abs(v) <= 2 ** 63
 
 def plus_as_text(t):
     """True when the token's only '+' is the exponent sign of the number it starts with, and that number

@@ -54,6 +54,7 @@ READS = [
     ('plus', 'a = true1e+5\n', {'a': 'true1e+5'}),                      # `true` is a token of its own
     ('plus', 'a = truetrue1e+5\n', {'a': 'truetrue1e+5'}),
     ('number', 'a = 1.5e+0\n', {'a': 1.5}),                              # not whole: Lightbend's 1.5 too
+    ('number', 'a = 1e+19\n', {'a': 1e+19}),                             # beyond long: Lightbend's double too
     ('number', 'a = 1.x\n', {'a': '1.x'}),                              # us11
     ('number', 'a = -.5\n', {'a': '-.5'}),                              # us63
     ('number', 'a = 1.5.\n', {'a': '1.5.'}),                            # us64
