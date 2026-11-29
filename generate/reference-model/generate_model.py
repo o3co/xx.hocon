@@ -34,11 +34,11 @@ def fail(msg):
     sys.exit(1)
 
 
-def strict_json(value, rel, **kw):
+def strict_json(value, rel, source='the model gives', **kw):
     """JSON text of a model result; a non-finite number (E19 is not modelled, e.g. `${?nope}1e999`) fails
     the run naming the case, before anything is written."""
     try: return json.dumps(value, sort_keys=True, allow_nan=False, **kw)
-    except ValueError: fail('%s: the model gives a non-finite number (%r); E19 is outside the modelled subset' % (rel, value))
+    except ValueError: fail('%s: %s a non-finite number (%r); E19 is outside the modelled subset' % (rel, source, value))
 
 
 def read_expectation(path):
@@ -329,7 +329,7 @@ def main():
                 want = fields['interim'] if fields['interim'] == 'ERR' else json.dumps(json.loads(fields['interim']), sort_keys=True)
                 if got != want:
                     fail('%s: the model gives %s for the interim, the sidecar records %s' % (rel, got, fields['interim']))
-                planned.append((group, name, 'json', strict_json(json.loads(fields['e23-final']), rel, indent=2, ensure_ascii=False) + '\n'))
+                planned.append((group, name, 'json', strict_json(json.loads(fields['e23-final']), rel, 'the e23-final field of %s.expectation.md has' % name, indent=2, ensure_ascii=False) + '\n'))
             elif is_err:
                 planned.append((group, name, 'error', result))
             else:                                   # serialized now: a failure leaves every file untouched
