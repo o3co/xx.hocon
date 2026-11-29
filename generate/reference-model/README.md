@@ -34,8 +34,14 @@ It does not model:
 - §1.3 rule 0 while parsing when an index key holds several entries (`arr = [c] {"0":1,"0":${?x}}`): Lightbend keeps them as one delayed-merge item, which the model does not represent, so it refuses the case (`ERR internal: not modelled`);
 - triple-quoted string edge cases;
 - whitespace inside a key (`a b = 1`, `a. b = 1`, S12.4): a parse error, for every whitespace character. Its whitespace is otherwise the set of `docs/resolution-model.md` §1.3 (`WS`), in the lexer, in §1.3 rule 3 and in the trim of a substitution path's two ends (whitespace inside the path, next to a dot too, is part of a segment, as in Lightbend).
+- Lightbend's number lexing and reserved characters, where its plain reading of an unquoted token could give another value (§0 puts the lexer out of scope). Each is a parse error (`ERR parse ... not modelled`):
+  - `+` outside quotes (`1+2`, `1e+x`, `x1e+5`, `1e+5.5`), except the exponent sign of a number that starts the token and ends Lightbend's run of number characters, with more text after it (`1e+5ms`, `1e+5 ms`);
+  - a number with an exponent `+` (`1e+5`, which Lightbend writes as 100000) or text that Java's `parseDouble` reads as a number (`1.`, `1.e5`, `-1.`), when the token can be the whole value: alone, or next to only whitespace and optional substitutions (`${?b}1.`);
+  - an empty path element, a leading, trailing or doubled `.` in a key or a substitution path (`a..b`, `.a`, `a.`, `${?a..b}`, `${.foo}`); a quoted empty element (`a."".b`) is read;
+  - a backtick outside quotes (`` a = `t` ``, `` `k` = 1 ``);
+  - an unterminated substitution (`x = ${foo`).
 
-A sidecar case must not need any of these. The generator fails on any model parse error, internal error or missing include target, which catches them.
+A sidecar case must not need any of these. The generator fails on any model parse error, internal error or missing include target, which catches them. `refusal_probes.py` (target `refusal-probes`, part of `make generate-model-check`) pins a minimal input of each refused class, and the nearest inputs the model still reads, so a later change can neither start accepting a class nor quietly widen it.
 
 It models §1.3 rule 0, the numeric-key conversion of an object next to a list (S15.3–S15.7 with E2–E4). `numeric-obj-array/` is a **Lightbend-checked group** (`LIGHTBEND_CHECKED_GROUPS` in `generate_model.py`): its cases are Lightbend's, listed in `GenerateExpected.java`, and `make generate-model-check` (only the check mode: `make generate-model` does not depend on `make generate`) fails unless the model gives each one its Lightbend-generated `-expected.json` or an error of the class its `.error` names. Nothing is written for them. A group the model can evaluate belongs in that list, so a rule the model lacks cannot go unnoticed again (rule 0 was missing while no case checked it).
 
