@@ -334,9 +334,9 @@ def plain(text):
     error, its `category`; for a strict value, the `value` as JSON; for an allowUnresolved value,
     `isResolved`, the getter result at every path (`getters`, as the runner probes them), the kept form
     (`keptForm`, canonical() below) and its written-out weight (`keptWeight`, §10.3). Every field present
-    must match ("and", never "or"). `--dump` adds each mode's `lbStatus` (sibling_lbstatus.py): what
-    Lightbend 1.4.10 does there. The implementations match every field whatever the label; an
-    `unexplained:#NNN` outcome is not contract and may change in that issue's fix."""
+    must match ("and", never "or"). `--dump` adds a top-level `lbStatus` ({"strict": label,
+    "allowUnresolved": label}, sibling_lbstatus.py): metadata, never compared. It says what Lightbend
+    1.4.10 does; the implementations match every outcome field whatever the label."""
     out = {}
     for mode, au in (('strict', False), ('allowUnresolved', True)):
         kind, v, R = resolve(text, au, with_resolver=True)
@@ -365,7 +365,8 @@ def main():
         for name, d in docs:
             with open(os.path.join(args[1], name + '.conf'), 'w') as f: f.write(d)
             e = plain(d)
-            for mode in e: e[mode]['lbStatus'] = status[name][mode]        # what Lightbend does (sibling_lbstatus.py)
+            # metadata, never compared: what Lightbend does at each mode (sibling_lbstatus.py)
+            e['lbStatus'] = {mode: status[name][mode] for mode in ('strict', 'allowUnresolved')}
             with open(os.path.join(args[1], name + '.expected.json'), 'w') as f:
                 json.dump(e, f, sort_keys=True); f.write('\n')
         print('sibling gate: %d documents and their expected outcomes written to %s' % (len(docs), args[1])); return
