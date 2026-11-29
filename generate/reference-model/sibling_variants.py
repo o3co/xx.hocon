@@ -4,7 +4,8 @@ Each variant is the model's source with exact, counted text replacements: a rule
 `explained:<rule>` attribution) or E23 rule 1 switched on (`pending:step-b`). They live here, not as
 switches in resolution_model.py, so the model states each rule once. A replacement whose text is not
 found exactly `count` times fails loudly: a change to the model that moves a variant's anchor must
-update the variant in the same PR.
+update the variant in the same PR. Some anchors include the model line's comment, so editing that comment
+breaks label generation too (loudly).
 
 They are not models of record. Only the labels use them, and the labels are metadata (§12).
 """
@@ -19,7 +20,9 @@ NO_J10 = [   # §11 J10: a document list is not inert (§10.2 item 9)
      '    if isinstance(v, Lst): return v.built and resolved(v)\n'),
 ]
 NO_J1 = [    # §11 J1: Lightbend's peek gives up on every stack that does not ignore fallbacks, and a full
-             # result never answers a restricted request (the measured "noJ1_nofull")
+             # result never answers a restricted request: the C2 round's "noJ1_nofull", here on top of v5's
+             # not-found memo (which it was measured without). With `full = None` the next line evaluates
+             # has_path(None, need_path); every restricted caller passes need_path, so it falls through as measured
     ('            if restrict is None: return full\n',
      '            if restrict is None: return full\n            full = None\n'),
     ('                    if st is not None and not ignores_stack(st) and not all(isinstance(x, Obj) for x in st):\n',
@@ -45,6 +48,11 @@ NO_J3 = [    # §11 J3: a path mapping (a merged leaf, §3.5) also makes a marke
 # E23 rule 1 (step (b)), built from E23's text: the first optional substitution on the cycle, from the
 # closing one outward, is missing; a required one (or a self-reference answered by rule 0) passes the
 # re-entry outward, unless it ends the cycle, where no optional was found: an error.
+# This is the C2 round's measured variant (p45 `r1`, behind the rule-1 scope recorded in E23), kept as it
+# was measured. Two known approximations, to be replaced when step (b) implements rule 1 in the model
+# itself (and the labels are rerun): "answered by rule 0" is judged by a non-EMPTY mapping of the
+# substitution's path or an ancestor, not by which assignment the look-back answers; and §10.3's arming
+# test is unchanged, so a break that rule 1 carries across further frames is treated as a self-reference.
 R1 = [
     ("            if sep == '+=': v = Concat([Subst(full, True), Lst([v])], full)\n",
      "            if sep == '+=': v = Concat([Subst(full, True), Lst([v])], full); v.pieces[0].wpath = full\n"),

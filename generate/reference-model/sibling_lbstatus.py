@@ -13,7 +13,8 @@ timeouts aside, and *unstable* (name-dependent) otherwise.
 - `agrees-except-category:#153`: Lightbend is stable; both error, the two categories among cycle,
   unresolved substitution and NotResolved (the categories Lightbend does not reliably tell apart, #153);
 - `pending:step-b`, before every other label: the model with E23 rule 1 switched on (window step (b);
-  PENDING, sibling_variants.py) gives another outcome, so the pin moves when step (b) lands;
+  PENDING, sibling_variants.py) gives another pinned outcome (kept form included), so the pin moves when
+  step (b) lands;
 - `explained:<rule>`: the model differs from Lightbend's outcome for the document as written, and the
   model with that rule switched off (ATTRIBUTIONS, sibling_variants.py) gives Lightbend's outcome: only
   such a rerun attributes a difference to a rule, the first that does in ATTRIBUTIONS' order (J10, J1,
@@ -158,6 +159,21 @@ def model_key(text, au, m=None):
         if m is not model: m.STEP_CAP[0] = None
 
 
+def pinned_outcome(text, au, m):
+    """The outcome the sibling gate pins (sibling_gate.outcome: a value's digest, the kept form under
+    allowUnresolved, or the error category), computed with model module m. pending:step-b compares these, so a
+    change of kept form counts; model_key's coarser key is for comparing with Lightbend. A variant runs under
+    the same step cap as in model_key."""
+    saved = gate.model
+    gate.model = m
+    if m is not model: m.STEPS[0] = 0; m.STEP_CAP[0] = 5000000
+    try: return gate.outcome(text, au)
+    except RecursionError: return 'CRASH recursion'
+    finally:
+        gate.model = saved
+        if m is not model: m.STEP_CAP[0] = None
+
+
 def _model_key(text, au, m):
     m.PHASE[0] = 'parse'; m.NOTES.clear(); del m.KEEP[:]
     try: root = m.parse_file('sibling.conf', text)
@@ -227,7 +243,7 @@ def label(text, mode, lb):
     """(label, group): the document's lbStatus in this mode, and its unexplained group (None otherwise)."""
     au = mode == 'allowUnresolved'
     mk, msg = model_key(text, au)
-    if model_key(text, au, variant(PENDING[1]))[0] != mk: return PENDING[0], None
+    if pinned_outcome(text, au, variant(PENDING[1])) != pinned_outcome(text, au, model): return PENDING[0], None
     keys = lb[mode]
     l0 = keys[0]
     if l0 == 'crash': return 'no-oracle:lb-crash', None

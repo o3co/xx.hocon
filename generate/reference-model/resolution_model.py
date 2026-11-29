@@ -928,19 +928,20 @@ class Resolver:
           ConfigDelayedMergeObject), the whitespace after it is dropped, and next to a list it is NotResolved. Lightbend's join tries to convert
           the object to a list, and an unresolved merge has no keys to convert [LB ConfigConcatenation.join ->
           DefaultTransformer.java:83-93 keySet() -> ConfigDelayedMergeObject.java:195-202]."""
-        run, prev = [], None
+        run, prev, pending = [], None, False          # pending: prev is a pending merge (classified once)
         for x in out:
             if isinstance(x, (Unres, Partial)):
-                if pending_object(x) and isinstance(prev, Lst): raise HardError(NOT_RESOLVED_JOIN)
-                run, prev = [], x
+                xp = pending_object(x)
+                if xp and isinstance(prev, Lst): raise HardError(NOT_RESOLVED_JOIN)
+                run, prev, pending = [], x, xp
                 continue
-            if pending_object(prev):
+            if pending:
                 if isinstance(x, Lst): raise HardError(NOT_RESOLVED_JOIN)
                 if isinstance(x, Obj): continue
                 if isinstance(x, Scalar) and x.kind == 'str' and not x.quoted and all(is_ws(ch) for ch in x.v): continue
             if run: join(run, x)
             else: run = [x]
-            prev = run[-1]
+            prev, pending = run[-1], False
 
     def resolve_obj(s, o, view, restrict):
         if restrict is None:
