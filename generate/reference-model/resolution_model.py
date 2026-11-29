@@ -22,7 +22,7 @@ class Scalar(Val):
 class Ws(Scalar):                                   # whitespace between concatenation pieces
     def __init__(s, text): Scalar.__init__(s, 'str', text, text, False)
 class Lst(Val):
-    def __init__(s, items): s.items = items
+    def __init__(s, items): s.items, s.built = items, PHASE[0] == 'resolve'
     def __repr__(s): return 'L%r' % (s.items,)
 class Field:
     """A slot: (object, key). `stack` is top first. synth=True: a merged leaf built while resolving (§3.5),
@@ -55,24 +55,28 @@ class Obj(Val):
     def nkeys(s):
         """The number of keys, without listing them (§10.2 item 7: choosing the widest layer)."""
         return len(s.fields)
+    # Parse-time answers are never kept: the parser still writes into its objects in place (§10.2
+    # item 8), so only an answer computed while resolving, when nothing changes, is cached.
     def is_resolved(s):
-        if s._res is None or PHASE[0] != 'resolve':
-            s._res = all(field_resolved(f) for f in s.fields.values())
+        if PHASE[0] != 'resolve': return all(field_resolved(f) for f in s.fields.values())
+        if s._res is None: s._res = all(field_resolved(f) for f in s.fields.values())
         return s._res
     def carries(s):
-        if s._car is None or PHASE[0] != 'resolve':
-            s._car = s.flag or next(s.carrying(), None) is not None
+        if PHASE[0] != 'resolve': return s.flag or next(s.carrying(), None) is not None
+        if s._car is None: s._car = s.flag or next(s.carrying(), None) is not None
         return s._car
     def carrying(s):
         """The keys whose stack carries ignored fallbacks (§5.5), lazily: a patch answers without a field
         map (§10.2 item 7)."""
-        if s.__dict__.get('_carl') is None or PHASE[0] != 'resolve':
+        if PHASE[0] != 'resolve': return iter([k for k, f in s.fields.items() if carries_stack(f.stack)])
+        if s.__dict__.get('_carl') is None:
             s._carl = [k for k, f in s.fields.items() if carries_stack(f.stack)]   # once per object
         return iter(s._carl)
     def unresolved(s):
         """The keys whose field is not resolved (§10.2). A plain object lists them once; the objects
         built while resolving (Overlay, Patch, Substituted) yield them lazily, without a field map."""
-        if s._unres is None or PHASE[0] != 'resolve':
+        if PHASE[0] != 'resolve': return iter([k for k, f in s.fields.items() if not field_resolved(f)])
+        if s._unres is None:
             s._unres = [k for k, f in s.fields.items() if not field_resolved(f)]
         return iter(s._unres)
 
@@ -94,16 +98,19 @@ class Overlay(Obj):
         if s._fields is not None: return s._fields.get(k)
         if k in s._cache: return s._cache[k]
         first, st, owned = None, None, False
+        seen, kept = {}, False                    # the entries folded so far, by identity; a kept one met
         for layer in s.layers:
             f = layer.get_field(k)
             if f is None: continue
             if first is None:
                 first, st = f, f.stack
-            elif not any(isinstance(x, (Unres, Partial)) for x in f.stack) and all(any(x is y for y in st) for x in f.stack):
-                continue          # §10.2 item 9: the same entries folded under themselves add nothing
+            elif not kept and all(seen.get(id(x)) is x and inert(x) for x in f.stack):
+                continue          # §10.2 item 9: an inert value folded under itself adds nothing
             else:
                 if not owned: st, owned = list(st), True
                 st = fold_into(st, f.stack)
+            for x in f.stack: seen[id(x)] = x
+            kept = kept or any(isinstance(x, (Unres, Partial)) for x in f.stack)
             if ignores_stack(st): break
         # §2.1: a key whose fold leaves one layer's stack as it is keeps that layer's slot
         r = None if first is None else first if not owned else Field(k, st, first.path, True)
@@ -295,6 +302,27 @@ def ignores(v):                                     # §1.2
     return False
 
 def ignores_stack(st): return ignores(st[-1])     # a stack ignores fallbacks iff its last entry does
+
+
+
+# §10.2 item 9: a value that folding under itself cannot change. It holds no substitution or
+# concatenation that a look-back could reach through the stack that holds it: a scalar; a document
+# list (a list's items look back through their own fields, never through the stack that holds the
+# list); a list built while resolving only when resolved (under allowUnresolved it may be a kept form,
+# which keeps every entry, as Lightbend writes it); an object when every entry of every field is.
+INERT = {}
+def inert(v):
+    if isinstance(v, Scalar): return True
+    if isinstance(v, Lst): return not v.built or resolved(v)
+    if not isinstance(v, Obj): return False
+    r = INERT.get(id(v))
+    if r is not None and r[0] is v: return r[1]
+    ok = True
+    for k in v.keys():
+        f = v.get_field(k)
+        if f is not None and not all(inert(e) for e in f.stack): ok = False; break
+    INERT[id(v)] = (v, ok)
+    return ok
 
 # ================================================================ §2 fallback
 def fallback(top, existing):
@@ -696,6 +724,7 @@ class View:
 class Resolver:
     def __init__(s, root, env, allow_unresolved=False):
         s.root, s.env, s.allow_unresolved = root, env, allow_unresolved
+        INERT.clear()
         s.smemo, s.cmemo, s.stmemo = {}, {}, {}
         s.smemo_view = {}
         s.active = set()
@@ -770,6 +799,7 @@ class Resolver:
 
     def walk(s, F, st, view, restrict):                   # §3.2
         merged, own = None, None
+        seen, kept = {}, False                    # §10.2 item 9: the entries folded so far, by identity
         if F.synth and len(st) > 1:
             # a merged leaf is rebuilt by every lookup: intern it by content, once per walk (§3.5, §10.2)
             st = s.intern.setdefault(tuple(id(x) for x in st), st)
@@ -787,13 +817,17 @@ class Resolver:
             if r is MISSING: continue                                                     # W5
             rs = r.stack if isinstance(r, Partial) else [r]
             if merged is not None:
-                # §10.2 item 9: an entry that is already in `merged` (the same instance) adds nothing:
-                # folding a value under itself changes nothing. Without this, a restricted walk over
-                # twice-written aliases of an unresolved list kept both copies at every level (2^n).
-                # A value kept unresolved (§8.2) is never skipped: the kept form keeps every entry,
-                # as Lightbend writes it.
-                rs = [x for x in rs if isinstance(x, (Unres, Partial)) or not any(x is y for y in merged)]
-                if not rs: continue
+                # §10.2 item 9: an inert entry already folded in this walk (the same instance) adds
+                # nothing. Without this, a restricted walk over twice-written aliases of a list kept
+                # both copies at every level (2^n). A value that is not inert is folded again: its
+                # copy can be reached by a look-back (rv159, rv160). Once a value kept unresolved
+                # (§8.2) is met, nothing is skipped: the kept form keeps every entry, as Lightbend
+                # writes it. Membership is by identity in a map, so each step stays O(1).
+                if not kept and not any(isinstance(x, (Unres, Partial)) for x in rs):
+                    rs = [x for x in rs if not (seen.get(id(x)) is x and inert(x))]
+                    if not rs: continue
+            for x in rs: seen[id(x)] = x
+            kept = kept or any(isinstance(x, (Unres, Partial)) for x in rs)
             if (merged is not None and len(merged) == 1 and len(rs) == 1 and isinstance(merged[0], Obj)
                     and isinstance(rs[0], Obj) and not merged[0].flag):
                 # F5 object over object: one overlay per walk, extended in place (§10)
@@ -876,7 +910,11 @@ class Resolver:
         # §10.2 item 10: this slot already holds the value restricted to `rest`. find (§3.3) descends
         # into it and asks exactly that next, so record it: otherwise each step of a deep path
         # re-walks every level below it (O(n^2) for one reader of an n-level path).
-        s.remember(s.rawst if s.raw else s.stmemo, (id(nf), id(nf.stack), view.below(nf.path), rest), r)   # the memo value_of reads (J7)
+        # Only a single-entry result is recorded. A multi-entry result is walked again: its entries
+        # are the slot's stack, and a merged leaf is mapped by its entries (§3.5), so handing the
+        # same instances to a second descent changes which views apply (rv161).
+        if not isinstance(r, Partial):
+            s.remember(s.rawst if s.raw else s.stmemo, (id(nf), id(nf.stack), view.below(nf.path), rest), r)   # the memo value_of reads (J7)
         s.keep.append((nf, nf.stack))
         return Patch(o, k, nf)
 
