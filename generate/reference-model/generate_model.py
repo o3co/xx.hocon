@@ -185,8 +185,9 @@ def read_scenario(path):
         if 'getter' in fields:
             i, head = fields['getter']
             if head: fail('%s: expect.getter must be a block list' % path)
-            for l in block_scalar(exp, i, 2):
-                if not l.strip(): continue
+            for l in exp[i + 1:]:
+                if not l.strip() or l.strip().startswith('#'): continue        # YAML comments do not end the list
+                if len(l) - len(l.lstrip(' ')) <= 2: break
                 g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_]+)", expectError: NotResolved \}', l.strip())
                 if not g: fail('%s: getter %r is outside the modelled subset (a root key, expectError: NotResolved)' % (path, l.strip()))
                 paths.append(g.group(1))
@@ -220,10 +221,12 @@ def check_scenario(path, rel):
         except model.HardError as e: fail('%s: the scenario expects success (isResolved: false), the model gives ERR %s' % (rel, e))
         except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
         if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
-        kept = [k for k, f in out.fields.items() if not model.field_resolved(f)]
-        if not kept: fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
-        for k in want:
-            if k not in kept: fail('%s: the getter on %r expects NotResolved, but the model resolves that root field fully (unresolved: %s)' % (rel, k, kept))
+        if all(model.field_resolved(f) for f in out.fields.values()):     # stops at the first unresolved field
+            fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
+        for k in want:                                                     # only the roots the getters name
+            f = out.fields.get(k)
+            if f is None or model.field_resolved(f):
+                fail('%s: the getter on %r expects NotResolved, but the model %s' % (rel, k, 'omits that root field' if f is None else 'resolves that root field fully'))
         print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
         return
     result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
