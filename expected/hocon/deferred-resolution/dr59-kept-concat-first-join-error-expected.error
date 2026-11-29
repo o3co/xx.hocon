@@ -1,0 +1,3 @@
+Category: TypeError
+At: 1
+Message: receiver: 3: Cannot concatenate object or list with a non-object-or-list, Unquoted("x") and SimpleConfigList([1]) are not compatible

@@ -1,0 +1,31 @@
+# dr60 — an object joined after a pending merge leaves it pending, so a list after it is NotResolved
+#
+# `b` is a kept stack (`{x = 1}` on top of `${missing}`) that does not carry ignored fallbacks.
+# `a = ${b} ${o} [1]`: Lightbend's join merges the object `{y = 2}` into the pending merge
+# (`right.withFallback(left)`, still a ConfigDelayedMergeObject), and that merge then meets the
+# list: ConfigException.NotResolved (resolution-model §8.2). The reference model joined `{y = 2}`
+# with the list instead and reported a TypeError (C2 review, Codex).
+#
+# xref: resolution-model §1.3, §8.2 ("A substitution whose target is a pending merge")
+
+description: allowUnresolved; a kept stack with an object on top, merged with an object and then joined with a list, raises NotResolved.
+xref: [E12, resolution-model-1.3, resolution-model-8.2]
+
+sources:
+  receiver:
+    parseString: |
+      b = ${missing}
+      b = {x=1}
+      o = {y=2}
+      a = ${b} ${o} [1]
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: error
+  errorCategory: NotResolved
+  errorAt: 1

@@ -1,0 +1,33 @@
+# dr61 — a pending merge, an object, then a string: the concatenation is kept
+#
+# dr60 with a string in place of the list: `a = ${b} ${o} "s"`. The object merges into the pending
+# merge and leaves it pending, so the string meets an unresolved value and the concatenation is kept
+# unresolved, as Lightbend keeps it (resolution-model §8.2). The reference model joined `{y = 2}`
+# with the string and reported a TypeError (C2 review).
+#
+# xref: resolution-model §1.3, §8.2
+
+description: allowUnresolved; a kept stack with an object on top, merged with an object and followed by a string, stays a kept concatenation and the document loads.
+xref: [E12, resolution-model-1.3, resolution-model-8.2]
+
+sources:
+  receiver:
+    parseString: |
+      b = ${missing}
+      b = {x=1}
+      o = {y=2}
+      a = ${b} ${o} "s"
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: false
+  getter:
+    - { path: "a", expectError: NotResolved }
+    - { path: "b", expectError: TypeError }
+    - { path: "o.y", expectInt: 2 }

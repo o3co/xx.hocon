@@ -1,0 +1,2 @@
+Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Message: ../testdata/hocon/resolution-model/rv118-rv-restricted-dm2.conf: 2: Could not resolve substitution to a value: ${b.k}

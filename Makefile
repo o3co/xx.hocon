@@ -18,8 +18,8 @@ generate-model-check: sibling-gate sibling-lbstatus-check limit-probes-quick
 # The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
 # repros, one per §10.2 item 1-10, the duplicated-per-level alias chains, item 9's document-list shape),
 # each resolved in strict mode and with allowUnresolved; every outcome must equal the one pinned in
-# generate/reference-model/sibling-gate.json. limit-probes-quick checks the §10.3 outcomes and the four
-# kept-form weights (§10.2 item 9, §11 J10). Both are part of generate-model-check.
+# generate/reference-model/sibling-gate.json. limit-probes-quick checks the §10.3 outcomes and the six
+# kept-form weights (§10.2 item 9, §11 J10, §8.2, §3.2 W2). Both are part of generate-model-check.
 sibling-gate:
 	python3 generate/reference-model/sibling_gate.py
 

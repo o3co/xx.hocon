@@ -103,6 +103,39 @@ REPINS = [
     '319 allowUnresolved outcomes move (ts249 106, i5-patch 185, i9 17, j10 3, i7 3, i2 2, i6 1, i8 1, i10 1): '
     '304 from a ResolveError to a value (299 unresolved, 5 resolved) and 15 from a ResolveError to another error '
     '(NotResolved 8, CycleError 4, TypeError 3); no strict outcome moves.',
+    '2026-11-29 (C2 root-cause round, #67): four fixes, 17 strict and 114 allowUnresolved outcomes (ts249 11 / 81, '
+    'i5-patch 1 / 13, i9-self-fold 0 / 9, i10-deep-path 4 / 5, i8-parse-writes 0 / 2, i7-carries 1 / 1, '
+    'i2-restricted-overlay 0 / 1, i3-look-back 0 / 1, i4-memo-journal 0 / 1). '
+    '(1) §3.4, a raw restricted leaf carries the look-back view\'s mappings below it (#158): 9 / 9 (i10-deep-path 4, '
+    'ts249 4, i5-patch 1); i10-deep-path_00052/00074/00304/00404 reach Lightbend\'s stable value in both modes, the '
+    'other 5 are documents where Lightbend is name-dependent (2 stay among its answers, 3 stay without an oracle); '
+    'strict error -> value 2 (B_04126, A_03430; Lightbend answers value or CycleError on both). '
+    '(2) §4.3, an EMPTY-mapped key other than the restriction\'s is absent from a restricted result: 8 / 8 '
+    '(ts249 7, i7-carries 1); A_02275, A_03890, A_04185 go from a CycleError to Lightbend\'s value (#160 strict, '
+    '#161 allowUnresolved), and 5 Lightbend-name-dependent documents move within its answers. '
+    '(3) §8.2, a substitution whose target is a pending merge (one rule, Lightbend ConfigReference.java:113-118): '
+    'allowUnresolved only, 56 (ts249 32, i5-patch 12, i9-self-fold 7, i8-parse-writes 2, i2/i3/i4 1 each): 16 values '
+    'become Lightbend\'s NotResolved and 3 NotResolved errors become Lightbend\'s unresolved value (the 19 #162 '
+    'documents); the other 37 are kept forms only (29 agrees, 8 in-set; Lightbend\'s kept forms are not compared). '
+    '(4) §3.2 W2 over a kept stack: allowUnresolved only, 46 (ts249 43, i9-self-fold 2, i10-deep-path 1): E2_04924 '
+    'goes from a CycleError to Lightbend\'s unresolved value (#161); 45 kept forms only (42 agrees, 3 #162). '
+    'Fixes (3) and (4) both change the kept form of 5 documents, so the per-fix counts sum to 119. '
+    'No outcome moves away from a stable Lightbend answer.',
+    '2026-11-29 (§11 J1 replaced by Lightbend\'s peek, "v5", user decision): a lookup through a partial stack whose '
+    'key\'s collected stack holds a non-object entry is not found, and the not-found is kept per (path, view) '
+    '(§3.4). 659 strict and 653 allowUnresolved outcomes (ts249 481 / 485, i10-deep-path 135 / 124, j10-document-list '
+    '17 / 17, i1-lazy-merge 15 / 14, i8-parse-writes 6 / 6, i3-look-back 5 / 5, i2-restricted-overlay 0 / 1, '
+    'i6-overlay-keys 0 / 1). Strict: 491 error categories (mostly a CycleError that becomes Lightbend\'s '
+    'ResolveError), 114 values that become Lightbend\'s ResolveError, 15 errors that become values, 39 other values. '
+    'Judged against Lightbend with its 52 renamings: strict stable +153 -1 (C_04542, E23 rule 0, stated), '
+    'name-dependent +6 -1; allowUnresolved stable +239 -1 (C_04542), name-dependent +276 -2 (422 cycle errors '
+    'become kept unresolved documents, as Lightbend loads them). #157: 101 of 106 reach Lightbend.',
+    '2026-11-29 (§11 J5 under allowUnresolved, "j5au", user decision): a lookup that reaches EMPTY and finds nothing '
+    'in the original path or the environment is kept by §8.2 instead of re-entering (§4.4). allowUnresolved only, '
+    '263 outcomes (ts249 128, j10-document-list 39, i2-restricted-overlay 28, i7-carries 16, i6-overlay-keys 15, '
+    'i5-patch 12, i9-self-fold 10, i3-look-back 9, i10-deep-path 3, i1-lazy-merge 2, i4-memo-journal 1); no strict '
+    'outcome moves. Judged against Lightbend with its 52 renamings: stable +79 -2 (i7-carries_00367, '
+    'i10-deep-path_00273, stated), name-dependent +31 -6.',
 ]
 
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and

@@ -530,6 +530,12 @@ public class GenerateExpected {
         // rv164: §11 J10's document-list shape where Lightbend and the reference model agree (rv163, where
         // they differ, is model-generated; see its .expectation.md); rv165 (an error) is below
         "resolution-model/rv164-document-list-copy-count-reader-whole.conf",
+        // rv166-rv168: the C2 root-cause round (#67). rv166 / rv167: a raw restricted leaf carries the
+        // look-back view's mappings below it (resolution-model §3.4, #158), reader first and last;
+        // rv168: an EMPTY-mapped key other than the restriction's is absent from a restricted result (§4.3)
+        "resolution-model/rv166-restricted-leaf-look-back-view-reader-first.conf",
+        "resolution-model/rv167-restricted-leaf-look-back-view-reader-last.conf",
+        "resolution-model/rv168-restricted-result-empty-key-absent.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl
@@ -766,6 +772,12 @@ public class GenerateExpected {
         "resolution-model/rv161-multi-entry-restricted-result-walked-again.conf",
         // rv165: §11 J10's document-list shape; the error is Lightbend's unresolved ${m}
         "resolution-model/rv165-document-list-copy-count-error-category.conf",
+        // rv117, rv118: §11 J1 (v5, 2026-11-29): a lookup through a partial stack whose key's collected stack
+        // holds a non-object entry is not found, as Lightbend's peek gives up (rv119, all objects, stays o3co-J1)
+        "resolution-model/rv117-rv-restricted-dm.conf",
+        "resolution-model/rv118-rv-restricted-dm2.conf",
+        // rv169: §11 J1's not-found is kept per (path, view) (C2 review: no fixture pinned the memo)
+        "resolution-model/rv169-peek-not-found-kept-per-view.conf",
         "resolution-model/rv021-fo-rv-restricted-then-full.conf",
         "resolution-model/rv033-pye-13.conf",
         "resolution-model/rv034-pye-14.conf",

@@ -1,0 +1,34 @@
+# dr55 — a pending merge with an object on top, joined with a list, is NotResolved
+#
+# Under allowUnresolved, `b` is a kept stack: `{x = 1}` on top of the unresolved `${missing}`.
+# It does not carry ignored fallbacks (resolution-model §5.5), so Lightbend substitutes the
+# pending merge (a ConfigDelayedMergeObject, ConfigReference.java:113-118). Joining it with
+# `[1]` tries the object-to-list conversion, which needs the object's keys, and an unresolved
+# merge has none: ConfigException.NotResolved (ConfigConcatenation.join ->
+# DefaultTransformer.java:83-93 keySet() -> ConfigDelayedMergeObject.java:195-202). The
+# reference model kept the concatenation unjoined and loaded (#162, sibling E2_00524 shape).
+#
+# Compare dr49: an unresolved object that is not a stack, next to a list, is a TypeError.
+#
+# xref: resolution-model §8.2 ("A substitution whose target is a pending merge")
+
+description: allowUnresolved; a kept stack with an object on top that does not carry ignored fallbacks, concatenated with a list, raises NotResolved.
+xref: [E12, resolution-model-8.2]
+
+sources:
+  receiver:
+    parseString: |
+      b = ${missing}
+      b = {x=1}
+      a = ${b} [1]
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: error
+  errorCategory: NotResolved
+  errorAt: 1

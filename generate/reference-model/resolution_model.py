@@ -310,6 +310,17 @@ def ignores(v):                                     # §1.2
 
 def ignores_stack(st): return ignores(st[-1])     # a stack ignores fallbacks iff its last entry does
 
+def peek_ignores(st, k):
+    """§3.2 W2: key k of the merged value `st` (top first) ignores fallbacks: walking the entries from the top,
+    an object entry has k with a stack that ignores fallbacks before the walk reaches an entry that is not an
+    object. On a single object that is its own field; on a kept stack it is Lightbend's peek
+    [LB 1.4.10 ConfigDelayedMergeObject.java:246-325], the walk of child() (§3.4, J7)."""
+    for layer in st:
+        if not isinstance(layer, Obj): return False
+        f = layer.get_field(k)
+        if f is not None and ignores_stack(f.stack): return True
+    return False
+
 
 
 # §10.2 item 9: a value that folding under itself cannot change. It holds no substitution or
@@ -660,10 +671,21 @@ def has_path(v, path):
         v = f.stack[0]
     return True
 
-def kept(v):
-    """§8.2: a partial stack that keeps an unresolved value below an object entry (a kept stack)."""
+def keeps_unresolved(st):
+    """§8.2: a multi-entry stack with an entry kept unresolved is a kept stack."""
+    return len(st) > 1 and any(isinstance(x, Unres) for x in st)
+
+def kept_object_stack(v):
+    """§8.2 / J7: a kept stack whose top entry is an object, with the value kept unresolved below it."""
     return (isinstance(v, Partial) and isinstance(v.stack[0], Obj)
             and any(isinstance(x, Unres) for x in v.stack[1:]))
+
+NOT_RESOLVED_JOIN = 'NotResolved: an unresolved merge with an object on top next to a list in a concatenation'
+
+def pending_object(v):
+    """§8.2: a multi-entry value with an object on top that does not carry ignored fallbacks (Lightbend's
+    ConfigDelayedMergeObject that its ConfigReference substitutes, ConfigReference.java:113-118)."""
+    return isinstance(v, Partial) and isinstance(v.stack[0], Obj) and not carries_stack(v.stack)
 
 def carries(v):                                       # [LB 1.4.10 SimpleConfigObject.carriesIgnoredFallback]
     if isinstance(v, Obj): return v.carries()
@@ -751,6 +773,9 @@ class Resolver:
         # J7: restricted results computed during such descents, where no full result answered; reused only
         # by them (a separate memo, journalled like the others, §5.4)
         s.rawst, s.rawsub = {}, {}
+        # §3.4 / J1: the paths that Lightbend's peek gave up on, per view: not found (Lightbend's
+        # MemoKey(root, path) keeps the not-found); `peek_nf` marks a give-up in the current descent
+        s.notfound, s.peek_nf = {}, False
 
     def charge(s, w, at):
         s.weight += w
@@ -818,9 +843,13 @@ class Resolver:
                 else: v2 = view
                 r = s.resolve(e, v2, restrict)
             else:
-                if (merged is not None and len(merged) == 1 and isinstance(merged[0], Obj) and isinstance(e, Obj)
-                        and e.fields and all(merged[0].has_key(k) and ignores_stack(merged[0].get_field(k).stack) for k in e.fields)):
-                    continue                                                              # W2 shadow skip
+                # W2 shadow skip: merged is one object, or a kept stack (§8.2) with an object on top
+                # [LB ConfigDelayedMerge.java:140-148, `merged instanceof AbstractConfigObject`, which a
+                # ConfigDelayedMergeObject passes; allKeysShadowed :183-197 peeks each key]
+                if (merged is not None and isinstance(merged[0], Obj) and isinstance(e, Obj) and e.fields
+                        and (len(merged) == 1 or keeps_unresolved(merged))
+                        and all(peek_ignores(merged, k) for k in e.fields)):
+                    continue
                 r = s.resolve(e, view, restrict)                                          # W4 forward
             if r is MISSING: continue                                                     # W5
             rs = r.stack if isinstance(r, Partial) else [r]
@@ -878,14 +907,8 @@ class Resolver:
             # unresolved object or list is still joined as §1.3 joins it: objects merge, lists
             # concatenate, and an object next to a list is a type error, as in Lightbend.) It weighs
             # 1 + each piece it keeps, each resolved piece on its own, and nothing is charged at a join
-            # (§10.3). A type error among adjacent joinable pieces is still raised (E12): the runs are
-            # joined only to check that, and the joined values are dropped (not kept, not charged).
-            run = []
-            for x in out + [None]:
-                if x is None or isinstance(x, (Unres, Partial)):
-                    if len(run) > 1: consolidate(run)
-                    run = []
-                else: run.append(x)
+            # (§10.3). The joins Lightbend still makes are checked, left to right (check_kept_joins).
+            s.check_kept_joins(out)
             r = Unres(c, out)
         else:
             if s.armed: s.charge(join_weight(out), c)      # §10.3: before the join
@@ -895,6 +918,30 @@ class Resolver:
         if ck in s.cmemo: return s.cmemo[ck]               # first completed result wins
         if r is not MISSING: s.remember(s.cmemo, ck, r)
         return r
+
+    def check_kept_joins(s, out):
+        """§8.2: the joins of a kept concatenation's pieces that Lightbend still makes, left to right as §1.3 joins
+        them; the joined values are dropped (not kept, not charged, §10.3).
+        - Adjacent joinable pieces are joined: a type error among them is raised (E12).
+        - A pending merge with an object on top that does not carry ignored fallbacks joins like an object: an
+          object after it merges into it and leaves it pending (Lightbend's right.withFallback(left) is still a
+          ConfigDelayedMergeObject), the whitespace after it is dropped, and next to a list it is NotResolved. Lightbend's join tries to convert
+          the object to a list, and an unresolved merge has no keys to convert [LB ConfigConcatenation.join ->
+          DefaultTransformer.java:83-93 keySet() -> ConfigDelayedMergeObject.java:195-202]."""
+        run, prev, pending = [], None, False          # pending: prev is a pending merge (classified once)
+        for x in out:
+            if isinstance(x, (Unres, Partial)):
+                xp = pending_object(x)
+                if xp and isinstance(prev, Lst): raise HardError(NOT_RESOLVED_JOIN)
+                run, prev, pending = [], x, xp
+                continue
+            if pending:
+                if isinstance(x, Lst): raise HardError(NOT_RESOLVED_JOIN)
+                if isinstance(x, Obj): continue
+                if isinstance(x, Scalar) and x.kind == 'str' and not x.quoted and all(is_ws(ch) for ch in x.v): continue
+            if run: join(run, x)
+            else: run = [x]
+            prev, pending = run[-1], False
 
     def resolve_obj(s, o, view, restrict):
         if restrict is None:
@@ -906,11 +953,35 @@ class Resolver:
                 out[k] = Field(k, r.stack if isinstance(r, Partial) else [r], F.path)
             return Obj(out, o.flag)
         k, rest = restrict[0], restrict[1:]
+        return s.drop_empty(s.resolve_obj_restricted(o, view, k, rest), o, view, k)
+
+    def drop_empty(s, res, o, view, k):
+        """§4.3: in a restricted result, a key other than the restriction's own that the view maps to EMPTY is
+        absent, as in an unrestricted one [LB ResolveSource.replaceWithinCurrentParent(old, null) removes it].
+        Only the view's EMPTY mappings are looked at, not the object's keys (§10.2): a key is dropped when the
+        result's field for the mapping's last segment is the very slot the view maps (view.get)."""
+        for key, sub in view.m.items():
+            if len(sub.stack) != sub.start: continue                  # not EMPTY (§4.2)
+            p = _kpath(key)
+            if p[-1] == k: continue
+            f = res.get_field(p[-1])
+            if f is not None and view.get(f) is sub: res = Patch(res, p[-1], None)
+        return res
+
+    def resolve_obj_restricted(s, o, view, k, rest):
         F = o.get_field(k)
         if F is None: return o
         m = s.stack_of(F, view)
         if isinstance(m, Empty): return o                                                 # §4.3: left for find
         if not rest:
+            # §3.4: the raw leaf, with the view's stack, the same slot. Slots below it that the view maps
+            # carry their mapped stacks too, as in Lightbend's replaced tree [LB ResolveSource.java:206-287;
+            # the leaf itself stays unresolved, SimpleConfigObject.java:452-459]: a look-back's raw leaf then
+            # resolves later as the look-back view saw it (#158)
+            below = [_kpath(kk) for kk in view.m if len(_kpath(kk)) > len(F.path) and _kpath(kk)[:len(F.path)] == F.path]
+            if below:
+                nb = s.bind(m, view, below, len(F.path))
+                if nb is not m: return Patch(o, k, Field(k, nb, F.path, F.synth, F.origin))
             if m is F.stack: return o
             return Patch(o, k, Field(k, m, F.path, F.synth, F.origin))   # §3.4: the view's stack, the same slot
         r = s.value_of(F, view, rest, need_path=rest)
@@ -927,6 +998,31 @@ class Resolver:
         s.keep.append((nf, nf.stack))
         return Patch(o, k, nf)
 
+    def bind(s, st, view, paths, depth):
+        """§3.4: the stack st of a raw restricted leaf, with each slot below it that the view maps (`paths`)
+        replaced, inside a Patch chain, by an alias of that slot carrying the mapped stack. An EMPTY mapping is
+        left as it is, for find (§4.3). The same stack when nothing is mapped. `depth` is the length of the
+        path of st's slot: only the mapped paths' next segments are looked at, never the objects' other keys
+        (§10.2)."""
+        out = [s.bind_obj(e, view, paths, depth) if isinstance(e, Obj) else e for e in st]
+        return st if all(a is b for a, b in zip(out, st)) else out
+
+    def bind_obj(s, o, view, paths, depth):
+        r = o
+        for k in dict.fromkeys(p[depth] for p in paths if len(p) > depth):
+            G = o.get_field(k)
+            if G is None: continue
+            n = len(G.path)
+            if not any(p[:n] == G.path for p in paths): continue
+            m = view.get(G)
+            if m is None: nst = G.stack
+            else:
+                nst = m.value()
+                if isinstance(nst, Empty): continue
+            if any(len(p) > n and p[:n] == G.path for p in paths): nst = s.bind(nst, view, paths, n)
+            if nst is not G.stack: r = Patch(r, k, Field(k, nst, G.path, G.synth, G.origin))
+        return r
+
     def child(s, v, key, path):                           # §3.4 descend one key
         if isinstance(v, Obj): return v.get_field(key)
         if isinstance(v, Partial):
@@ -940,7 +1036,13 @@ class Resolver:
                     if isinstance(layer, Unres) and i > 0:
                         raise HardError('NotResolved: %s is not available, because a kept unresolved value '
                                         'below it may hold or hide it' % '.'.join(path))
-                    break                                     # J1: a resolved non-object ends the objects
+                    # J1: a resolved non-object ends the objects. When the key's stack collected so far holds a
+                    # non-object entry and does not ignore fallbacks, Lightbend's peek gives up: not found
+                    # [LB 1.4.10 ConfigDelayedMergeObject.java:263-275, 296-316]
+                    if st is not None and not ignores_stack(st) and not all(isinstance(x, Obj) for x in st):
+                        s.peek_nf = True
+                        return None
+                    break
                 f = layer.get_field(key)
                 if f is None: continue
                 step(len(f.stack))
@@ -951,21 +1053,36 @@ class Resolver:
         return None
 
     def find(s, path, view, S):                           # §3.3; returns (slot or None, reached EMPTY?)
+        # J1: a path that the peek gave up on in this view stays not found [LB ResolveContext.java:149-227,
+        # MemoKey(root, path)]: keyed by (path, view), never a value, and journalled like the memos (§5.3, §5.4).
+        # J7's second descent keeps its own entries, so no not-found from outside it answers there (§5.3)
+        pk = (tuple(path), view.key, s.raw > 0)
+        if pk in s.notfound: return None, False
+        s.peek_nf = False
+        try: F, e = s.descend(path, view, S)
+        finally: gave_up, s.peek_nf = s.peek_nf, False
+        if F is None and gave_up: s.remember(s.notfound, pk, True)
+        return F, e
+
+    def descend(s, path, view, S):
         F = s.root.fields.get(path[0])
         if F is None: return None, False
         for i in range(len(path)):
             m = s.stack_of(F, view)
             if isinstance(m, Empty):
                 if S.path == F.path and id(S) in m.owned: return None, False   # §4.4 own-path: undefined
+                # §4.4 / §8.2: under allowUnresolved a lookup that finds nothing here is the undefined case §8.2 keeps
+                # (a required Subst stays itself, an optional one is MISSING), not a re-entry [LB ResolveSource.java:90-136]
+                if s.allow_unresolved: return None, False
                 return None, True                    # §4.4: absent for §7.2 (original path, env), then a re-entry
             if i == len(path) - 1: return F, False
             v = s.value_of(F, view, path[i+1:], need_path=path[i+1:])
-            if not s.raw and kept(v):
+            if not s.raw and kept_object_stack(v):
                 # J7 (§5.3): a kept stack is judged on the stacks as the restriction leaves them. Descend
                 # again from the root with no full result answering a restricted request at any level, so
                 # what was resolved first does not matter.
                 s.raw += 1
-                try: return s.find(path, view, S)
+                try: return s.descend(path, view, S)
                 finally: s.raw -= 1
             if v is MISSING: return None, False
             F = s.child(v, path[i+1], F.path + (path[i+1],))
@@ -1043,6 +1160,11 @@ class Resolver:
             if s.allow_unresolved: return Unres(S, [])       # §8.2: resolves to itself
             raise HardError('UnresolvedSubstitution: %r' % (S,))
         r = s.value_of(F, view, restrict, need_path=restrict or None)
+        # §8.2 [LB 1.4.10 ConfigReference.java:113-118]: a kept stack that carries ignored fallbacks (§5.5) is
+        # not substituted, the substitution stays itself; one that does not carry them is substituted, and
+        # resolve_concat rejects it next to a list
+        if s.allow_unresolved and isinstance(r, Partial) and keeps_unresolved(r.stack) and carries_stack(r.stack):
+            return Unres(S, [])
         if isinstance(r, Obj):                              # §5.5 [LB 1.4.10 ConfigReference.java:113-122]
             # one rewrite per (value, substitution): a rebuilt merged leaf then has the same entries (§3.5);
             # the rewrite of its own result changes nothing, so that result is returned as it is

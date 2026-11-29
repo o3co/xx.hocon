@@ -1,0 +1,41 @@
+# dr56 — the W2 shadow skip also applies over a kept stack
+#
+# Under allowUnresolved, `b` is a kept stack: `{x = 1}` on top of the unresolved `${z}`.
+# `a = ${b}` puts that kept stack on top of `a.x = ${a}`. Every key of `{x = ${a}}` is
+# shadowed: the top object of the kept stack has `x = 1`, which ignores fallbacks. So the
+# entry is skipped without evaluating it (resolution-model §3.2 W2), as Lightbend's
+# ConfigDelayedMerge skips it (`merged instanceof AbstractConfigObject` holds for a
+# ConfigDelayedMergeObject, ConfigDelayedMerge.java:140-148; its peek finds the shadowing
+# key, ConfigDelayedMergeObject.java:246-325). The reference model skipped only over a
+# single object, evaluated `${a}` and reported a cycle (#161, sibling E2_04924).
+#
+# Lightbend 1.4.10 renders `{"a":${z},"a":{"x":1},"b":${z},"b":{"x":1}}` (isResolved false).
+# The kept form of a skip over a kept stack is pinned by generate/reference-model/limit_probes.py,
+# shape `kept_shadow_skip` (weight 24).
+#
+# xref: resolution-model §3.2 W2, §8.2
+
+description: allowUnresolved; an object entry whose keys are all shadowed by the top object of a kept stack is skipped, so its self-reference is never evaluated.
+xref: [E12, resolution-model-3.2, resolution-model-8.2]
+
+sources:
+  receiver:
+    parseString: |
+      b = ${z}
+      a.x = ${a}
+      b = {x=1}
+      a = ${b}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: false
+  getter:
+    - { path: "a", expectError: TypeError }
+    - { path: "a.x", expectInt: 1 }
+    - { path: "b.x", expectInt: 1 }

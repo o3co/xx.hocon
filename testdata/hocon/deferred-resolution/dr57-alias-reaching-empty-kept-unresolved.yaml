@@ -1,0 +1,34 @@
+# dr57 — under allowUnresolved, a lookup that reaches EMPTY and finds nothing stays unresolved
+#
+# rv095 under allowUnresolved. `${foo.a}` is written in foo's bottom entry and reaches foo,
+# which its own look-back view maps to EMPTY (nothing below that entry). It is not foo's own
+# path, so §4.4 treats foo as absent: the original path and the environment find nothing.
+# In strict mode that is a re-entry, an error (rv095, Lightbend's UnresolvedSubstitution).
+# Under allowUnresolved it is the undefined case that §8.2 keeps: the required `${foo.a}`
+# stays itself, so foo is a kept stack, `{a:1}` on top of `"x "${foo.a}`, as Lightbend keeps
+# it (its render: `{"foo":"x "${foo.a},"foo":{"a":1}}`). The reference model gave a cycle
+# error here (§11 J5, decided 2026-11-29).
+#
+# xref: resolution-model §4.4, §8.2, §11 J5
+
+description: allowUnresolved; an alias that reaches EMPTY and finds nothing in the original path or the environment stays unresolved, so the document loads with foo kept.
+xref: [E12, resolution-model-4.4, resolution-model-8.2, resolution-model-J5]
+
+sources:
+  receiver:
+    parseString: |
+      foo : "x "${foo.a}
+      foo : {a:1}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: false
+  getter:
+    - { path: "foo", expectError: TypeError }
+    - { path: "foo.a", expectInt: 1 }

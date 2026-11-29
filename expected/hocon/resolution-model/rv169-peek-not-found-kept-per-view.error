@@ -1,0 +1,2 @@
+Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Message: ../testdata/hocon/resolution-model/rv169-peek-not-found-kept-per-view.conf: 10: Could not resolve substitution to a value: ${c.x}

@@ -1042,6 +1042,42 @@ The rows are from the zig-hocon conformance suite (commit `3e4ddc6`). The o3co r
 | `self-referential-examples/030` | `x { n = 1 }` / `top = ${x} { n = 2, seen = ${top.n} }` | error (`${top.n}` part of a cycle) | error (re-entry with no optional on the cycle, as in Lightbend) | expect `2` (the suite reads `${top.n}` as looking forward) |
 | — | `server = ${defaults} { port = 8080 }` / `url = "http://"${server.host}":"${server.port}` | `url = "http://localhost:8080"` | the same | — |
 
+#### Rule 1's scope against Lightbend (approved 2026-11-29)
+
+*Why we diverge* cites rows where Lightbend's answer depends on key names. Rule 1 also turns into values documents where Lightbend errors for **every** key name. This note records that scope, measured before rule 1 is implemented (window step (b)), the way [resolution-model.md](resolution-model.md) §11 J10 records its own.
+
+**Scope, measured** on the sibling gate (11,075 documents; Lightbend 1.4.10 with 52 key-renamed variants per document), with a reference-model variant built from this section's text (the C2 root-cause round of [#67](https://github.com/o3co/xx.hocon/issues/67), on main 14eec40, before that round's fixes and the J1 / J5 decisions of the same day; on today's model, the `pending:step-b` labels of [resolution-model.md](resolution-model.md) §12 mark the documents rule 1 moves):
+- Rule 1 changes 902 strict and 910 allowUnresolved outcomes.
+- It turns **780 strict errors into values** (886 under allowUnresolved).
+- In **515 of the 780** every Lightbend answer is an error, so Lightbend never loads the document; 499 of them have a single answer. Under allowUnresolved: 152 (144).
+- In 246 strict (606 allowUnresolved) the new value is one of Lightbend's answers; in 19 (128) neither.
+- 25 strict (20 allowUnresolved) documents where the interim rule gives one of Lightbend's answers move to an answer Lightbend never gives. They are among the 515.
+
+One minimal example of the 515 (sibling E2_03219):
+
+```hocon
+b = ${?a}
+b = {x = 1}
+a = ${b}
+a = ${b}
+```
+
+Lightbend errors (`UnresolvedSubstitution`) for all 52 renamings; rule 1 gives `a = b = {x: 1}`. Without the duplicated last line Lightbend is name-dependent (15 of 40 renamings error, the others give `{x: 1}`).
+
+**All 515 are adversarial shapes** (mutations of the gate's seeds):
+
+| family | C | i10-deep-path | B | i1-lazy-merge | i2-restricted-overlay | E2 | i6-overlay-keys | A |
+|---|---|---|---|---|---|---|---|---|
+| documents | 374 | 103 | 16 | 8 | 8 | 3 | 2 | 1 |
+
+- 487 of the 515 contain `+=` self-appends, and 140 repeat a line verbatim. The typical shape is a cross-path optional cycle through `+=`, e.g. `b.x = ${?a.x}` / `c.x = ${b.x.y}` / `b.x.y += ${?c.x.y}` / `c = ${?b.x.y}`.
+- The realistic-looking cores (E2, i1-lazy-merge: 11 documents) are name-dependent in Lightbend once the mutation's duplicated line is removed.
+- **No realistic shape was found** where Lightbend errors for every key name and rule 1 gives a value.
+
+**Alternatives considered.** Rule 1 only where Lightbend itself is name-dependent changes 340 strict outcomes with no stable change, but it needs Lightbend as an oracle, so it cannot be written as a rule. Its closest model-only form (rule 1 only where some top-level key order makes the interim rule give the same answer) needs resolving under every key order and keeps few of the gains (strict stable +3 −18; #161 24 of 564 reaching Lightbend, against 331 for rule 1).
+
+**Approved by the user at this scope on 2026-11-29** (#67 window): rule 1 stays as written, and these documents will load once step (b) implements it.
+
 #### Status
 
 Not implemented in any implementation yet. Today all four fail most of these rows, each in its own way. The algorithm the four implementations follow, which implements this convention on top of Lightbend's mechanisms, is [`resolution-model.md`](resolution-model.md) (#139). Rule 0 and rule 2 come with the redesign's merge-stack and resolution steps, and rule 1 with its cycle step (#67 / #125). The rows are added as fixtures with those steps.
@@ -1154,6 +1190,8 @@ Not implemented in any implementation yet. Today all four fail most of these row
 2026-11-28 — E16's open note on entries below an object winner becomes the rule (decided in the #67 window, Lightbend 1.4.10): every entry below an object winner is evaluated, except a fully shadowed object entry; zig 051, 067 and duplicate-keys 015 are errors. The rule is specified in [resolution-model.md](resolution-model.md) (W1/W2, §5.5). E23's table gains zig 030 (error, as in Lightbend; the suite expects `2`).
 
 2026-11-29 — E23's defaults-then-override row corrected: with the two `server` lines swapped, `${defaults}` is the later assignment and wins, so `port = 80` and `url = "http://localhost:80"` (Lightbend 1.4.10 and the reference model agree; pinned by `stack-override/so04`). The row had said the swapped form also gives `:8080`. No rule changes.
+
+2026-11-29 — E23 gains rule 1's accepted scope against Lightbend (approved by the user): about 515 strict sibling-gate documents where Lightbend errors for every key name will load once step (b) implements rule 1; all are adversarial shapes. No rule changes.
 
 2026-11-29 — E24 (resolution limit after a cycle break: L = 100,000 lookups, B = 10,000 × V, region-scoped; resolution-model §10.3) added. Replaces the per-impl 1.14.x crash-guard bounds with one rule in the #67 window.
 
