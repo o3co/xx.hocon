@@ -52,6 +52,9 @@ class Obj(Val):
     def get_field(s, k): return s.fields.get(k)
     def has_key(s, k): return s.get_field(k) is not None
     def keys(s): return list(s.fields)
+    def nkeys(s):
+        """The number of keys, without listing them (§10.2 item 7: choosing the widest layer)."""
+        return len(s.fields)
     def is_resolved(s):
         if s._res is None or PHASE[0] != 'resolve':
             s._res = all(field_resolved(f) for f in s.fields.values())
@@ -132,6 +135,7 @@ class Overlay(Obj):
             walk(s)
             s._keys = out
         return s._keys
+    def nkeys(s): return len(s.keys())
     @property
     def fields(s):
         if s._fields is None:
@@ -163,7 +167,7 @@ class Overlay(Obj):
         # §10.2 item 7: a key that only the widest layer holds keeps that layer's slot, so it carries
         # exactly when it carries there; every other key is merged and looked at. Once per object.
         if s._carl is None:
-            widest = max(s.layers, key=lambda l: len(l.keys()))
+            widest = max(s.layers, key=lambda l: l.nkeys())
             cand, seen = [], set()
             for l in s.layers:
                 for k in (l.carrying() if l is widest else l.keys()):
@@ -194,6 +198,8 @@ class Patch(Obj):
     def is_resolved(s):
         if s._res is None: s._res = next(s.unresolved(), None) is None
         return s._res
+    def nkeys(s):                             # a removed key is one fewer; a replaced key is the same count
+        return s.base.nkeys() - (1 if s.field is None and s.base.get_field(s.key) is not None else 0)
     def keys(s):
         if s.__dict__.get('_keys') is None:       # the base's keys, the removed one left out (once)
             s._keys = [k for k in s.base.keys() if k != s.key or s.field is not None]
@@ -238,6 +244,7 @@ class Substituted(Obj):
         s._cache[k] = f
         return f
     def keys(s): return s.base.keys()
+    def nkeys(s): return s.base.nkeys()
     @property
     def fields(s):
         if s._fields is None:
@@ -869,7 +876,7 @@ class Resolver:
         # §10.2 item 10: this slot already holds the value restricted to `rest`. find (§3.3) descends
         # into it and asks exactly that next, so record it: otherwise each step of a deep path
         # re-walks every level below it (O(n^2) for one reader of an n-level path).
-        s.remember(s.stmemo, (id(nf), id(nf.stack), view.below(nf.path), rest), r)
+        s.remember(s.rawst if s.raw else s.stmemo, (id(nf), id(nf.stack), view.below(nf.path), rest), r)   # the memo value_of reads (J7)
         s.keep.append((nf, nf.stack))
         return Patch(o, k, nf)
 

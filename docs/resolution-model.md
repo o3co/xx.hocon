@@ -473,7 +473,7 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
    - Without this, a chain of overrides (`b_i = ${b_(i-1)} {x = i}`) re-walks every level below it: O(N²) for a linear-size output. Copying a list per level instead is O(N²) on selfcat, and building wrapper field maps O(N³). Probes: `selfcat_large`, `chain_override`, `chain_override_rev`; ts measured ×6.1 → ×4.8 per doubling on selfcat at N = 1600 with the wrappers walked through.
 7. **"Carries ignored fallbacks" without a field map.** §5.5 asks it of every unresolved child object, so a restricted reader through a substituted object asked it of a new object per reader.
    - A patch's carrying keys are the base's carrying keys other than the replaced key, plus the replaced key if its new field carries.
-   - An overlay's carrying keys are found among the keys of every layer except the widest one, plus the widest layer's own carrying keys. A key that only the widest layer holds keeps that layer's slot, so it carries exactly when it carries there. Each candidate's merged field is then looked at.
+   - An overlay's carrying keys are found among the keys of every layer except the widest one, plus the widest layer's own carrying keys. A key that only the widest layer holds keeps that layer's slot, so it carries exactly when it carries there. Each candidate's merged field is then looked at. The widest layer is chosen by key count, and a patch or a §5.5 wrapper counts its base's keys without listing them.
    - A parsed object lists its carrying keys once.
    - Probes: `subst_patch_nested`, `subst_overlay_nested`.
 8. **Parse-time writes copy nothing.** The parser owns every object and stack it builds, so `fallback` at parse time works in place.
@@ -496,6 +496,8 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
    - Probes: `list_alias_chain`, `obj_alias_chain`.
 10. **A deep path is looked up once per level.** §3.4 builds the slot that replaces the key on a restricted path from `valueOf(slot_k, view, rest)`. That slot's result for `rest` is that value. `find` (§3.3) descends into the slot and asks for exactly that next, so the answer is recorded (in `memoV`) and not recomputed.
     - Without this, every step of `${a.k.k.…}` re-walks every level below it: O(n²) or worse for one reader of an n-level path. The model measured ×5.4 per doubling, and ts and py measured ×5.5–6.
+    - It also applies during J7's second descent, through that descent's own memo.
+    - The restriction of each level is a suffix of the one path. Keying the memo by copied suffixes, as the reference model does, still costs O(n²) memory for one n-level path. An implementation shares the suffix, for example as a cursor into the path.
     - Probe `deep_path`.
 
 **Bounds** (`d` is the length of a stack, `ℓ` the number of overlay layers consulted):
