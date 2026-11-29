@@ -287,7 +287,8 @@ MISSING = object()
 KEEP = []                                           # values whose ids key a memo
 NOTES = set()                                       # parse-time notes (e.g. a missing include target)
 PHASE = ['parse']
-STEPS = [0]        # stack entries walked, and entries of the layers an overlay folds: a deterministic cost (perf_probes.py)
+STEPS = [0]        # entries walked, entries folded (walk, overlay, child): a deterministic cost (perf_probes.py)
+STEP_CAP = [None]  # perf_probes.py: stop a run whose steps pass this (an exponential row fails fast)
 
 def resolved(v):
     if isinstance(v, Scalar): return True
@@ -819,6 +820,8 @@ class Resolver:
                 r = s.resolve(e, view, restrict)                                          # W4 forward
             if r is MISSING: continue                                                     # W5
             rs = r.stack if isinstance(r, Partial) else [r]
+            STEPS[0] += len(rs)
+            if STEP_CAP[0] is not None and STEPS[0] > STEP_CAP[0]: raise HardError('step cap exceeded (perf_probes)')
             if merged is not None:
                 # §10.2 item 9: an inert entry already folded in this walk (the same instance) adds
                 # nothing. Without this, a restricted walk over twice-written aliases of a list kept
@@ -937,6 +940,7 @@ class Resolver:
                     break                                     # J1: a resolved non-object ends the objects
                 f = layer.get_field(key)
                 if f is None: continue
+                STEPS[0] += len(f.stack)
                 st = f.stack if st is None else fallback(st, f.stack)
                 if ignores_stack(st): break                   # cut (W1): nothing below can contribute
             if st is None: return None

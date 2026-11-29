@@ -29,9 +29,11 @@ and the growth factor per doubling.
 Duplicated per level (item 9; `dup_*`): an alias chain `s_i = ${s_(i-1)}` written twice per level over a base
 `s0`, read through `${?s_N.x.y}` (an object base) or `${?o.x.y}` with `o = {x = ${s_N}}` (a list base), with the
 reader written first or last, in strict mode and under allowUnresolved. These rows count steps (stack entries
-walked, and the entries of each layer an overlay folds: `STEPS` in the model), which is deterministic:
+walked and the entries folded by a walk, an overlay and a lookup through a partial stack: `STEPS` in the model), which is deterministic:
 - `bounded`: an inert base (`{x = [${r}]}`, `[${r}]`). The steps must grow at most O(N^2) (factor <= 4.5 per
-  doubling); the script fails otherwise.
+  doubling, N = 8 to 128); a run past 200 N^2 + 2000 steps is stopped, so an exponential model fails fast.
+- `accepted`: a list kept unresolved under allowUnresolved (`[${missing}]`): a kept form is kept per copy,
+  as Lightbend writes it, so it doubles per level; an acyclic expansion of the go.hocon#227 class.
 - `pending`: a base that is not inert (a field holding a substitution, a look-back or a concatenation).
   Item 9 folds such a copy again, so the steps double per level. Whether that is an accepted cost is
   pending (PENDING_NON_INERT below); until then these rows are printed, not checked.
@@ -111,6 +113,9 @@ DUP_BASES = {
     'obj_subst': ('s0 = {x = [${r}], w = ${r}}', False),
     'obj_lookback': ('s0 = {x = [${r}], w = ${?s0.x}}', False),
     'obj_concat': ('s0 = {x = [${r}], w = "a"${r}}', False),
+    # a list kept unresolved under allowUnresolved: a kept form, kept per copy as Lightbend writes it
+    # (§10.2 item 9); an accepted acyclic expansion (go.hocon#227 class), printed, not checked
+    'list_kept': ('s0 = [${missing}]', None),
 }
 PENDING_NON_INERT = True        # §10.2 item 9 non-inert duplicates: accepted exponential cost or not, pending (2)
 
@@ -126,30 +131,42 @@ def dup_document(base, n, reader_first):
 def dup_rows():
     for base, (_, inert) in DUP_BASES.items():
         for reader_first in (True, False):
-            for au in (False, True):
+            for au in ((True,) if inert is None else (False, True)):
                 yield ('dup_%s_%s_%s' % (base, 'reader_first' if reader_first else 'reader_last', 'au' if au else 'strict'),
                        base, reader_first, au, inert)
 
 
-def steps(text, au):
-    model.STEPS[0] = 0
-    model.run_file('probe.conf', {}, au, text=text)
-    return model.STEPS[0]
+def steps(text, au, cap=None):
+    """(steps, result): the steps counted, or None when they passed `cap`."""
+    model.STEPS[0] = 0; model.STEP_CAP[0] = cap
+    try: result, _ = model.run_file('probe.conf', {}, au, text=text)
+    finally: model.STEP_CAP[0] = None
+    if isinstance(result, str) and result.startswith('ERR step cap'): return None, result
+    return model.STEPS[0], result
 
 
 def dup_main(quick, only):
     bad = 0
     for name, base, reader_first, au, inert in dup_rows():
         if only and name not in only: continue
-        sizes = ((50, 100) if quick else (100, 200, 400)) if inert else ((8, 10) if quick else (8, 10, 12, 14))
+        if inert: sizes = (8, 16, 32) if quick else (8, 16, 32, 64, 128)
+        else: sizes = (8, 10) if quick else (8, 10, 12, 14)
         prev, line = None, []
         for n in sizes:
-            k = steps(dup_document(base, n, reader_first), au)
+            # an inert row must stay O(N^2): a run past 200 N^2 + 2000 steps stops and fails, so an
+            # exponential model fails fast instead of hanging
+            k, result = steps(dup_document(base, n, reader_first), au, 200 * n * n + 2000 if inert else None)
+            if k is None:
+                line.append('N=%d over the O(N^2) cap' % n); bad += 1; break
+            # the value: the chain resolves (strict, or allowUnresolved with r defined); a kept list stays kept
+            ok = isinstance(result, dict) if inert is not None else (isinstance(result, str) and result.startswith('ERR unresolved in output'))
+            if not ok: line.append('N=%d WRONG RESULT %s' % (n, str(result)[:60])); bad += 1; break
             line.append('N=%d %d' % (n, k) + ('' if prev is None else ' (x%.1f)' % (k / prev)))
             if inert and prev is not None and k > 4.5 * prev: bad += 1
             prev = k
-        group = 'bounded O(N^2)' if inert else ('pending (2)' if PENDING_NON_INERT else 'accepted exponential')
-        print('%-38s %-20s steps: %s' % (name, group, ', '.join(line)), flush=True)
+        group = ('bounded O(N^2)' if inert else 'accepted (go.hocon#227)' if inert is None
+                 else 'pending (2)' if PENDING_NON_INERT else 'accepted exponential')
+        print('%-38s %-24s steps: %s' % (name, group, ', '.join(line)), flush=True)
     return bad
 
 

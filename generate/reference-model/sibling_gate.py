@@ -242,18 +242,23 @@ def kept_form(v):
     return ['?', type(v).__name__]
 
 
-def resolve(text, allow_unresolved):
-    """('value', resolve result) or ('ERR', category) or ('CRASH', kind)."""
+def resolve(text, allow_unresolved, with_resolver=False):
+    """('value', resolve result) or ('ERR', category) or ('CRASH', kind); with_resolver: (kind, value, resolver)."""
+    r = _resolve(text, allow_unresolved)
+    return r if with_resolver else r[:2]
+
+
+def _resolve(text, allow_unresolved):
     sys.setrecursionlimit(20000)
     model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
     try: root = model.parse_file('sibling.conf', text)
-    except SyntaxError: return 'ERR', 'parse'
-    except model.HardError as e: return 'ERR', category(str(e))
+    except SyntaxError: return 'ERR', 'parse', None
+    except model.HardError as e: return 'ERR', category(str(e)), None
     model.PHASE[0] = 'resolve'
     R = model.Resolver(root, {}, allow_unresolved)
-    try: return 'value', R.resolve_obj(root, model.View(), None)
-    except model.HardError as e: return 'ERR', category(str(e))
-    except (model.ReEntry, RecursionError) as e: return 'CRASH', type(e).__name__
+    try: return 'value', R.resolve_obj(root, model.View(), None), R
+    except model.HardError as e: return 'ERR', category(str(e)), R
+    except (model.ReEntry, RecursionError) as e: return 'CRASH', type(e).__name__, R
 
 
 def outcome(text, allow_unresolved):
@@ -264,19 +269,72 @@ def outcome(text, allow_unresolved):
     return 'value ' + digest(json.dumps(v, sort_keys=True))
 
 
+def getter(out, segs):
+    """What a getter probe sees at the dotted path (docs/fixture-conventions.md "Getter assertions";
+    the same reading as generate_model.getter)."""
+    cont = [out]
+    for i, seg in enumerate(segs):
+        if len(cont) > 1:
+            f = cont[0].get_field(seg)
+            if f is None or not model.ignores_stack(f.stack): return {'error': 'NotResolved'}
+        else:
+            f = cont[0].get_field(seg) if isinstance(cont[0], model.Obj) else None
+            if f is None: return {'missing': True}
+        st = f.stack
+        if i == len(segs) - 1:
+            if len(st) > 1: return {'error': 'TypeError' if isinstance(st[0], model.Obj) else 'NotResolved'}
+            x = st[0]
+            if isinstance(x, (model.Obj, model.Lst)): return {'error': 'TypeError'}
+            if isinstance(x, model.Scalar): return {'value': x.v}
+            return {'error': 'NotResolved'}
+        if isinstance(st[0], model.Obj): cont = list(st) if len(st) > 1 else [st[0]]; continue
+        return {'error': 'NotResolved'} if len(st) > 1 or not isinstance(st[0], (model.Scalar, model.Lst)) else {'missing': True}
+
+
+def canonical(v):
+    """The kept form in a documented encoding (--dump `keptForm`): a scalar is itself; a list is its items;
+    an object maps each key to its value, or to {"$stack": [entries, top first]} when the field keeps several
+    entries; a substitution kept unresolved is {"$subst": "${a.b}"}; a kept concatenation is
+    {"$concat": [pieces]}. It is what §8.2 keeps and §10.3 weighs."""
+    if isinstance(v, model.Scalar): return v.v
+    if isinstance(v, model.Lst): return [canonical(i) for i in v.items]
+    if isinstance(v, model.Obj):
+        return {k: canonical(f.stack[0]) if len(f.stack) == 1 else {'$stack': [canonical(x) for x in f.stack]}
+                for k, f in v.fields.items()}
+    if isinstance(v, model.Partial): return {'$stack': [canonical(x) for x in v.stack]}
+    if isinstance(v, model.Subst): return {'$subst': repr(v)}
+    if isinstance(v, model.Unres):
+        return canonical(v.src) if not v.pieces else {'$concat': [canonical(p) for p in v.pieces]}
+    if isinstance(v, model.Concat): return {'$concat': [canonical(p) for p in v.pieces]}
+    return {'$other': type(v).__name__}
+
+
+def paths(v, prefix=()):
+    """Every path a getter can be asked of: each key of an object, and below it through an object or the
+    top object of a kept stack."""
+    out = []
+    for k, f in v.fields.items():
+        p = prefix + (k,)
+        out.append(p)
+        if isinstance(f.stack[0], model.Obj): out += paths(f.stack[0], p)
+    return out
+
+
 def plain(text):
     """The outcome an implementation compares (--dump), per mode: `outcome` ("value" or "error") and, for an
-    error, its `category`; for a strict value, the `value` as JSON; for an allowUnresolved value, `isResolved`.
-    Every field present must match ("and", never "or"). The pinned allowUnresolved digest is of the reference
-    model's own kept form, which the implementations do not share; a kept form's weight is pinned where a
-    limit_probes.py row pins it (kept_duplicate_object, j10_document_list_folded_once), not here."""
+    error, its `category`; for a strict value, the `value` as JSON; for an allowUnresolved value,
+    `isResolved`, the getter result at every path (`getters`, as the runner probes them), the kept form
+    (`keptForm`, canonical() below) and its written-out weight (`keptWeight`, §10.3). Every field present
+    must match ("and", never "or")."""
     out = {}
     for mode, au in (('strict', False), ('allowUnresolved', True)):
-        kind, v = resolve(text, au)
+        kind, v, R = resolve(text, au, with_resolver=True)
         if kind != 'value':
             out[mode] = {'outcome': 'error', 'category': v if kind == 'ERR' else 'CRASH ' + v}
         elif au:
-            out[mode] = {'outcome': 'value', 'isResolved': v.is_resolved()}
+            out[mode] = {'outcome': 'value', 'isResolved': v.is_resolved(),
+                         'getters': {'.'.join(p): getter(v, list(p)) for p in paths(v)},
+                         'keptForm': canonical(v), 'keptWeight': R.weigh(v)}
         else:
             try: out[mode] = {'outcome': 'value', 'value': model.to_json(v)}
             except model.HardError as e: out[mode] = {'outcome': 'error', 'category': category(str(e))}
