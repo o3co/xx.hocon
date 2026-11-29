@@ -141,6 +141,28 @@ public class GenerateExpected {
         "quoted-control/qc10-del-c1-ok.conf",
         "quoted-control/qc11-triple-quoted-controls-ok.conf",
         "quoted-control/qc12-unquoted-controls-ok.conf",
+        // Whitespace predicate (xx.hocon#168): Lightbend's ConfigImplUtil.isWhitespace is exactly 29 code
+        // points (docs/resolution-model.md §1.3). U+0085 (NEL) is not one of them: it is unquoted text
+        // wherever it appears (E1), so a run ending in NEL keeps it (wp03-wp10). wp11-wp16 pin the other
+        // classes in the set, each in the same five positions (end of a key and of a value, between two
+        // lists, around a substitution path, inside a value, between two objects): U+00A0 (no-break,
+        // which Java's own isWhitespace leaves out), U+3000 (Zs), U+2028 (Zl, not a newline), U+001C (C0
+        // separator), U+FEFF (BOM mid-document) and CR (whitespace, not a newline). The .conf files hold
+        // the raw characters (wp16: raw CR, CRLF at line ends) -- edit them with a script, not an editor.
+        "whitespace-predicate/wp03-nel-end-of-value.conf",
+        "whitespace-predicate/wp04-nel-end-of-key.conf",
+        "whitespace-predicate/wp05-nel-after-number.conf",
+        "whitespace-predicate/wp06-nel-list-item.conf",
+        "whitespace-predicate/wp07-nel-between-substitutions.conf",
+        "whitespace-predicate/wp08-nel-after-quoted.conf",
+        "whitespace-predicate/wp09-nel-in-substitution-path.conf",
+        "whitespace-predicate/wp10-nel-start-and-middle.conf",
+        "whitespace-predicate/wp11-nbsp.conf",
+        "whitespace-predicate/wp12-ideographic-space.conf",
+        "whitespace-predicate/wp13-line-separator.conf",
+        "whitespace-predicate/wp14-c0-separator.conf",
+        "whitespace-predicate/wp15-bom-mid-document.conf",
+        "whitespace-predicate/wp16-carriage-return.conf",
         "unquoted-starts/us01-digit-prefix-with-tail.conf",
         "unquoted-starts/us02-hyphen-no-digit.conf",
         "unquoted-starts/us03-hyphen-alone.conf",
@@ -720,6 +742,11 @@ public class GenerateExpected {
         "quoted-control/qc06-tab-key.conf",
         "quoted-control/qc07-tab-subst-path.conf",
         "quoted-control/qc08-tab-include.conf",
+        // Whitespace predicate (xx.hocon#168): U+0085 (NEL) between two lists or two objects is unquoted
+        // text, not whitespace that the concatenation drops (docs/resolution-model.md §1.3 rule 3), so
+        // the join is a WrongType error. The reference model counted NEL as whitespace (str.isspace).
+        "whitespace-predicate/wp01-nel-between-lists.conf",
+        "whitespace-predicate/wp02-nel-between-objects.conf",
         // S13.10 (HOCON.md L627) — a REQUIRED substitution whose target field
         // was removed by an undefined optional (S13.11) is unresolved, so it
         // is an error (xx.hocon#123). All four impls dropped it silently: the
