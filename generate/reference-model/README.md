@@ -37,7 +37,7 @@ It does not model:
 
 A sidecar case must not need any of these. The generator fails on any model parse error, internal error or missing include target, which catches them.
 
-It models §1.3 rule 0, the numeric-key conversion of an object next to a list (S15.3–S15.7 with E2–E4). `numeric-obj-array/` is a **Lightbend-checked group** (`LIGHTBEND_CHECKED_GROUPS` in `generate_model.py`): its cases are Lightbend's, listed in `GenerateExpected.java`, and `make generate-model-check` fails unless the model gives each one its Lightbend-generated `-expected.json` or an error of the class its `.error` names. Nothing is written for them. A group the model can evaluate belongs in that list, so a rule the model lacks cannot go unnoticed again (rule 0 was missing while no case checked it).
+It models §1.3 rule 0, the numeric-key conversion of an object next to a list (S15.3–S15.7 with E2–E4). `numeric-obj-array/` is a **Lightbend-checked group** (`LIGHTBEND_CHECKED_GROUPS` in `generate_model.py`): its cases are Lightbend's, listed in `GenerateExpected.java`, and `make generate-model-check` (only the check mode: `make generate-model` does not depend on `make generate`) fails unless the model gives each one its Lightbend-generated `-expected.json` or an error of the class its `.error` names. Nothing is written for them. A group the model can evaluate belongs in that list, so a rule the model lacks cannot go unnoticed again (rule 0 was missing while no case checked it).
 
 ## Run
 
