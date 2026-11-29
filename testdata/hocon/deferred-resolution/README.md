@@ -198,6 +198,8 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr55 | `dr55-kept-object-stack-next-to-list-not-resolved.yaml` | error | `allowUnresolved`: `b = ${missing}` / `b = {x=1}` / `a = ${b} [1]` → NotResolved: a pending merge with an object on top, next to a list (§8.2, the same rule). The model kept the concatenation (#162) |
 | dr56 | `dr56-shadow-skip-over-kept-stack.yaml` | success | `allowUnresolved`: `b = ${z}` / `a.x = ${a}` / `b = {x=1}` / `a = ${b}`: `{x = ${a}}` is shadowed by the kept stack's top object and skipped (§3.2 W2), so the document loads with `a` kept. The model gave a cycle error (#161) |
 | dr57 | `dr57-alias-reaching-empty-kept-unresolved.yaml` | success | `allowUnresolved`: rv095's `foo : "x "${foo.a}` / `foo : {a:1}`: the alias `${foo.a}` reaches EMPTY and finds nothing, so §8.2 keeps it and `foo` is a kept stack (resolution-model §4.4, §11 J5). The model gave a cycle error |
+| dr58 | `dr58-kept-object-stack-after-list-whitespace.yaml` | error | `allowUnresolved`: dr55 with `l = [1]` / `a = ${l} ${b}`: the whitespace after the list is dropped (§1.3), so the list meets the pending merge → NotResolved (§8.2). The model loaded |
+| dr59 | `dr59-kept-concat-first-join-error.yaml` | error | `allowUnresolved`: `s = x` / `a = ${s} [1] ${b}`: the first join, a string with a list, fails first → TypeError, before the list meets the pending merge. The model reported NotResolved |
 
 ## Per-impl override notes
 

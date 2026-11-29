@@ -187,3 +187,4 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv166-restricted-leaf-look-back-view-reader-first` | lightbend (json) | §3.4: a raw restricted leaf carries the look-back view's mappings below it; the model gave `z` one more level with the reader first (#158, C2 root-cause round) |
 | `rv167-restricted-leaf-look-back-view-reader-last` | lightbend (json) | rv166 with the reader written last: an order guard |
 | `rv168-restricted-result-empty-key-absent` | lightbend (json) | §4.3: an EMPTY-mapped key other than the restriction's is absent from a restricted result; keeping it gave a cycle error (sibling A_03890, #160) |
+| `rv169-peek-not-found-kept-per-view` | lightbend (`.error`) | §3.4 / §11 J1: a not-found from Lightbend's peek is kept for the path in its view; without that memo `e` was `[2]` (sibling i3-look-back_00293, C2 review) |

@@ -28,7 +28,7 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
 It models §1–§7 of `docs/resolution-model.md`: values, stacks, the walk, restricted lookup, views, the memo, cycles, includes and the environment. Its parser decodes the escapes of quoted strings and of quoted substitution-path segments, `\uXXXX` and surrogate pairs included. It also models the limits after a cycle break of §10.3, so it writes the `.error` of the `o3co-limit` cases.
 
 It does not model:
-- §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3 and J7 need it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py` and for dr42–dr44, dr47, dr50 and dr51): an undefined required substitution stays itself, a concatenation with such a piece keeps its pieces, and a lookup through a kept stack fails with NotResolved when it reaches the kept value (§3.4, J7; a path through a kept stack is looked up again from the root with no full result answering, §5.3), a substitution whose target is a kept stack that carries ignored fallbacks stays itself, and a pending merge with an object on top next to a list is NotResolved (§8.2). Its results are not written out.
+- §8: `withFallback`, `resolveWith` and the API. dr32's expected value is in its scenario YAML. `allowUnresolved` (§8.2) is modelled only as far as §10.3, J5, J7 and the kept-stack rules (§3.2 W2, §8.2) need it (`Resolver(root, env, allow_unresolved=True)`, used by `limit_probes.py` and for dr42–dr44, dr47, dr50 and dr51): an undefined required substitution stays itself, a concatenation with such a piece keeps its pieces, and a lookup through a kept stack fails with NotResolved when it reaches the kept value (§3.4, J7; a path through a kept stack is looked up again from the root with no full result answering, §5.3), a substitution whose target is a kept stack that carries ignored fallbacks stays itself, and a pending merge with an object on top next to a list is NotResolved (§8.2). Its results are not written out.
 - the numeric-key object-to-list conversion in §1.3;
 - `${X[]}`, `include required(...)` and other include qualifiers;
 - triple-quoted string edge cases.
@@ -85,7 +85,7 @@ What the generator writes:
 
 - When `docs/resolution-model.md` changes, change `resolution_model.py` in the same PR and run
   `make generate-model`.
-- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (294 cases). It agrees on every
+- The model was checked against Lightbend 1.4.10 (the oracle since #141) on the window corpus (295 cases). It agrees on every
   case except the classified E23 / o3co ones; `window-corpus.json` lists each case with both results and
   its verdict.
 - A case the model and Lightbend disagree on, but that no E23 rule or §11 decision explains, is a bug

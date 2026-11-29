@@ -1,0 +1,32 @@
+# dr58 — a pending merge after a list and whitespace is still NotResolved
+#
+# dr55 with the list first and a space between: `a = ${l} ${b}`. Lightbend's join drops
+# whitespace after a list or an object (resolution-model §1.3), so the list meets the pending
+# merge (an object on top of the unresolved `${missing}`, not carrying ignored fallbacks) and the
+# object-to-list conversion raises ConfigException.NotResolved (§8.2). The reference model
+# checked the pieces as written, before dropping the space, and loaded with the concatenation
+# kept (C2 review).
+#
+# xref: resolution-model §1.3, §8.2 ("A substitution whose target is a pending merge")
+
+description: allowUnresolved; a list, whitespace, then a kept stack with an object on top that does not carry ignored fallbacks raises NotResolved, as without the whitespace.
+xref: [E12, resolution-model-1.3, resolution-model-8.2]
+
+sources:
+  receiver:
+    parseString: |
+      b = ${missing}
+      b = {x=1}
+      l = [1]
+      a = ${l} ${b}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: error
+  errorCategory: NotResolved
+  errorAt: 1

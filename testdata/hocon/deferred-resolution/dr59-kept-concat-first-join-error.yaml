@@ -1,0 +1,30 @@
+# dr59 — in a kept concatenation, the first failing join is the error reported
+#
+# `a = ${s} [1] ${b}` joins left to right (resolution-model §1.3): the string `x` meets the list
+# `[1]` first, a WrongType (TypeError), before the list would meet the pending merge `${b}`
+# (dr55's NotResolved). Lightbend 1.4.10 reports the WrongType. The reference model checked the
+# pending merge before the other joins and reported NotResolved (C2 review).
+#
+# xref: resolution-model §1.3, §3.1 (first error in visit order), §8.2
+
+description: allowUnresolved; a concatenation whose first join is a type error, followed by a kept stack next to the list, reports the TypeError.
+xref: [E12, resolution-model-1.3, resolution-model-8.2]
+
+sources:
+  receiver:
+    parseString: |
+      b = ${missing}
+      b = {x=1}
+      s = x
+      a = ${s} [1] ${b}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: resolve, this: r0, allowUnresolved: true, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: error
+  errorCategory: TypeError
+  errorAt: 1

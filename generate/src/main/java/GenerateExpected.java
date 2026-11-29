@@ -776,6 +776,8 @@ public class GenerateExpected {
         // holds a non-object entry is not found, as Lightbend's peek gives up (rv119, all objects, stays o3co-J1)
         "resolution-model/rv117-rv-restricted-dm.conf",
         "resolution-model/rv118-rv-restricted-dm2.conf",
+        // rv169: §11 J1's not-found is kept per (path, view) (C2 review: no fixture pinned the memo)
+        "resolution-model/rv169-peek-not-found-kept-per-view.conf",
         "resolution-model/rv021-fo-rv-restricted-then-full.conf",
         "resolution-model/rv033-pye-13.conf",
         "resolution-model/rv034-pye-14.conf",

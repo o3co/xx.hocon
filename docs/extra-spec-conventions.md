@@ -1046,7 +1046,7 @@ The rows are from the zig-hocon conformance suite (commit `3e4ddc6`). The o3co r
 
 *Why we diverge* cites rows where Lightbend's answer depends on key names. Rule 1 also turns into values documents where Lightbend errors for **every** key name. This note records that scope, measured before rule 1 is implemented (window step (b)), the way [resolution-model.md](resolution-model.md) §11 J10 records its own.
 
-**Scope, measured** on the sibling gate (11,075 documents; Lightbend 1.4.10 with 52 key-renamed variants per document), with a reference-model variant built from this section's text (the C2 root-cause round of [#67](https://github.com/o3co/xx.hocon/issues/67), on main 14eec40):
+**Scope, measured** on the sibling gate (11,075 documents; Lightbend 1.4.10 with 52 key-renamed variants per document), with a reference-model variant built from this section's text (the C2 root-cause round of [#67](https://github.com/o3co/xx.hocon/issues/67), on main 14eec40, before that round's fixes and the J1 / J5 decisions of the same day; on today's model, the `pending:step-b` labels of [resolution-model.md](resolution-model.md) §12 mark the documents rule 1 moves):
 - Rule 1 changes 902 strict and 910 allowUnresolved outcomes.
 - It turns **780 strict errors into values** (886 under allowUnresolved).
 - In **515 of the 780** every Lightbend answer is an error, so Lightbend never loads the document; 499 of them have a single answer. Under allowUnresolved: 152 (144).
