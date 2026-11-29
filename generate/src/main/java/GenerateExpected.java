@@ -517,6 +517,11 @@ public class GenerateExpected {
         "resolution-model/rv151-created-subst-marker-reader-last.conf",
         "resolution-model/rv152-created-subst-marker-other-field.conf",
         "resolution-model/rv153-created-subst-marker-pluseq.conf",
+        // rv156-rv158: an object concatenation joined while parsing, with several entries per key
+        // (resolution-model §10.2 item 8; the round-3 review found the model crashing on rv156)
+        "resolution-model/rv156-parse-concat-multi-entry-stacks.conf",
+        "resolution-model/rv157-parse-concat-multi-entry-stacks-both.conf",
+        "resolution-model/rv158-parse-concat-multi-entry-stacks-list.conf",
         // S3.1 empty-file fixtures (cluster 3h). An empty document is valid HOCON
         // parsing to `{}` (L134 brace-omission relaxation; L130-132 is the JSON
         // baseline). The `{}` sidecars emitted here are normative — per-impl

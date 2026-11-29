@@ -23,6 +23,7 @@ and the growth factor per doubling.
 | nested_writes | `a.k = [${?u}]` written N times: F5 at parse time (item 8)                  | O(N)   | ~2     |
 | path_widen    | `a.k_i = i` for N keys: F5 at parse time (item 8)                           | O(N)   | ~2     |
 | list_alias_chain | `${?o.x.y}` first, `t0 = [${r}]`, `t_i = ${t_(i-1)}` written twice, N levels (item 9) | O(N^2) at most | |
+| obj_alias_chain | the same through objects: `s0 = {x = [${r}]}`, `s_i = ${s_(i-1)}` written twice (item 9) | O(N^2) at most | |
 | deep_path     | one reader `${a.k.k...}` of an N-level object (item 10)                     | O(N)   | ~2     |
 
 The four implementations run the same shapes in their own benchmarks and must stay within
@@ -83,9 +84,11 @@ SHAPES = {
                              lambda r, n: r['r%d' % (n - 1)] == n - 1, (1000, 2000, 4000), (500, 1000)),
     'nested_writes': (lambda n: 'a.k = [${?u}]\n' * n, lambda r, n: r['a'] == {'k': []}, (7000, 14000, 28000), (3500, 7000)),
     'path_widen': (lambda n: ''.join('a.k%d = %d\n' % (i, i) for i in range(n)), lambda r, n: len(r['a']) == n, (4000, 8000, 16000), (2000, 4000)),
-    # §10.2 item 9: a restricted walk stops at a raw list (2^N entries otherwise, strict mode too)
+    # §10.2 item 9: no value is folded under itself (2^N entries otherwise, strict mode too)
     'list_alias_chain': (lambda n: 'z = ${?o.x.y}\nt0 = [${r}]\nr = 5\n' + ''.join('t%d = ${t%d}\nt%d = ${t%d}\n' % (i, i - 1, i, i - 1) for i in range(1, n + 1))
                          + 'o = {x = ${t%d}}\n' % n, lambda r, n: 'z' not in r and r['o'] == {'x': [5]}, (100, 200, 400), (50, 100)),
+    'obj_alias_chain': (lambda n: 'z = ${?o.x.y}\ns0 = {x = [${r}]}\nr = 5\n' + ''.join('s%d = ${s%d}\ns%d = ${s%d}\n' % (i, i - 1, i, i - 1) for i in range(1, n + 1))
+                        + 'o = ${s%d}\n' % n, lambda r, n: 'z' not in r and r['o'] == {'x': [5]}, (100, 200, 400), (50, 100)),
     # §10.2 item 10: one reader of an N-level path is looked up once per level
     'deep_path': (lambda n: 'z = ${%s}\na = %s1%s\n' % ('.'.join(['a'] + ['k'] * n), '{k = ' * n, '}' * n),
                   lambda r, n: r['z'] == 1, (400, 800, 1600), (200, 400)),

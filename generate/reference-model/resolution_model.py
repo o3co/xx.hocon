@@ -96,6 +96,8 @@ class Overlay(Obj):
             if f is None: continue
             if first is None:
                 first, st = f, f.stack
+            elif not any(isinstance(x, (Unres, Partial)) for x in f.stack) and all(any(x is y for y in st) for x in f.stack):
+                continue          # §10.2 item 9: the same entries folded under themselves add nothing
             else:
                 if not owned: st, owned = list(st), True
                 st = fold_into(st, f.stack)
@@ -290,6 +292,8 @@ def ignores_stack(st): return ignores(st[-1])     # a stack ignores fallbacks if
 # ================================================================ §2 fallback
 def fallback(top, existing):
     if existing is None: return top                                     # F1
+    if not isinstance(existing, list): existing = list(existing)        # a parse-time deque reaching
+    if not isinstance(top, list): top = list(top)                       # a join (§1.4 consolidation)
     if ignores_stack(top): return top                                   # F2
     if len(top) > 1: return top + existing                              # F3
     t = top[0]
@@ -779,7 +783,9 @@ class Resolver:
                 # §10.2 item 9: an entry that is already in `merged` (the same instance) adds nothing:
                 # folding a value under itself changes nothing. Without this, a restricted walk over
                 # twice-written aliases of an unresolved list kept both copies at every level (2^n).
-                rs = [x for x in rs if not any(x is y for y in merged)]
+                # A value kept unresolved (§8.2) is never skipped: the kept form keeps every entry,
+                # as Lightbend writes it.
+                rs = [x for x in rs if isinstance(x, (Unres, Partial)) or not any(x is y for y in merged)]
                 if not rs: continue
             if (merged is not None and len(merged) == 1 and len(rs) == 1 and isinstance(merged[0], Obj)
                     and isinstance(rs[0], Obj) and not merged[0].flag):

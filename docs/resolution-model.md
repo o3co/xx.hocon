@@ -397,7 +397,7 @@ An undefined (MISSING) optional:
   - A multi-entry result one of whose entries is itself such a value is a **kept stack**: `a = ${U}` / `a = {x = 1}` resolves to the object on top of the unresolved `${U}`.
   - **A kept concatenation.** A concatenation is kept, not joined, when one of its pieces is itself such a value: an unresolved substitution, a kept stack, or a kept concatenation. It counts as such a value.
     - A kept concatenation used as a piece is flattened into the enclosing concatenation, as Lightbend flattens nested concatenations. Its known pieces then meet their new neighbours. So `a = ${missing} [1]` / `b = ${a} {x = 2}` is a WrongType error, as in Lightbend.
-    - An object or a list that merely *holds* an unresolved value is not such a piece. It is joined as §1.3 joins it: objects merge, lists concatenate, and the conversion and whitespace rules of §1.3 apply first. Only then is an object or list next to a piece of another kind a type error (E12), under `allowUnresolved` too. So `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a WrongType error (dr49, Lightbend 1.4.10 agrees), while `x = {0 = ${missing}}` / `y = ${x} [1]` converts the object to a list first (§1.3 rule 0), and the lists join to `[${missing}, 1]` (Lightbend agrees; the reference model does not model rule 0).
+    - An object or a list that merely *holds* an unresolved value is not such a piece. It is joined as §1.3 joins it: objects merge, lists concatenate, and the conversion and whitespace rules of §1.3 apply first. Only then is an object or list next to a piece of another kind a type error (E12), under `allowUnresolved` too. So `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a WrongType error (dr49, Lightbend 1.4.10 agrees), while `x = {0 = ${missing}}` / `y = ${x} [1]` converts the object to a list first (§1.3 rule 0), and the lists join to `[${missing}, 1]` (Lightbend agrees; the reference model does not model rule 0, and gives WrongType there).
     - Adjacent resolved pieces of a kept concatenation are still checked against each other (E12).
     - Its weight is in §10.3. An object entry that merely contains one (`a = 1` / `a = {x = ${V}}`) does not make a kept stack.
 - Cycle errors (§6.3) still abort. [LB :102-105]
@@ -480,12 +480,20 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
    - F3 and F4 put the new entries on top of the existing stack, using an append-only store (bottom first) or a persistent structure, turned into the resolver's stack once when parsing ends.
    - F5 merges the new object into the existing one.
    - This holds for every write: a key, a dotted path, a nested key reached through F5, and the keys an `include` merges (§2.2).
+   - An object concatenation joined while parsing (§1.4) still merges through an ordinary `fallback` on copies. It must see ordinary stacks, so any parse-time store is turned back into one there (rv156–rv158).
    - Copying is O(N²) for N writes to one key or N keys added to one object. Probes: `many_writes`, `nested_writes`, `path_widen`; ts measured 28,000 assignments at 2.6 s.
-9. **A walk does not fold a value under itself.** §3.2 W5 skips an entry of the result that is already in `merged`, meaning the same instance (two substitutions that resolve to the same memoized result).
-   - Without this, a chain of aliases each written twice (`t0 = [${r}]` / `t_i = ${t_(i-1)}` ×2 / `o = {x = ${t_n}}`, with `${?o.x.y}` read first) kept both copies at every level of a restricted walk, which is 2^n entries. A raw list that holds a substitution does not ignore fallbacks, so nothing cut it.
-   - This is exponential in strict mode too: 9.9 s at n = 16 and 162 s at n = 18. It is also exponential through a kept stack under allowUnresolved (J7).
+9. **No value is folded under itself.** Neither a walk nor an overlay folds an entry under itself, meaning the same instance:
+   - §3.2 W5 skips an entry of the result that is already in `merged`, for example two substitutions that resolve to the same memoized result;
+   - an overlay's field fold (item 1) skips a layer whose stack holds only entries already in the fold, for example two §5.5 wrappers of the same object.
+
+   Folding a value under itself changes nothing in strict mode.
+   - **Under `allowUnresolved`, an entry kept unresolved (§8.2) is never skipped.** The kept form keeps every entry, as Lightbend writes it (`b = ${m}` / `a = ${b}` / `a = ${b}` keeps `a: ${m}, ${m}`), so its weight (§10.3) is that form's.
+   - Without this rule, a chain of aliases each written twice kept both copies at every level, which is 2^n entries in strict mode too. A raw list that holds a substitution does not ignore fallbacks, so nothing cut it.
+     - `t0 = [${r}]` / `t_i = ${t_(i-1)}` ×2 / `o = {x = ${t_n}}`, with `${?o.x.y}` read first: 9.9 s at n = 16, 162 s at n = 18.
+     - The same through objects, `s0 = {x = [${r}]}` / `s_i = ${s_(i-1)}` ×2: 13.4 s at n = 22.
    - Stopping the walk at the list instead would skip evaluating the entries below it, which changes errors where Lightbend evaluates them (E16). The fuzz showed 20 such regressions.
-   - Probe `list_alias_chain`.
+   - A chain of aliases of an *unresolved* value under `allowUnresolved` still doubles, as it does in Lightbend's kept form. It is the same class as an acyclic expansion (go.hocon#227).
+   - Probes: `list_alias_chain`, `obj_alias_chain`.
 10. **A deep path is looked up once per level.** §3.4 builds the slot that replaces the key on a restricted path from `valueOf(slot_k, view, rest)`. That slot's result for `rest` is that value. `find` (§3.3) descends into the slot and asks for exactly that next, so the answer is recorded (in `memoV`) and not recomputed.
     - Without this, every step of `${a.k.k.…}` re-walks every level below it: O(n²) or worse for one reader of an n-level path. The model measured ×5.4 per doubling, and ts and py measured ×5.5–6.
     - Probe `deep_path`.
@@ -518,6 +526,7 @@ The rules above fix *what* is computed. The following fixes *how much*. The four
 | **nested_writes**: `a.k = [${?u}]` written `N` times | `O(N)`: F5 merges in place at parse time (item 8) | 7000 → 0.17 s, 14000 → 0.35 s, 28000 → 0.69 s |
 | **path_widen**: `a.k_i = i` for `N` keys | `O(N)`: F5 merges in place at parse time (item 8) | 4000 → 0.13 s, 8000 → 0.26 s, 16000 → 0.55 s |
 | **list_alias_chain**: `${?o.x.y}` read first, `t0 = [${r}]`, `t_i = ${t_(i-1)}` written twice for `N` levels, `o = {x = ${t_N}}` | `O(N²)` at most: a walk does not fold a value under itself (item 9); exponential before (n = 16 → 9.9 s, 18 → 162 s) | 100 → 0.02 s, 200 → 0.05 s, 400 → 0.16 s |
+| **obj_alias_chain**: `${?o.x.y}` read first, `s0 = {x = [${r}]}`, `s_i = ${s_(i-1)}` written twice for `N` levels, `o = ${s_N}` | `O(N²)` at most: an overlay does not fold a layer under itself (item 9); exponential before (n = 22 → 13.4 s) | 100 → 0.03 s, 200 → 0.11 s, 400 → 0.46 s |
 | **deep_path**: one reader `${a.k.….k}` of an `N`-level object | `O(N)`: each level of the path is looked up once (item 10); before: 400 → 1.82 s, 800 → 9.86 s (×5.4) | 400 → 0.02 s, 800 → 0.06 s, 1600 → 0.15 s |
 
 A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) means an implementation copies a merge or a substitute instead of sharing it, or builds a field map to answer "resolved". A §5.5 substituted object is not rewritten again when a substitution returns it (it carries no flag and no child that carries one): a chain of such wrappers makes every access O(depth). The model did that until #143, and `cyclic_chain_n2000` (§10.3) took 615 s there, about ×8 per doubling. py.hocon is O(N²) on it (×4, 2.6 s at N = 2000), which is the floor for its N²/2 output, and so is the model now. Lightbend 1.4.10 itself copies on every merge: selfcat took about 4 s of CPU at N = 200 and about 575 s at N = 800 on the machine that measured the earlier version of this table (machine-relative).
@@ -690,8 +699,8 @@ The model runs with Python's recursion limit raised, so no host depth guard appl
 
 The fixtures that pin this document:
 
-- **`testdata/hocon/resolution-model/` (`rv001`–`rv155`)** has 155 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
-  - 138 are Lightbend-aligned (1.4.10): 112 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4, and rv150–rv153 the marker of a created reference (§6.1). All but rv151, which guards the reader-last order, recursed without bound before. rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
+- **`testdata/hocon/resolution-model/` (`rv001`–`rv158`)** has 158 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
+  - 141 are Lightbend-aligned (1.4.10): 115 json and 26 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4, and rv150–rv153 the marker of a created reference (§6.1). All but rv151, which guards the reader-last order, recursed without bound before. rv156–rv158 pin object concatenations joined while parsing (§10.2 item 8). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
   - 16 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
     - `e23-view-reentry`: rv114, rv116, rv131;
@@ -719,8 +728,8 @@ Rules for the implementations:
 - Today's prior / reset-key / fold code is replaced by §2–§3 and must not remain as a second path.
 - The perf probes of §10.2 stay within their bounds.
 
-The reference model was checked against Lightbend **1.4.10** on a 281-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
-- 253 cases agree with Lightbend.
+The reference model was checked against Lightbend **1.4.10** on a 284-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
+- 256 cases agree with Lightbend.
 - The other 28 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `interim-128` 7, Lightbend artefacts (J1, J2) 6, and `o3co-J8` 2 (rv154, rv155: J8's cost, #149).
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
 

@@ -174,3 +174,6 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv153-created-subst-marker-pluseq` | lightbend (json) | the rv150 shape with `+=` in the concatenated object (sibling search) |
 | `rv154-j8-created-reentry-required` | o3co-J8 (`.error`) | J8's cost: a cycle error where Lightbend gives `{d: {k: [1]}, p: [1]}` (#149) |
 | `rv155-j8-created-reentry-optional` | o3co-J8 (json) | rv154 with optional self-references: `p` absent where Lightbend gives `[1]` (#149) |
+| `rv156-parse-concat-multi-entry-stacks` | lightbend (json) | §1.4 / §10.2 item 8: an object concatenation joined while parsing, keys with several entries |
+| `rv157-parse-concat-multi-entry-stacks-both` | lightbend (json) | rv156 with several entries on both sides |
+| `rv158-parse-concat-multi-entry-stacks-list` | lightbend (json) | rv157 with list values |
