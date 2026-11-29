@@ -366,6 +366,8 @@ A re-entry happens in two cases:
 
 Rows 022 and 023 (#127) need no cycle break in this model: both give `{b: {c: [[1], 2]}, y: [1]}`.
 
+**Step (b)'s scope.** E23 rule 1 replaces this interim rule in step (b). Its accepted scope against Lightbend is recorded in [E23](extra-spec-conventions.md#e23) ("Rule 1's scope against Lightbend", approved by the user on 2026-11-29): about 515 strict sibling-gate documents where Lightbend errors for every key name will load, all of them adversarial shapes.
+
 ## 7. Include and environment
 
 ### 7.1 Include
