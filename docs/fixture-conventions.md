@@ -20,6 +20,22 @@ through Lightbend (`ConfigFactory.parseFile().resolve()`) and writes
 Conformance test assertion: parse/resolve succeeds AND the resulting JSON
 matches `<name>-expected.json`.
 
+### Generation failures fail the build
+
+`make generate` (`./gradlew run`) exits non-zero if any listed fixture cannot be generated as listed:
+
+- a `SUCCESS_CONFS` or `.properties` fixture that throws;
+- an expected-error fixture (`ERROR_CONFS`, `SIDECAR_ERROR_CONFS`, `ENV_VAR_LIST_ERROR_CONFS`) that does not throw (UNEXPECTED SUCCESS);
+- a listed fixture that does not exist;
+- an `ENV_VAR_LIST_ERROR_CONFS` fixture without its `.env` sidecar.
+
+Each failure is printed as `FAILED: <fixture>: <reason>` when it happens, and listed again at the end. The other
+fixtures (and the deferred-resolution scenarios) are still generated first, and the failed fixture's expected file
+is not written, so the committed file stays as it was and `git status` shows nothing for it: the exit status is
+the signal. An expected-error fixture that errors as intended is OK. Two things still stop the run at once,
+before anything is written: a listed case that has an `.expectation.md` (its expected file belongs to the
+reference model), and an I/O error while writing an expected file.
+
 ### ERROR_CONFS (legacy — JSON sidecar)
 
 Fixtures that are expected to error. The generator captures the exception and
@@ -219,8 +235,9 @@ Message: ../testdata/hocon/concat-errors/ce01-array-plus-object.conf: 1: Cannot 
    `ConfigFactory.parseFile(path).resolve()`.
 2. If Lightbend throws `ConfigException` (or subtype), the generator writes the
    sidecar. The generator prints `OK (.error sidecar): <name> -> <name>.error`.
-3. If Lightbend does NOT throw, the generator FAILS the build with
-   `RuntimeException("Expected error fixture <name> did NOT throw — verify the fixture input.")`. This is the safety net for "fixture was meant to error but Lightbend started accepting it" (regression or typo); without this, a misconfigured fixture is invisible. The only way to add a Lightbend-silent-accept fixture is to exclude it from `SIDECAR_ERROR_CONFS` and document it under §Lightbend quirks (e.g., ce05).
+3. If Lightbend does NOT throw, the generator FAILS the build: it reports
+   `FAILED: <name>: UNEXPECTED SUCCESS: expected error fixture did NOT throw — verify the fixture input …`,
+   generates the remaining fixtures, and exits non-zero (see "Generation failures fail the build"). This is the safety net for "fixture was meant to error but Lightbend started accepting it" (regression or typo); without this, a misconfigured fixture is invisible. The only way to add a Lightbend-silent-accept fixture is to exclude it from `SIDECAR_ERROR_CONFS` and document it under §Lightbend quirks (e.g., ce05).
 
 #### Adding a new error-expected fixture group
 
@@ -228,9 +245,8 @@ Message: ../testdata/hocon/concat-errors/ce01-array-plus-object.conf: 1: Cannot 
 2. Add fixture paths to `SIDECAR_ERROR_CONFS` in
    `generate/src/main/java/GenerateExpected.java`.
 3. Run `./gradlew run` from `generate/`.
-4. Verify all entries produced `.error` sidecars (the generator throws on
-   any UNEXPECTED SUCCESS — passing run = all expected-errors actually
-   errored).
+4. Verify the run exits 0 (any UNEXPECTED SUCCESS fails it — passing run =
+   all expected-errors actually errored).
 5. Commit `testdata/hocon/<new-group>/` and `expected/hocon/<new-group>/`
    together.
 

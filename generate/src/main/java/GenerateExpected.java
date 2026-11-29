@@ -978,14 +978,16 @@ public class GenerateExpected {
         }
 
         int okCount = 0;
-        int errCount = 0;
-        int skipCount = 0;
+        // Every fixture that could not be generated as listed. Each one is reported, the
+        // remaining fixtures are still generated, and the run exits non-zero at the end
+        // (after the deferred-resolution scenarios), so a stale expected file can never
+        // pass for a fresh one.
+        List<String> failures = new ArrayList<>();
 
         for (String confName : SUCCESS_CONFS) {
             Path confPath = testdataDir.resolve(confName);
             if (!Files.exists(confPath)) {
-                System.err.println("SKIP (not found): " + confName);
-                skipCount++;
+                fail(failures, confName, "listed but not found");
                 continue;
             }
 
@@ -1024,8 +1026,7 @@ public class GenerateExpected {
                 System.out.println("  OK" + (hasSidecar ? " (sidecar)" : "") + ": " + confName + " -> " + outName);
                 okCount++;
             } catch (Exception e) {
-                System.err.println("  ERROR (unexpected): " + confName + ": " + e.getMessage());
-                errCount++;
+                fail(failures, confName, "unexpected error: " + e);
             }
         }
 
@@ -1035,8 +1036,7 @@ public class GenerateExpected {
         for (String propsName : PROPERTIES_CONFS) {
             Path propsPath = testdataDir.resolve(propsName);
             if (!Files.exists(propsPath)) {
-                System.err.println("SKIP (not found): " + propsName);
-                skipCount++;
+                fail(failures, propsName, "listed but not found");
                 continue;
             }
             try {
@@ -1050,22 +1050,19 @@ public class GenerateExpected {
                 System.out.println("  OK (.properties): " + propsName + " -> " + outName);
                 okCount++;
             } catch (Exception e) {
-                System.err.println("  ERROR (unexpected): " + propsName + ": " + e.getMessage());
-                errCount++;
+                fail(failures, propsName, "unexpected error: " + e);
             }
         }
 
         for (String confName : ERROR_CONFS) {
             Path confPath = testdataDir.resolve(confName);
             if (!Files.exists(confPath)) {
-                System.err.println("SKIP (not found): " + confName);
-                skipCount++;
+                fail(failures, confName, "listed but not found");
                 continue;
             }
             try {
                 ConfigFactory.parseFile(confPath.toFile()).resolve();
-                System.err.println("  UNEXPECTED SUCCESS: " + confName);
-                errCount++;
+                fail(failures, confName, "UNEXPECTED SUCCESS: an ERROR_CONFS fixture must throw under Lightbend");
             } catch (Exception e) {
                 JsonObject errObj = new JsonObject();
                 errObj.addProperty("error", true);
@@ -1089,23 +1086,25 @@ public class GenerateExpected {
         for (String confName : ENV_VAR_LIST_ERROR_CONFS) {
             Path confPath = testdataDir.resolve(confName);
             if (!Files.exists(confPath)) {
-                System.err.println("SKIP (not found): " + confName);
-                skipCount++;
+                fail(failures, confName, "listed but not found");
                 continue;
             }
             Path sidecarPath = testdataDir.resolve(confName.replace(".conf", ".env"));
-            Map<String, String> env;
-            if (Files.exists(sidecarPath)) {
-                env = EnvVarListExpander.loadEnvSidecar(sidecarPath);
-            } else {
+            if (!Files.exists(sidecarPath)) {
                 // The safety net only catches "did NOT throw"; it cannot detect "threw the
-                // wrong error". Surface missing-sidecar so a fixture author who forgot the
-                // .env file gets a clear breadcrumb instead of a confusing vacuous error.
-                System.err.println("  WARN: no .env sidecar for " + confName + " — proceeding with empty env");
-                env = new LinkedHashMap<>();
+                // wrong error". Without its .env sidecar the fixture would error vacuously,
+                // so a missing sidecar is a failure, not a warning.
+                fail(failures, confName, "no .env sidecar (" + sidecarPath.getFileName() + ")");
+                continue;
             }
-            String source = Files.readString(confPath);
-            String processed = EnvVarListExpander.expandListSubstitutions(source, env);
+            String processed;
+            try {
+                Map<String, String> env = EnvVarListExpander.loadEnvSidecar(sidecarPath);
+                processed = EnvVarListExpander.expandListSubstitutions(Files.readString(confPath), env);
+            } catch (Exception e) {
+                fail(failures, confName, "could not expand the fixture: " + e);
+                continue;
+            }
             // Origin appears in Lightbend's exception message and lands in the .error sidecar.
             // We go through parseString (because the source is pre-expanded), so we set the
             // origin manually to the short conf path. This differs from SIDECAR_ERROR_CONFS
@@ -1124,9 +1123,9 @@ public class GenerateExpected {
                 caught = e;
             }
             if (caught == null) {
-                throw new RuntimeException(
-                    "Expected error fixture " + confName + " did NOT throw — verify the .env sidecar "
-                    + "(missing keys?) or move to SUCCESS_CONFS per docs/fixture-conventions.md.");
+                fail(failures, confName, "UNEXPECTED SUCCESS: expected error fixture did NOT throw — verify the .env sidecar "
+                    + "(missing keys?) or move to SUCCESS_CONFS per docs/fixture-conventions.md");
+                continue;
             }
             {
                 Exception e = caught;
@@ -1149,8 +1148,7 @@ public class GenerateExpected {
         for (String confName : SIDECAR_ERROR_CONFS) {
             Path confPath = testdataDir.resolve(confName);
             if (!Files.exists(confPath)) {
-                System.err.println("SKIP (not found): " + confName);
-                skipCount++;
+                fail(failures, confName, "listed but not found");
                 continue;
             }
             Exception caught = null;
@@ -1160,15 +1158,15 @@ public class GenerateExpected {
                 caught = e;
             }
             if (caught == null) {
-                // FAIL the build: an entry in SIDECAR_ERROR_CONFS must throw under Lightbend.
+                // FAIL the run: an entry in SIDECAR_ERROR_CONFS must throw under Lightbend.
                 // If Lightbend silently accepts (e.g. ir03/ir04-style Lightbend quirk), the fixture
                 // MUST be moved out of SIDECAR_ERROR_CONFS and documented under §Lightbend
                 // quirks in docs/fixture-conventions.md. This safety net catches both regressions
                 // (Lightbend used to throw, now doesn't) and typos (fixture content doesn't
                 // actually trigger the expected error).
-                throw new RuntimeException(
-                    "Expected error fixture " + confName + " did NOT throw — verify the fixture input "
-                    + "or move it to a Lightbend-quirk section per docs/fixture-conventions.md.");
+                fail(failures, confName, "UNEXPECTED SUCCESS: expected error fixture did NOT throw — verify the fixture input "
+                    + "or move it to a Lightbend-quirk section per docs/fixture-conventions.md");
+                continue;
             }
             {
                 Exception e = caught;
@@ -1184,7 +1182,7 @@ public class GenerateExpected {
         }
 
         System.out.println();
-        System.out.printf("Done. OK: %d, Errors: %d, Skipped: %d%n", okCount, errCount, skipCount);
+        System.out.printf("Done. OK: %d, Failed: %d%n", okCount, failures.size());
 
         // --- E12 deferred-resolution scenarios ---
         // Each dr*.yaml is a multi-step scenario run through Lightbend and emits:
@@ -1193,7 +1191,33 @@ public class GenerateExpected {
         //   <name>-expected.error (error scenarios)
         //   <name>-expected.skip  (lightbendSkip: true)
         // See DeferredResolutionRunner and testdata/hocon/deferred-resolution/README.md.
-        DeferredResolutionRunner.runAll(testdataDir, expectedDir);
+        Exception scenarioFailure = null;
+        try {
+            DeferredResolutionRunner.runAll(testdataDir, expectedDir);
+        } catch (Exception e) {
+            scenarioFailure = e;
+        }
+
+        if (!failures.isEmpty()) {
+            System.err.println();
+            System.err.println(failures.size() + " fixture(s) failed to generate; their expected files were not written:");
+            for (String f : failures) {
+                System.err.println("  " + f);
+            }
+        }
+        if (scenarioFailure != null) {
+            throw scenarioFailure;
+        }
+        if (!failures.isEmpty()) {
+            throw new IllegalStateException(failures.size() + " fixture(s) failed to generate (listed above)");
+        }
+    }
+
+    /** Records a fixture that could not be generated, and prints it as it happens. */
+    static void fail(List<String> failures, String fixture, String reason) {
+        String line = fixture + ": " + reason;
+        System.err.println("  FAILED: " + line);
+        failures.add(line);
     }
 
     /**

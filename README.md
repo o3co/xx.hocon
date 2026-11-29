@@ -36,3 +36,8 @@ Requires Java 17+:
 cd generate
 ./gradlew run
 ```
+
+The build fails (non-zero exit) if any listed fixture cannot be generated as listed. That covers an unexpected
+error on a success fixture, an expected-error fixture that does not throw, a listed fixture that is missing, and
+an `${X[]}` error fixture without its `.env` sidecar. Every failure is reported and every other fixture is still
+written, so a stale expected file never passes for a fresh one.
