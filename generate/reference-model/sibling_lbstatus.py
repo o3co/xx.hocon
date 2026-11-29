@@ -5,18 +5,24 @@ The pinned outcomes (sibling-gate.json) are the reference model's, and every imp
 them on every document, whatever the label. The label only says what Lightbend 1.4.10 does there
 (docs/resolution-model.md §12 defines each one):
 
-- `agrees`: the values agree: strict, the same value; allowUnresolved, the same kind (resolved or
-  unresolved) and, when both resolve, the same value; for an error, the same category;
-- `agrees-except-category:#153`: both error, the two categories among cycle, unresolved substitution
-  and NotResolved (the categories Lightbend does not reliably tell apart, #153);
-- `explained:E23`: consistent with some Lightbend order: Lightbend's answer depends on key names (its
-  variants give more than one) and the model gives one of its answers (#163 samples whether E23's rules
-  pick it); an agreement with the document as written is this label too when its variants differ;
-- `explained:J10`: rerunning the model with J10 switched off gives Lightbend's outcome back;
+Lightbend is *stable* on a document when all its variants (`variants`) give one outcome, crashes and
+timeouts aside, and *unstable* (name-dependent) otherwise.
+
+- `agrees`: Lightbend is stable and the values agree: strict, the same value; allowUnresolved, the same
+  kind (resolved or unresolved) and, when both resolve, the same value; for an error, the same category;
+- `agrees-except-category:#153`: Lightbend is stable; both error, the two categories among cycle,
+  unresolved substitution and NotResolved (the categories Lightbend does not reliably tell apart, #153);
+- `explained:<rule>`: the model differs from Lightbend's outcome for the document as written, and the
+  model with that rule switched off (ATTRIBUTIONS) gives Lightbend's outcome: only such a rerun
+  attributes a difference to a rule. Today: `explained:J10`;
+- `lb-unstable:in-set`: Lightbend is unstable, the model's outcome is one of its answers, and no rule
+  attribution applies. Consistent with Lightbend; it claims nothing about which rule (E23 or other)
+  picks the answer (#163);
 - `no-oracle:lb-crash`: Lightbend throws BugOrBroken or a Throwable that is not a ConfigException;
 - `no-oracle:lb-timeout`: Lightbend runs longer than 10 s;
-- `no-oracle:lb-name-dependent`: Lightbend's answer depends on key names, one of its answers is of the
-  model's class (it loads, a soft error, or one other category), and the model gives none of them;
+- `no-oracle:lb-name-dependent`: Lightbend is unstable, one of its answers is of the model's class (it
+  loads, a soft error, or one other category), the model's outcome is none of its answers, and no rule
+  attribution applies;
 - `unexplained:#NNN`: none of the above; the issue tracks the document's group (ISSUES). Not contract:
   the pinned outcome may change in that issue's fix.
 
@@ -68,8 +74,7 @@ ISSUES = {
     'allowUnresolved resolved / Lightbend resolved': 158,     # the same documents and values as strict's #158
     'error category beyond cycle / unresolved': 165,
 }
-ORDER = ['agrees', 'agrees-except-category:#153', 'explained:E23', 'explained:J10',
-         'no-oracle:lb-crash', 'no-oracle:lb-timeout', 'no-oracle:lb-name-dependent']
+ORDER = None    # the rows of the §12 table, set below ATTRIBUTIONS
 
 
 def load(name, path):
@@ -164,12 +169,27 @@ def _model_key(text, au, m):
     except (m.ReEntry, RecursionError) as e: return 'crash', type(e).__name__
 
 
-def variant(name):
-    """The model with one decision switched off, to attribute a difference to it."""
-    m = load('rm_' + name, os.path.join(HERE, 'resolution_model.py'))
-    if name == 'no-J10':                              # a document list is not inert (§10.2 item 9, J10)
-        orig = m.inert
-        m.inert = lambda v: (v.built and m.resolved(v)) if isinstance(v, m.Lst) else orig(v)
+def no_j10(m):                                     # a document list is not inert (§10.2 item 9, J10)
+    orig = m.inert
+    m.inert = lambda v: (v.built and m.resolved(v)) if isinstance(v, m.Lst) else orig(v)
+
+
+# The attribution hook: (label, patch). The patch switches one rule off in a fresh copy of the model; a
+# difference is attributed to the first rule whose rerun gives Lightbend's outcome for the document as
+# written. More rules (E23's, J1, ...) are added here, each as its own rule-off patch. J8 is not
+# attributed this way: with the created-reference marker switched off, the model re-enters without
+# bound on J8's own shapes (rv150-rv153) and changes no sibling outcome.
+ATTRIBUTIONS = [
+    ('explained:J10', no_j10),
+]
+ORDER = (['agrees', 'agrees-except-category:#153'] + [l for l, _ in ATTRIBUTIONS]
+         + ['lb-unstable:in-set', 'no-oracle:lb-crash', 'no-oracle:lb-timeout', 'no-oracle:lb-name-dependent'])
+
+
+def variant(cite, patch):
+    """A fresh copy of the model with one rule switched off (ATTRIBUTIONS)."""
+    m = load('rm_' + re.sub(r'\W', '_', cite), os.path.join(HERE, 'resolution_model.py'))
+    patch(m)
     return m
 
 
@@ -204,20 +224,19 @@ def label(text, mode, lb):
     if l0 == 'crash': return 'no-oracle:lb-crash', None
     if l0 == 'timeout': return 'no-oracle:lb-timeout', None
     answers = set(k for k in keys if k not in ('crash', 'timeout'))
-    if len(answers) == 1:                       # Lightbend's answer does not depend on key names
-        if mk == l0: return 'agrees', None
-        if mk in SOFT and l0 in SOFT: return 'agrees-except-category:#153', None
-    # Lightbend's answer depends on key names, and one of its answers is of the model's class: only then is
-    # the difference (or the agreement) a matter of order (E23). A model outcome of another class than every
-    # Lightbend answer is a real disagreement, whatever the names.
-    elif klass(mk) in {klass(a) for a in answers}:
-        return ('explained:E23' if mk in answers else 'no-oracle:lb-name-dependent'), None
-    # J8 is not attributed this way: with the created-reference marker switched off, the model re-enters
-    # without bound on J8's own shapes (rv150-rv153) and changes no sibling outcome.
-    for name, cite in (('no-J10', 'explained:J10'),):
-        if VARIANTS.setdefault(name, None) is None: VARIANTS[name] = variant(name)
-        vk, _ = model_key(text, au, VARIANTS[name])
-        if vk == l0: return cite, None
+    stable = len(answers) == 1                  # Lightbend's answer does not depend on key names
+    if stable and mk == l0: return 'agrees', None
+    if stable and mk in SOFT and l0 in SOFT: return 'agrees-except-category:#153', None
+    if mk != l0:                                # a rule switched off gives Lightbend's outcome back
+        for cite, patch in ATTRIBUTIONS:
+            if cite not in VARIANTS: VARIANTS[cite] = variant(cite, patch)
+            if model_key(text, au, VARIANTS[cite])[0] == l0: return cite, None
+    if not stable:
+        # Lightbend is name-dependent. The model's outcome among its answers is consistent with it; of a
+        # class one of its answers has, there is no oracle; of another class than every answer, it is a
+        # real disagreement whatever the names (below).
+        if mk in answers: return 'lb-unstable:in-set', None
+        if klass(mk) in {klass(a) for a in answers}: return 'no-oracle:lb-name-dependent', None
     group = group_of(mk, l0, au)
     if group not in ISSUES: raise SystemExit('sibling lbstatus: a new unexplained group %r: file an issue and add it to ISSUES' % group)
     return 'unexplained:#%d' % ISSUES[group], group
@@ -249,6 +268,7 @@ def main():
                 p, _, r = line.rstrip('\n').partition('\t')
                 name, _, vid = os.path.basename(p)[:-5].rpartition('__')
                 if vid not in want.get(name, ()): sys.exit('sibling lbstatus: %s is not a variant of a sibling-gate document (a stale run?)' % p)
+                if vid in got[name][mode]: sys.exit('sibling lbstatus: %s appears twice in %s' % (p, fn))
                 got[name][mode][vid] = lb_key(r, mode == 'allowUnresolved', maps[name][vid] if vid != '0' else None)
         bad = [(n, m) for n in got for m in MODES if set(got[n][m]) != want[n]]
         if bad: sys.exit('sibling lbstatus: %d document/mode pairs lack Lightbend outcomes (e.g. %s): a run was cut short' % (len(bad), bad[0]))
