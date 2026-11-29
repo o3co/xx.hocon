@@ -415,6 +415,12 @@ The following decisions are normative for all four impls:
 
 9. **`ResolveWith(source)` is distinct from `WithFallback(source).Resolve()`**: substitutions in the receiver are looked up in `source`, but `source`'s keys are NOT merged into the result. Conformance: MUST in go.hocon (where issue #99 was filed); MAY in ts.hocon / rs.hocon v1 (follow-on PR acceptable). Rationale: Lightbend parity; the two operations have distinct use cases (template-with-lookup vs. composition).
 
+   **Unspecified in the #67 window: the key shape on a deferred receiver** ([#151](https://github.com/o3co/xx.hocon/issues/151)).
+   - The case: a receiver key whose stack keeps an unresolved entry below an object (`x = {a = 1}` / `x = ${?missing}`), resolved with a source holding `x = {b = 2}`. Whether the result keeps `x.b` is not specified.
+   - Today py's `tree_key_shape` and ts keep it, and older ts did not.
+   - Lightbend 1.4.10 gives no oracle. Its `resolveWith` throws `BugOrBroken` ("replace in parent not possible") on every deferred-receiver variant probed: the lines swapped, an overlapping source, renamed keys in both orders, nested (`p.x`), `${?x}` instead of `${?missing}`, and a required `${missing}`. Without deferral (`x = {a = 1}`) it gives `{"x":{"a":1}}`.
+   - There is no fixture, and the parity gate does not cover this case. No o3co rule is set; #151 defines one once an oracle exists or a user needs it.
+
 10. **`ResolveWith` precondition** (intentional Lightbend divergence): the `source` argument MUST be resolved (or substitution-free). If unresolved, `ResolveWith` MUST raise `NotResolved` BEFORE attempting to resolve the receiver. Lightbend does NOT precondition-check (it surfaces the source's resolution failure as `ConfigException.UnresolvedSubstitution`); E12 deliberately strengthens this to surface the *caller's mistake* clearly. Rationale: passing an unresolved source is virtually always a programmer error; an early-precondition error is more actionable than a downstream resolution failure.
 
 11. **`IsResolved()`** is whole-config granularity: returns `false` if any substitution placeholder remains in the value tree. No per-value `isResolved` — matches Lightbend.
