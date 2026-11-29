@@ -421,7 +421,6 @@ An undefined (MISSING) optional:
 - Look-back crosses layers as in E12 (dr04–dr06).
 - The order only decides which field is resolved first. W5 folds during resolution merge entries that are already resolved, so the key order of a folded result never changes a value. It is not asserted: fixtures compare JSON objects regardless of key order.
 
-
 ### 8.4 `resolveWith(source)` [E12 decision 9]
 
 On a deferred receiver, whether the result keeps the source's keys (for example `x = {a = 1}` / `x = ${?missing}` resolved with a source holding `x = {b = 2}`) is **unspecified in the window**. Lightbend 1.4.10 throws BugOrBroken on every variant (E12 decision 9, [#151](https://github.com/o3co/xx.hocon/issues/151)). There is no fixture, and the parity gate does not cover it.
