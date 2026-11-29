@@ -12,7 +12,8 @@ fixture whose answer is an **E23 / o3co decision**, which no oracle provides.
   (`<name>.yaml`, dr42–dr44, dr47, dr50, dr51): the expectation is then the scenario's own `expect:` block, and the model only checks
   that it gives that outcome (a single `parseString` source, `take` then `resolve` without the system
   environment; anything else is refused). An `isResolved: false` success is checked as "the resolve succeeds
-  and leaves a root field kept", and each of its getters may only be `expectError: NotResolved` on a kept root field.
+  and leaves something unresolved", and each of its getters may only be `expectError: NotResolved` on a root field
+  that is itself kept (a kept stack or a kept value, not an object or list that merely holds one).
 - **Both generators refuse the other's cases.** The model exits non-zero for any case that
   `GenerateExpected.java` lists, or that sits in the root of `testdata/hocon/` (the Lightbend mirror).
   `GenerateExpected` throws for any listed case that has an `.expectation.md`. A case is therefore

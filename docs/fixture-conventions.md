@@ -564,7 +564,7 @@ cannot encode this structural information. Instead, each fixture is a YAML
 scenario file with explicit step sequencing.
 
 This group is normative for E12 cross-impl conformance. The Java generator
-**does** run these scenarios through Lightbend (with the exception of seven
+**does** run these scenarios through Lightbend (with the exception of nine
 fixtures marked `lightbendSkip: true`).
 
 ### File layout
@@ -621,7 +621,7 @@ The generator wires into the existing `GenerateExpected.main` pipeline; running
 
 ### lightbendSkip mechanism
 
-Seven fixtures are currently marked `lightbendSkip: true`:
+Nine fixtures are currently marked `lightbendSkip: true`:
 
 - **dr11b** (`ResolveWith with unresolved source`): intentional Lightbend divergence per E12 decision 10. Lightbend does NOT precondition-check the source; E12 deliberately strengthens this to `NotResolved`. Lightbend cannot produce ground truth here.
 - **dr17** (`E11 package include + deferred resolve`): Lightbend has no `package(...)` qualifier (E11 is non-JVM extension). Per-impl tests run with their registered package content; Lightbend skips.

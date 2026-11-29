@@ -9,7 +9,7 @@ Under allowUnresolved, `b` is a kept merge stack (`b.y = 1` on top of the kept c
 
 Root fields are resolved in document order (§3.1), and E23 breaks a cycle by that order (E23 document
 order: document order is significant). With `b` written first, resolving `b` reaches `a`, whose `${?b.x}`
-re-enters `b` and is dropped (§4.4 case (b)); the document loads with `a` and `b` kept. With `a`
+re-enters `b` (resolution-model §6.2 case (b)) and is dropped; the document loads with `a` and `b` kept. With `a`
 written first (dr51) the lookup `${?b.x}` reaches the kept concatenation below `b.y = 1` and fails with
 NotResolved. Renaming the keys (dr52: b → q, a → c) does not change either result.
 

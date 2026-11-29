@@ -8,7 +8,7 @@
 # Root fields are resolved in document order (resolution-model §3.1), and E23 decides
 # where a cycle breaks by that order (resolution-model §3.1, E23 document order: document order is significant). Here `b`
 # is written first: resolving `b` reaches `a`, whose `${?b.x}` re-enters `b` and is
-# dropped (§4.4 case (b)). The memoized `a` keeps only `${__HOCON_DR_ABSENT__}`, and the
+# dropped (§6.2 case (b)). The memoized `a` keeps only `${__HOCON_DR_ABSENT__}`, and the
 # document loads with `a` and `b` kept. dr51 is the same document with `a` written first
 # (NotResolved); dr52 is dr51 with the keys renamed (b → q, a → c) and gives the same
 # result as dr51: the result depends on line order, never on key names (resolution-model §11).
@@ -19,7 +19,7 @@
 # oracle (resolution-model §11 J9). The .expectation.md sidecar records the case;
 # `make generate-model-check` checks that the reference model gives the YAML's outcome.
 
-description: allowUnresolved; a cycle b.y -> a.y -> ${?b.x} through a kept stack, b written first, loads with a and b kept (E23 document order). Lightbend 1.4.10 gives a cycle error for these key names (NotResolved with b -> q, a -> c), so it is skipped as the oracle.
+description: allowUnresolved; a cycle b.y -> a.y -> ${?b.x} through a kept stack, b written first, loads with a and b kept (E23 document order). Lightbend 1.4.10 is order-stable but key-name-dependent here (a cycle error for these key names in both orders, NotResolved with b -> q, a -> c), so it is skipped as the oracle.
 xref: [E12, E23, resolution-model-8.2, resolution-model-11, py.hocon#79]
 
 lightbendSkip: true

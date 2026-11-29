@@ -15,7 +15,7 @@
 # Lightbend is skipped as the oracle for this document (resolution-model §11 J9). The
 # .expectation.md sidecar records the case; `make generate-model-check` checks that the reference model gives the YAML's outcome.
 
-description: allowUnresolved; a cycle b.y -> a.y -> ${?b.x} through a kept stack, a written first, fails with NotResolved (E23 document order). Lightbend 1.4.10 gives a cycle error for these key names (NotResolved with b -> q, a -> c), so it is skipped as the oracle.
+description: allowUnresolved; a cycle b.y -> a.y -> ${?b.x} through a kept stack, a written first, fails with NotResolved (E23 document order). Lightbend 1.4.10 is order-stable but key-name-dependent here (a cycle error for these key names in both orders, NotResolved with b -> q, a -> c), so it is skipped as the oracle.
 xref: [E12, E23, resolution-model-8.2, resolution-model-11, py.hocon#79]
 
 lightbendSkip: true

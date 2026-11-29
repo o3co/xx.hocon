@@ -164,6 +164,9 @@ def read_scenario(path):
         if m:
             if m.group(1) in fields: fail('%s: expect.%s given twice' % (path, m.group(1)))
             fields[m.group(1)] = (i, m.group(2).strip())
+        elif l.strip() and len(l) - len(l.lstrip(' ')) <= 2:
+            # e.g. an indentless list (`  - {...}` under `  getter:`): refused, never skipped
+            fail('%s: expect line %r is outside the modelled subset (list items must be indented under their field)' % (path, l.strip()))
     outcome = fields.get('outcome', (0, None))[1]
     if outcome == 'error':
         if set(fields) - {'outcome', 'errorCategory', 'errorAt'}:
@@ -187,6 +190,7 @@ def read_scenario(path):
                 g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_]+)", expectError: NotResolved \}', l.strip())
                 if not g: fail('%s: getter %r is outside the modelled subset (a root key, expectError: NotResolved)' % (path, l.strip()))
                 paths.append(g.group(1))
+            if not paths: fail('%s: expect.getter is empty' % path)
         return doc, au, 'kept', paths
     if outcome == 'success':
         if set(fields) - {'outcome', 'json', 'isResolved'} or fields.get('isResolved', (0, 'true'))[1] != 'true':
@@ -201,14 +205,14 @@ def check_scenario(path, rel):
     doc, au, outcome, want = read_scenario(path)
     # The source must parse: an error then comes from the resolve step (errorAt 1), not from parseString.
     model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
-    try: model.parse_file(path, doc)
+    try: root = model.parse_file(path, doc)
     except (SyntaxError, model.HardError) as e:
         fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
     if outcome == 'kept':
-        # The resolve must succeed and leave something kept (isResolved false); each getter's root
-        # field must be one of the kept ones (a getter on it raises NotResolved).
-        model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
-        root = model.parse_file(path, doc)
+        # The resolve must succeed and leave something unresolved (isResolved false), and each
+        # getter's root field must itself be kept: a kept stack, or a kept value on its own (an
+        # object or list that merely holds one is returned by a getter, not refused).
+        sys.setrecursionlimit(20000)                  # as run_file does
         model.PHASE[0] = 'resolve'
         R = model.Resolver(root, {}, True)
         R.notes |= model.NOTES
@@ -216,8 +220,10 @@ def check_scenario(path, rel):
         except model.HardError as e: fail('%s: the scenario expects success (isResolved: false), the model gives ERR %s' % (rel, e))
         except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
         if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
-        kept = [k for k, f in out.fields.items() if not model.field_resolved(f)]
-        if not kept: fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
+        if all(model.field_resolved(f) for f in out.fields.values()):
+            fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
+        kept = [k for k, f in out.fields.items()
+                if len(f.stack) != 1 or not isinstance(f.stack[0], (model.Scalar, model.Lst, model.Obj))]
         for k in want:
             if k not in kept: fail('%s: the getter on %r expects NotResolved, but the model does not keep that root field (kept: %s)' % (rel, k, kept))
         print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
