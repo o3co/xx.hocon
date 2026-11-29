@@ -134,6 +134,8 @@ public class GenerateExpected {
         "path-empty-segment/pe07-quoted-empty-segment-ok.conf",
         // S8.1 guard: a backtick inside a quoted string is ordinary content.
         "unquoted-forbidden/uf04-backtick-quoted-ok.conf",
+        // S8.1 guard for uf05-uf11: `:` / `=` inside a quoted string, or quoted and concatenated, is content.
+        "unquoted-forbidden/uf12-colon-equals-quoted-ok.conf",
         // S1.2.4 guards for the quoted-control group (xx.hocon#130): escaped controls,
         // DEL / C1 (outside the C0 range JSON forbids), triple-quoted (S9.1, kept
         // verbatim) and unquoted (S8.8) controls are all legal.
@@ -729,6 +731,17 @@ public class GenerateExpected {
         "unquoted-forbidden/uf01-backtick-value.conf",
         "unquoted-forbidden/uf02-backtick-key.conf",
         "unquoted-forbidden/uf03-backtick-mid-token.conf",
+        // S8.1 `:` and `=` after a value (an unquoted string, a number, a substitution), in a
+        // field, a list item and a nested object: Lightbend 1.4.10 rejects every one ("Expecting
+        // end of input or a comma, got ':'"). ts, py and rs read them as text and concatenate
+        // (`a = x:y` -> "x:y"); go rejects them. uf12 is the SUCCESS_CONFS guard.
+        "unquoted-forbidden/uf05-colon-in-value.conf",
+        "unquoted-forbidden/uf06-equals-in-value.conf",
+        "unquoted-forbidden/uf07-colon-after-number.conf",
+        "unquoted-forbidden/uf08-equals-spaced-in-value.conf",
+        "unquoted-forbidden/uf09-colon-in-list-item.conf",
+        "unquoted-forbidden/uf10-equals-in-nested-value.conf",
+        "unquoted-forbidden/uf11-colon-after-substitution.conf",
         // S1.2.4 raw C0 control (U+0000-U+001F) inside a double-quoted (non-triple) string
         // (xx.hocon#130). The four impls rejected only LF (subst-tokenize/st-err07);
         // tab, CR, U+0001, U+001F and NUL were accepted in every position. Lightbend
