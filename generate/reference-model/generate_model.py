@@ -90,8 +90,8 @@ def read_scenario(path):
           outcome: success           with json: |- (a resolved result), and isResolved: true if given
           outcome: success           with isResolved: false (allowUnresolved: true only), and at most a
                                      getter list of { path: "<dotted path>", expectError: NotResolved },
-                                     { path: ..., expectError: TypeError } (a resolved object or list there)
-                                     or { path: ..., expectInt: <integer> }
+                                     { path: ..., expectError: TypeError } or { path: ..., expectInt: <integer> },
+                                     read as the runner's string-getter probe reads them (getter() below)
 
     Each section is read only from its own top-level block, and the HOCON text is opaque.
     Returns (document text, allowUnresolved, outcome, category, expected JSON or the getter paths).
@@ -209,17 +209,24 @@ def read_scenario(path):
 
 
 def getter(out, segs):
-    """What a getter on the dotted path sees in a resolve result (E12 decision 12): NotResolved when the
-    value there, or any value above it, contains an unresolved value; TypeError for a resolved object or
-    list (the getter reads a scalar); otherwise the scalar."""
+    """What the runner's getter probe sees at the dotted path (docs/fixture-conventions.md "Scenario YAML
+    fixtures", as DeferredResolutionRunner probes Lightbend: the string getter first). An object, a list or
+    a kept stack whose top entry is an object is TypeError, resolved or not; any other value kept
+    unresolved (a substitution, a kept concatenation, a kept stack of other entries) is NotResolved; a
+    scalar is its value. A path passes through an object, or through the top object of a kept stack."""
     v = out
-    for seg in segs:
+    for i, seg in enumerate(segs):
         f = v.get_field(seg) if isinstance(v, model.Obj) else None
         if f is None: return 'missing'
-        if not model.field_resolved(f): return 'expectError: NotResolved'
-        v = f.stack[0]
-    if isinstance(v, (model.Obj, model.Lst)): return 'expectError: TypeError'
-    return 'expectInt: %s' % v.v if v.kind == 'num' else 'expectString: %s' % v.v
+        st = f.stack
+        if i < len(segs) - 1:
+            if isinstance(st[0], model.Obj): v = st[0]; continue
+            return 'expectError: NotResolved' if not model.field_resolved(f) else 'missing'
+        if len(st) > 1: return 'expectError: TypeError' if isinstance(st[0], model.Obj) else 'expectError: NotResolved'
+        x = st[0]
+        if isinstance(x, (model.Obj, model.Lst)): return 'expectError: TypeError'
+        if isinstance(x, model.Scalar): return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
+        return 'expectError: NotResolved'
 
 
 def check_scenario(path, rel):

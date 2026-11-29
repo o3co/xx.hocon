@@ -15,5 +15,6 @@ NotResolved. Renaming the keys (dr52: b → q, a → c) does not change either r
 
 Lightbend 1.4.10 is order-stable here but key-name-dependent: with these names it reports "${a.y} was
 part of a cycle" in both line orders, and with b → q, a → c it gives NotResolved q.x in both. We choose
-key-name independence (§11 J9), so Lightbend is not the oracle. The expectation (success, isResolved false, `a` and `b` NotResolved) is in the scenario
+key-name independence (§11 J9), so Lightbend is not the oracle. The expectation (success, isResolved false; the getter on `a`, a kept concatenation, is NotResolved, and on `b`, a kept stack
+whose top entry is an object, TypeError, as the runner's string-getter probe reads them) is in the scenario
 YAML; `make generate-model-check` checks that the reference model gives it.

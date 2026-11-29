@@ -42,4 +42,4 @@ expect:
   isResolved: false
   getter:
     - { path: "a", expectError: NotResolved }
-    - { path: "b", expectError: NotResolved }
+    - { path: "b", expectError: TypeError }

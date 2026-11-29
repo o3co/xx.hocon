@@ -564,7 +564,7 @@ cannot encode this structural information. Instead, each fixture is a YAML
 scenario file with explicit step sequencing.
 
 This group is normative for E12 cross-impl conformance. The Java generator
-**does** run these scenarios through Lightbend (with the exception of ten
+**does** run these scenarios through Lightbend (with the exception of nine
 fixtures marked `lightbendSkip: true`).
 
 ### File layout
@@ -603,7 +603,8 @@ Per-impl conformance tests:
    - `fromMap` → impl's `FromMap`.
 3. **Execute `build` steps** in order, maintaining a name→artifact map.
 4. **Validate `expect`**:
-   - `outcome: success`: the final artifact must succeed all `getter` assertions and (if `expected/.../<name>-expected.json` exists) JSON-equal it. The Lightbend-generated `.json` is the cross-impl ground truth.
+   - `outcome: success`: the final artifact must succeed all `getter` assertions (read as below) and (if `expected/.../<name>-expected.json` exists) JSON-equal it. The Lightbend-generated `.json` is the cross-impl ground truth.
+   - **Getter assertions** probe the path as `DeferredResolutionRunner` probes Lightbend: with the string getter first. `expectString` / `expectInt` / `expectArray` read the value there. `expectError: TypeError` (Lightbend's WrongType) is required when the value there is an object, a list, or a kept stack whose top entry is an object, whether resolved or not: the string getter rejects its type before anything else. `expectError: NotResolved` is required when the value there is any other value kept unresolved (a substitution, a kept concatenation, a kept stack of other entries). A path passes through an object, or through the top object of a kept stack (`b = ${m}` / `b = {x = 1}`: `b` is TypeError, `b.x` is 1).
    - `outcome: error`: the build step at index `errorAt` (or any step if `errorAt` omitted) must raise an error mapped to `errorCategory`. `errorContains` is substring-matched against the error message.
 
 ### Generator behaviour (DeferredResolutionRunner)
@@ -621,7 +622,7 @@ The generator wires into the existing `GenerateExpected.main` pipeline; running
 
 ### lightbendSkip mechanism
 
-Ten fixtures are currently marked `lightbendSkip: true`:
+Nine fixtures are currently marked `lightbendSkip: true`:
 
 - **dr11b** (`ResolveWith with unresolved source`): intentional Lightbend divergence per E12 decision 10. Lightbend does NOT precondition-check the source; E12 deliberately strengthens this to `NotResolved`. Lightbend cannot produce ground truth here.
 - **dr17** (`E11 package include + deferred resolve`): Lightbend has no `package(...)` qualifier (E11 is non-JVM extension). Per-impl tests run with their registered package content; Lightbend skips.
@@ -631,7 +632,6 @@ Ten fixtures are currently marked `lightbendSkip: true`:
 - **dr44** (`the same through a nested copy d = {c = ${a}}, reader last`): as dr43; `find` starts again from the root when it meets a kept stack, so the copy inside `d` is judged on the raw stack too. Checked like dr42.
 - **dr47** (`a memoized list does not answer the second descent, reader last`): Lightbend uses the memoized `s = [5]` for these key names and omits the reader; J7 judges the raw list `[${r}]`, so NotResolved. Checked like dr42.
 - **dr50**, **dr51** (`a cycle through a kept stack, each line order`, py.hocon#79): document order decides where the cycle breaks ([resolution-model §11 J9](resolution-model.md), E23 document order). dr50 (stack first) loads with `a` and `b` kept; dr51 (reader first) is NotResolved. Lightbend 1.4.10 is order-stable here but key-name-dependent: "part of a cycle" in both orders with these names, NotResolved with b → q, a → c (dr52, Lightbend-generated). We choose key-name independence. Each has an `.expectation.md` (`kind: e23-order`) checked like dr42's; dr50's `expect:` is `isResolved: false` with `NotResolved` getters on the kept root fields, which the model checks as "the resolve succeeds and those root fields stay kept".
-- **dr53** (`a document list folded once`, resolution-model §11 J10): the list `[${m}]` met twice through `c : ${?c}` is folded once, so `a.x` resolves to `{y = 1}`; Lightbend 1.4.10 keeps both copies and leaves `a.x` unresolved. Its `.expectation.md` (`kind: o3co-J10`) is checked like dr42's; the getters include `expectError: TypeError` on the resolved object `a.x` and `expectInt` on `a.x.y`, which the model check supports.
 
 Marking a scenario `lightbendSkip: true` ALSO requires the runner to write a
 `.skip` file documenting the rationale. The fixture YAML's `description` field
@@ -668,7 +668,7 @@ hand-written input: it names the E23 rule, the resolution-model §11 decision (J
 Lightbend's own result for comparison.
 
 A sidecar may also sit next to a `deferred-resolution/` scenario (`<name>.yaml`) that is `lightbendSkip: true`
-(dr42–dr44 and dr47, `kind: o3co-J7`; dr50 and dr51, `kind: e23-order`; dr53, `kind: o3co-J10`). Such a scenario's expectation is its own `expect:` block, so the model writes nothing:
+(dr42–dr44 and dr47, `kind: o3co-J7`; dr50 and dr51, `kind: e23-order`). Such a scenario's expectation is its own `expect:` block, so the model writes nothing:
 `make generate-model` and `make generate-model-check` run the scenario's document through the model (one
 `parseString` source, `take` then `resolve` with `useSystemEnvironment: false`) and fail unless the model gives
 that outcome.
@@ -726,7 +726,7 @@ arrive with the suite vendoring ([#132](https://github.com/o3co/xx.hocon/issues/
 | `bsl01`–`bsl09` | `byte-single-letter/` | S21.4 binary single-letter K/M/G/T/P/E byte abbreviations (cluster 3h) — per-impl `getBytes()` assertion |
 | `pc01`–`pc04` | `properties-conflict/` | S23.4 `.properties` object-wins conflict (cluster 3h) — direct `.properties` parse, no `.conf` wrapper |
 | `ipk01`–`ipk14` | `include-package/` | E11 `include package(...)` qualifier — service-locator pattern; no Lightbend sidecars; per-impl registry-population model (see "Test-package registry fixtures" section above) |
-| `dr01`–`dr48` (with `dr11a`/`dr11b`), `dr49`–`dr53` | `deferred-resolution/` | E12 deferred substitution resolution lifecycle — multi-step scenario YAML format (parse / withFallback / resolve); Lightbend ground truth via `DeferredResolutionRunner`; 10 `lightbendSkip` (dr11b, dr17, dr32, dr42, dr43, dr44, dr47, dr50, dr51, dr53) per "Scenario YAML fixtures (E12)" section above; dr36–dr48 pin resolution-model §8.2 / J7 (a lookup through a kept stack under allowUnresolved); dr50–dr52 pin J9 (a cycle through a kept stack, broken in document order); dr53 pins J10 under allowUnresolved |
+| `dr01`–`dr48` (with `dr11a`/`dr11b`), `dr49`–`dr53` | `deferred-resolution/` | E12 deferred substitution resolution lifecycle — multi-step scenario YAML format (parse / withFallback / resolve); Lightbend ground truth via `DeferredResolutionRunner`; 9 `lightbendSkip` (dr11b, dr17, dr32, dr42, dr43, dr44, dr47, dr50, dr51) per "Scenario YAML fixtures (E12)" section above; dr36–dr48 pin resolution-model §8.2 / J7 (a lookup through a kept stack under allowUnresolved); dr50–dr52 pin J9 (a cycle through a kept stack, broken in document order); dr53 is J10's shape under allowUnresolved (Lightbend-generated; J10's copy count is pinned by `limit_probes.py`) |
 | `kh01`–`kh08` | `key-hyphen-position/` | S8.6 in key position (xx.hocon [#42](https://github.com/o3co/xx.hocon/issues/42), v1.5.3) — hyphen-start segments accepted in field keys per Lightbend; previously over-strict in ts/rs/go. kh08 pins the hyphen-then-digit branch (`-1bar` accepted verbatim, not number-lexed) |
 | `pw01`–`pw07` | `path-expr-whitespace/` | Path-expression literal whitespace preservation (xx.hocon [#42](https://github.com/o3co/xx.hocon/issues/42), v1.5.3) — whitespace adjacent to dots in path expressions taken verbatim per Lightbend; `pw04` is a combined-regression guard (no whitespace at dot); `pw06` pins trailing-dot rule still errors (BadPath); `pw07` pins HOCON_WS tab coverage adjacent to dot |
 | `ar01`–`ar03` | `array-root/` | S3.5 array-root document rejected with a **type** error at the Config boundary after a successful syntax parse (Lightbend `WrongType` "has type LIST rather than object at file root"); `ar03` pins S14b.1 — an included file with array root is invalid (L993-994), error names the *included* file. `.error` sidecars; per-impl tests assert the impl's type-mismatch error class, not a syntax error |

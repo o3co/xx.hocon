@@ -183,4 +183,4 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv162-in-place-write-after-resolved-check` | lightbend (json) | §10.2 item 8: a parse-time "resolved" answer is not kept past a later in-place write (ts#249, a model-only bug) |
 | `rv163-document-list-copy-count-reader-path` | o3co-J10 (json) | §11 J10: a document list met twice is folded once, `c.y.x = [{y: 1}]` where Lightbend gives `[]` |
 | `rv164-document-list-copy-count-reader-whole` | lightbend (json) | rv163 with `d = ${a}`: `[]`, as Lightbend (the round-2 model gave `[{y: 1}]`) |
-| `rv165-document-list-copy-count-error-category` | lightbend (`.error`) | J10's shape where the error is Lightbend's unresolved `${m}` (folding both copies gave a cycle error) |
+| `rv165-document-list-copy-count-error-category` | lightbend (`.error`) | J10's shape where the error is Lightbend's unresolved `${m}` (folding both copies gave a cycle error). The category is what it pins; `.error` runners check only that it errors, so the sibling gate's `j10-document-list` seeds check the category until #153 |
