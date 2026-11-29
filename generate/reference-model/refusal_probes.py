@@ -52,6 +52,8 @@ READS = [
     ('plus', 'x = [1]\nx += 2\n', {'x': [1, 2]}),                       # us58
     ('plus', 'a = 1.e+5ms\n', {'a': '1.e+5ms'}),                        # parseDouble("1.e+5"), then text
     ('plus', 'a = true1e+5\n', {'a': 'true1e+5'}),                      # `true` is a token of its own
+    ('plus', 'a = truetrue1e+5\n', {'a': 'truetrue1e+5'}),
+    ('number', 'a = 1.5e+0\n', {'a': 1.5}),                              # not whole: Lightbend's 1.5 too
     ('number', 'a = 1.x\n', {'a': '1.x'}),                              # us11
     ('number', 'a = -.5\n', {'a': '-.5'}),                              # us63
     ('number', 'a = 1.5.\n', {'a': '1.5.'}),                            # us64
