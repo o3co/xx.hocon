@@ -12,9 +12,6 @@ timeouts aside, and *unstable* (name-dependent) otherwise.
   kind (resolved or unresolved) and, when both resolve, the same value; for an error, the same category;
 - `agrees-except-category:#153`: Lightbend is stable; both error, the two categories among cycle,
   unresolved substitution and NotResolved (the categories Lightbend does not reliably tell apart, #153);
-- `pending:step-b`, before every other label: the model with E23 rule 1 switched on (window step (b);
-  PENDING, sibling_variants.py) gives another pinned outcome (kept form included), so the pin moves when
-  step (b) lands;
 - `explained:<rule>`: the model differs from Lightbend's outcome for the document as written, and the
   model with that rule switched off (ATTRIBUTIONS, sibling_variants.py) gives Lightbend's outcome: only
   such a rerun attributes a difference to a rule, the first that does in ATTRIBUTIONS' order (J10, J1,
@@ -159,21 +156,6 @@ def model_key(text, au, m=None):
         if m is not model: m.STEP_CAP[0] = None
 
 
-def pinned_outcome(text, au, m):
-    """The outcome the sibling gate pins (sibling_gate.outcome: a value's digest, the kept form under
-    allowUnresolved, or the error category), computed with model module m. pending:step-b compares these, so a
-    change of kept form counts; model_key's coarser key is for comparing with Lightbend. A variant runs under
-    the same step cap as in model_key."""
-    saved = gate.model
-    gate.model = m
-    if m is not model: m.STEPS[0] = 0; m.STEP_CAP[0] = 5000000
-    try: return gate.outcome(text, au)
-    except RecursionError: return 'CRASH recursion'
-    finally:
-        gate.model = saved
-        if m is not model: m.STEP_CAP[0] = None
-
-
 def _model_key(text, au, m):
     m.PHASE[0] = 'parse'; m.NOTES.clear(); del m.KEEP[:]
     try: root = m.parse_file('sibling.conf', text)
@@ -191,9 +173,6 @@ def _model_key(text, au, m):
 
 sv = load('sibling_variants', os.path.join(HERE, 'sibling_variants.py'))
 
-# pending:step-b, before every other label: E23 rule 1 (window step (b)) switched on moves the document's
-# outcome, so its pin will move when step (b) lands (sibling_variants.R1, built from E23's text).
-PENDING = ('pending:step-b', 'r1')
 # The attribution hook: (label, variant). The variant (sibling_variants.py) switches one rule off in a fresh
 # copy of the model; a difference is attributed to the first rule whose rerun gives Lightbend's outcome for
 # the document as written. J8 is not attributed this way: with the created-reference marker switched off,
@@ -207,7 +186,7 @@ ATTRIBUTIONS = [
     ('explained:J3', 'noJ3'),           # §11 J3: a path mapping also makes a marker fresh
     ('explained:E23-r2+r0', 'noR2R0'),  # E23 rules 2 and 0 together
 ]
-ORDER = ([PENDING[0], 'agrees', 'agrees-except-category:#153'] + [l for l, _ in ATTRIBUTIONS]
+ORDER = (['agrees', 'agrees-except-category:#153'] + [l for l, _ in ATTRIBUTIONS]
          + ['lb-unstable:in-set', 'no-oracle:lb-crash', 'no-oracle:lb-timeout', 'no-oracle:lb-name-dependent'])
 
 
@@ -282,7 +261,6 @@ def label(text, mode, lb, name=None):
     is the document's name in the gate, for SKIPPED_ATTRIBUTIONS."""
     au = mode == 'allowUnresolved'
     mk, msg = model_key(text, au)
-    if pinned_outcome(text, au, variant(PENDING[1])) != pinned_outcome(text, au, model): return PENDING[0], None
     keys = lb[mode]
     l0 = keys[0]
     if l0 == 'crash': return 'no-oracle:lb-crash', None

@@ -30,7 +30,7 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 TESTDATA = os.path.join(ROOT, 'testdata', 'hocon')
 EXPECTED = os.path.join(ROOT, 'expected', 'hocon')
 GENERATE_EXPECTED = os.path.join(ROOT, 'generate', 'src', 'main', 'java', 'GenerateExpected.java')
-KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-J8', 'o3co-J10', 'o3co-limit', 'pending-step-b'}
+KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3co-J3', 'o3co-J4', 'o3co-J5', 'o3co-J7', 'o3co-J8', 'o3co-J10', 'o3co-limit', 'e23-cycle-break'}
 MARKER = 'Exception class: o3co reference model (generate/reference-model, not Lightbend)'
 # Lightbend-aligned groups checked against their Lightbend-generated expected files (nothing written).
 # Every .conf in the group must be listed in GenerateExpected.java and have an `-expected.json` or `.error`.
@@ -98,14 +98,6 @@ def read_expectation(path):
     kind = fields.get('kind')
     if kind not in KINDS:
         fail('%s: kind %r is not one of %s' % (path, kind, sorted(KINDS)))
-    if kind == 'pending-step-b':
-        for k in ('e23-final', 'interim'):
-            if k not in fields: fail('%s: kind pending-step-b needs %r' % (path, k))
-        try:
-            json.loads(fields['e23-final'])
-            if fields['interim'] != 'ERR': json.loads(fields['interim'])
-        except ValueError as e:
-            fail('%s: e23-final / interim must be JSON (or interim: ERR): %s' % (path, e))
     return fields
 
 
@@ -590,13 +582,7 @@ def main():
             is_err = isinstance(result, str)
             if is_err and result.startswith(('ERR parse', 'ERR internal')):
                 fail('%s: the model cannot evaluate this case (%s); it is outside the modelled subset' % (rel, result))
-            if fields['kind'] == 'pending-step-b':
-                got = 'ERR' if is_err else strict_json(result, rel)
-                want = fields['interim'] if fields['interim'] == 'ERR' else json.dumps(json.loads(fields['interim']), sort_keys=True)
-                if got != want:
-                    fail('%s: the model gives %s for the interim, the sidecar records %s' % (rel, got, fields['interim']))
-                planned.append((group, name, 'json', strict_json(json.loads(fields['e23-final']), rel, 'the e23-final field of %s.expectation.md has' % name, indent=2, ensure_ascii=False) + '\n'))
-            elif is_err:
+            if is_err:
                 planned.append((group, name, 'error', result))
             else:                                   # serialized now: a failure leaves every file untouched
                 planned.append((group, name, 'json', strict_json(result, rel, indent=2, ensure_ascii=False) + '\n'))

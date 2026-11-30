@@ -5,14 +5,11 @@ resolver window). They pin the stack, look-back, restricted-lookup, memo and cyc
 zig-hocon conformance rows the document cites (`self-referential-examples/037`, …) are not copied here; they arrive
 with the suite vendoring (#132).
 
-Each case is one of three kinds (see [`docs/fixture-conventions.md`](../../../docs/fixture-conventions.md#resolution-model-fixtures)):
+Each case is one of two kinds (see [`docs/fixture-conventions.md`](../../../docs/fixture-conventions.md#resolution-model-fixtures)):
 
 - **lightbend** — listed in `GenerateExpected.java`; the expected file is Lightbend 1.4.10's output (`make generate`).
 - **E23 / o3co** — has a `<name>.expectation.md` naming the E23 rule or the resolution-model §11 decision (J1–J5);
   the expected file is written by `make generate-model` (the reference model, `generate/reference-model/`).
-- **pending-step-b** — `-pending-step-b` in the name, and an `.expectation.md` with `kind: pending-step-b`; the
-  expected file is the E23 final value, which needs E23 rule 1 (window step (b)). Until step (b) lands, the
-  implementations produce the interim value recorded in the sidecar and mark the case pending.
 
 Include targets are `<name>-inner.conf` and are not cases. The group is in `HERMETIC_NO_ENV_GROUPS`: no case
 reads the environment. Cases that need an environment variable set (own-path env fallback, J5) are per-impl tests.
@@ -139,7 +136,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv118-rv-restricted-dm2` | lightbend (`.error`) | same, two keys |
 | `rv119-rv-restricted-dm3` | o3co-J1 | same, deeper path: the key's collected stack holds only objects, so it is found (§11 J1) |
 | `rv120-rv-restricted-then-full` | e23-order | Subst first resolved under restriction, then fully |
-| `rv121-e23-x5-pending-step-b` | pending-step-b | E23 "why we diverge" example |
+| `rv121-e23-x5` | e23-cycle-break | E23 "why we diverge" example |
 | `rv122-alias-presence-j2` | o3co-J2 | presence through an already-resolved alias (found in review) |
 | `rv123-alias-presence-renamed` | lightbend (`.error`) | rv122 with the keys renamed |
 | `rv124-alias-presence-other-view` | lightbend (json) | presence of a memoized alias is checked in the view that produced it (found in review) |
