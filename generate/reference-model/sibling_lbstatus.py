@@ -232,22 +232,25 @@ def group_of(mk, l0, au):
 # The known heavy pairs: noJ3 on two j10-document-list documents, four runs. A traced run under a memory cap
 # measured about 18 KB per counted step on j10-document-list_00210, so no step cap bounds its memory (it passed
 # 2 GB under a 1,000,000-step cap). Both labels are lb-unstable:in-set in both modes: Lightbend gives two
-# answers across the document's renamings, the model gives one of them, and no attribution applies. The
-# committed labels were computed with these reruns, so they did not explain the documents then either: skipping
-# them leaves the labels as they are, and check_skips() enforces that for every entry. The variants are
-# attribution tools, not contract.
+# answers across the document's renamings, the model gives one of them, and no attribution applies. The labels
+# committed in #187 were computed with the first three reruns, and those did not explain the documents then
+# either, so skipping them left the labels as they were. Since #188 the committed labels are computed with all
+# four skipped: check_skips() still rejects a skip of the variant that a committed label cites, which is what
+# guards a new entry. The variants are attribution tools, not contract.
 #
 # How the list was found, so it is reproducible: on the model at c95dd55 (2026-11-30), every run label() makes
 # for documents 0-9999 and 10235-10236, in both modes, each in its own process under a 512 MB / 60 s cap (a
 # killed attribution run is a heavy pair; a killed main or pending:step-b run would have stopped the pass, and
 # none was); documents 10000-10926 under one 1 GB cap for the whole run, and 10927-11074 with each attribution
-# run in its own process under rsscap.sh 512 60. Attribution runs only are skipped, never the pending:step-b R1
-# run or the model's own runs. Under the whole-run 1 GB cap of 10000-10926, a rerun between 512 MB and 1 GB
-# would not have been flagged, and the full check still passed 2 GB with these three skipped: the list may be
-# incomplete.
-# The fourth entry, j10-document-list_00902 under allowUnresolved, was found by window step (b)'s label pass (#188,
-# the E23 rule 1 model): every run label() makes, for every document and mode, each in its own process under
-# 512 MB / 60 s. Its committed label is lb-unstable:in-set, which noJ3 did not explain.
+# run in its own process under rsscap.sh 512 60. Only attribution runs were skipped in that pass, never the
+# pending:step-b R1 run (since retired) or the model's own runs. Under the whole-run 1 GB cap of 10000-10926, a
+# rerun between 512 MB and 1 GB would not have been flagged, and the full check still passed 2 GB with these
+# three skipped: the list may have been incomplete then.
+# The fourth entry, j10-document-list_00902 under allowUnresolved, was found by window step (b)'s label pass
+# (#188, the E23 rule 1 model): every run label() makes, for every document and mode, each in its own process
+# under 512 MB / 60 s, so on that model every rerun not in this list stays under 512 MB. Its committed label
+# is lb-unstable:in-set, which noJ3 did not explain. The first three pairs were not re-run on the rule-1 noJ3
+# variant (#188 says so).
 #
 # A skip by name is permanent: if a later model change made one of these reruns cheap and explaining, the skip
 # would hide that (the committed label is lb-unstable:in-set, so the check would still pass). A model PR that
@@ -383,9 +386,9 @@ def check_skips(docs, status_file=None):
     Why that guard is exactly right: label() returns at the first variant, in ATTRIBUTIONS order, whose rerun
     reproduces Lightbend. A label `explained:` by an earlier rule returns before the skipped variant runs. A
     label `explained:` by a later rule needs the skipped variant not to explain, which the skip gives. Every
-    other label (agrees, no-oracle, lb-unstable, unexplained) needs no variant to explain, and the
-    skip again gives that. So only `explained:<the skipped variant's rule>` can change when the pair is
-    skipped, and the guard rejects exactly that."""
+    other label (agrees, agrees-except-category, no-oracle, lb-unstable, unexplained) needs no variant to
+    explain, and the skip again gives that. So only `explained:<the skipped variant's rule>` can change when
+    the pair is skipped, and the guard rejects exactly that."""
     names, cite = {n for n, _ in docs}, {v: c for c, v in ATTRIBUTIONS}
     committed = json.load(open(status_file or STATUS_FILE))['cases']
     for d, v, m, _ in SKIPPED_ATTRIBUTIONS:
