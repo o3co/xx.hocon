@@ -50,6 +50,8 @@ A sidecar case must not need any of these. The generator fails on any model pars
 
 It models §1.3 rule 0, the numeric-key conversion of an object next to a list (S15.3–S15.7 with E2–E4). `numeric-obj-array/` is a **Lightbend-checked group** (`LIGHTBEND_CHECKED_GROUPS` in `generate_model.py`): its cases are Lightbend's, listed in `GenerateExpected.java`, and `make generate-model-check` (only the check mode: `make generate-model` does not depend on `make generate`) fails unless the model gives each one its Lightbend-generated `-expected.json` or an error of the class its `.error` names. Nothing is written for them. A group the model can evaluate belongs in that list, so a rule the model lacks cannot go unnoticed again (rule 0 was missing while no case checked it).
 
+The check mode also compares each deferred-resolution scenario's YAML `expect.json` with its Lightbend-generated `-expected.json`, as JSON values, and fails on a difference or on a YAML `json` with no `-expected.json` outside `lightbendSkip` (docs/fixture-conventions.md "Which JSON a runner compares"). It reads the YAML with the same reader as the scenario check, and the model plays no part.
+
 ## Run
 
 From the repository root:

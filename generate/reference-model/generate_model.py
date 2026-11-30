@@ -15,6 +15,9 @@ A group listed in LIGHTBEND_CHECKED_GROUPS is checked the other way round: its c
 Nothing is written for them. This is how a rule the model lacks is caught (§1.3 rule 0 was missing
 while no case checked it).
 
+With --check, each deferred-resolution scenario's YAML `expect.json` must also equal its Lightbend-generated
+`-expected.json` (check_scenario_json; the model is not involved).
+
 Usage (from the repository root):
   python3 generate/reference-model/generate_model.py           # write
   python3 generate/reference-model/generate_model.py --check   # fail if a file would change
@@ -93,6 +96,52 @@ def category_matches(category, message):
     return False
 
 
+def scenario_sections(path):
+    """A deferred-resolution scenario YAML split into its top-level sections: {name: [the text after
+    `name:`, then each following line]}. Blank lines stay (a block scalar keeps them); top-level comments go."""
+    sections, cur = {}, None
+    for l in open(path, encoding='utf-8').read().split('\n'):
+        if not l.strip():
+            if cur is not None: sections[cur].append('')     # blank lines stay (a block scalar keeps them)
+            continue
+        if l.startswith('#'): continue                       # a top-level comment
+        if not l.startswith(' '):
+            m = re.match(r'^([A-Za-z]+):\s*(.*)$', l)
+            if not m: fail('%s: unexpected line %r' % (path, l))
+            cur = m.group(1)
+            if cur in sections: fail('%s: section %r given twice' % (path, cur))
+            sections[cur] = [m.group(2)]
+        elif cur is None: fail('%s: indented line before any section' % path)
+        else: sections[cur].append(l)
+    return sections
+
+
+def block_scalar(body, i, ind):
+    """The lines after body[i] indented deeper than `ind`, dedented."""
+    out, sub = [], None
+    for l in body[i + 1:]:
+        n = len(l) - len(l.lstrip(' '))
+        if l.strip() and n <= ind: break
+        if sub is None and l.strip(): sub = n
+        out.append(l[sub:] if sub is not None and l.strip() else '')
+    while out and not out[-1]: out.pop()                 # trailing blank lines belong to no block
+    return out
+
+
+def expect_fields(path, exp):
+    """The `expect:` section's fields: {name: (line index in exp, the text after `name:`)}."""
+    fields = {}
+    for i, l in enumerate(exp):
+        m = re.match(r'^  ([A-Za-z]+):\s*(.*)$', l)
+        if m:
+            if m.group(1) in fields: fail('%s: expect.%s given twice' % (path, m.group(1)))
+            fields[m.group(1)] = (i, m.group(2).strip())
+        elif l.strip() and not l.strip().startswith('#') and len(l) - len(l.lstrip(' ')) <= 2:
+            # e.g. an indentless list (`  - {...}` under `  getter:`): refused, never skipped
+            fail('%s: expect line %r is outside the modelled subset (list items must be indented under their field)' % (path, l.strip()))
+    return fields
+
+
 def read_scenario(path):
     """The one shape of deferred-resolution scenario YAML the model runs; anything else is refused:
 
@@ -117,31 +166,7 @@ def read_scenario(path):
     Each section is read only from its own top-level block, and the HOCON text is opaque.
     Returns (document text, allowUnresolved, outcome, category, expected JSON or the getter paths).
     The outcome is 'error', 'success' or 'kept' (success with isResolved: false)."""
-    lines = open(path, encoding='utf-8').read().split('\n')
-    sections, cur = {}, None
-    for l in lines:
-        if not l.strip():
-            if cur is not None: sections[cur].append('')     # blank lines stay (a block scalar keeps them)
-            continue
-        if l.startswith('#'): continue                       # a top-level comment
-        if not l.startswith(' '):
-            m = re.match(r'^([A-Za-z]+):\s*(.*)$', l)
-            if not m: fail('%s: unexpected line %r' % (path, l))
-            cur = m.group(1)
-            if cur in sections: fail('%s: section %r given twice' % (path, cur))
-            sections[cur] = [m.group(2)]
-        elif cur is None: fail('%s: indented line before any section' % path)
-        else: sections[cur].append(l)
-    def block_scalar(body, i, ind):
-        """The lines after body[i] indented deeper than `ind`, dedented."""
-        out, sub = [], None
-        for l in body[i + 1:]:
-            n = len(l) - len(l.lstrip(' '))
-            if l.strip() and n <= ind: break
-            if sub is None and l.strip(): sub = n
-            out.append(l[sub:] if sub is not None and l.strip() else '')
-        while out and not out[-1]: out.pop()                 # trailing blank lines belong to no block
-        return out
+    sections = scenario_sections(path)
     if [x for x in sections.get('lightbendSkip', []) if x.strip()] != ['true']:
         fail('%s: a scenario with an .expectation.md must be lightbendSkip: true (otherwise its expected file comes from Lightbend)' % path)
     allowed = {'description', 'xref', 'lightbendSkip', 'sources', 'build', 'expect'}
@@ -181,15 +206,7 @@ def read_scenario(path):
     if res.get('allowUnresolved', 'false') not in ('true', 'false'): fail('%s: allowUnresolved must be true or false' % path)
     au = res.get('allowUnresolved') == 'true'
     exp = sections.get('expect', [''])[1:]
-    fields = {}
-    for i, l in enumerate(exp):
-        m = re.match(r'^  ([A-Za-z]+):\s*(.*)$', l)
-        if m:
-            if m.group(1) in fields: fail('%s: expect.%s given twice' % (path, m.group(1)))
-            fields[m.group(1)] = (i, m.group(2).strip())
-        elif l.strip() and not l.strip().startswith('#') and len(l) - len(l.lstrip(' ')) <= 2:
-            # e.g. an indentless list (`  - {...}` under `  getter:`): refused, never skipped
-            fail('%s: expect line %r is outside the modelled subset (list items must be indented under their field)' % (path, l.strip()))
+    fields = expect_fields(path, exp)
     outcome = fields.get('outcome', (0, None))[1]
     if outcome == 'error':
         if set(fields) - {'outcome', 'errorCategory', 'errorAt'}:
@@ -349,6 +366,69 @@ def check_lightbend_group(group, lightbend_listed):
     return n
 
 
+def check_scenario_json():
+    """A deferred-resolution scenario's YAML `expect.json` must equal its Lightbend-generated
+    `-expected.json` as a JSON value (key order and layout aside; a number stays apart from a boolean,
+    1 from 1.0). The `-expected.json` is the source; the YAML copy is the only one where Lightbend skips
+    the scenario (`lightbendSkip: true`, as DeferredResolutionRunner reads it). A YAML `json` with no
+    `-expected.json` on a scenario Lightbend runs fails too (run make generate), and so does an `-expected.json`
+    left next to a lightbendSkip scenario. A duplicate key or NaN/Infinity in either is refused. A success
+    scenario Lightbend runs and resolves (its `-expected.txt` says `isResolved: true`) must have a tree
+    expectation, an `-expected.json` or a YAML json (docs/fixture-conventions.md "Every resolved success scenario
+    has a tree expectation"). An `expect:` this reader cannot read is refused. No model is involved.
+    Returns (scenarios compared, scenarios with a YAML json only because Lightbend skips them)."""
+    group = 'deferred-resolution'
+    d, exp_dir = os.path.join(TESTDATA, group), os.path.join(EXPECTED, group)
+    def no_dup(pairs):
+        keys = [k for k, _ in pairs]
+        if len(set(keys)) != len(keys): raise ValueError('a key given twice in %s' % keys)
+        return dict(pairs)
+    def no_const(c): raise ValueError('%s is not JSON' % c)
+    def canon(text, what):
+        try: return json.dumps(json.loads(text, object_pairs_hook=no_dup, parse_constant=no_const), sort_keys=True)
+        except ValueError as e: fail('%s is not JSON: %s' % (what, e))
+    compared = skipped = 0
+    for f in sorted(os.listdir(d)):
+        if not (f.startswith('dr') and f.endswith('.yaml')): continue        # as DeferredResolutionRunner globs
+        name, rel = f[:-len('.yaml')], '%s/%s' % (group, f)
+        sections = scenario_sections(os.path.join(d, f))
+        exp = sections.get('expect', [''])[1:]
+        fields = expect_fields(rel, exp)
+        # An expect: this reader cannot see into (a flow `expect: {...}`, fields indented deeper than 2) is
+        # refused, so no json and no outcome in it is skipped.
+        if re.sub(r'(^|\s)#.*$', '', sections.get('expect', [''])[0]).strip() or not fields:     # `expect:  # note` is a block
+            fail('%s: expect: is not a block of 2-space fields, the form this check reads' % rel)
+        json_path = os.path.join(exp_dir, name + '-expected.json')
+        lightbend_skip = [x for x in sections.get('lightbendSkip', []) if x.strip()] == ['true']
+        if lightbend_skip and os.path.exists(json_path):
+            fail('%s is lightbendSkip: true but %s/%s-expected.json exists (stale; delete it)' % (rel, group, name))
+        if 'json' not in fields:
+            # A resolved success scenario that Lightbend runs needs its -expected.json: nothing else checks its tree.
+            if (not lightbend_skip and fields.get('outcome', (0, None))[1] == 'success'
+                    and fields.get('isResolved', (0, None))[1] != 'false' and not os.path.exists(json_path)):
+                txt = os.path.join(exp_dir, name + '-expected.txt')
+                first = open(txt, encoding='utf-8').readline().strip() if os.path.exists(txt) else None
+                if first is None: fail('%s: a success scenario with no %s/%s-expected.txt (run make generate)' % (rel, group, name))
+                if first == 'isResolved: true':
+                    fail('%s: a resolved success scenario with no -expected.json and no expect.json: nothing checks its tree (run make generate)' % rel)
+            continue
+        i, head = fields['json']
+        if head not in ('|', '|-'): fail('%s: expect.json must be a | or |- block to be read here, not %r' % (rel, head))
+        yaml_json = canon('\n'.join(block_scalar(exp, i, 2)), '%s expect.json' % rel)
+        if lightbend_skip:
+            skipped += 1
+            continue
+        if not os.path.exists(json_path):
+            fail('%s has expect.json but no %s/%s-expected.json, and is not lightbendSkip: true (run make generate)' % (rel, group, name))
+        lb_json = canon(open(json_path, encoding='utf-8').read(), json_path)
+        if yaml_json != lb_json:
+            fail('%s: expect.json differs from %s/%s-expected.json (the Lightbend ground truth)\n  YAML:      %s\n  Lightbend: %s'
+                 % (rel, group, name, yaml_json, lb_json))
+        print('OK (scenario json, checked against Lightbend): %s' % rel)
+        compared += 1
+    return compared, skipped
+
+
 def main():
     check = '--check' in sys.argv[1:]
     lightbend_listed = set(re.findall(r'"([^"]+\.conf)"', open(GENERATE_EXPECTED, encoding='utf-8').read()))
@@ -427,8 +507,11 @@ def main():
         fail('out of date: ' + ', '.join(changed) + ' (run make generate-model)')
     # Only with --check: the Lightbend files come from `make generate`, which write mode must not depend on.
     lightbend_checked = sum(check_lightbend_group(g, lightbend_listed) for g in LIGHTBEND_CHECKED_GROUPS) if check else 0
-    print('Done. %d expectation(s); %d written%s; %d scenario(s) checked; %d Lightbend case(s) checked.'
-          % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios, lightbend_checked))
+    json_checked, json_yaml_only = check_scenario_json() if check else (0, 0)
+    print('Done. %d expectation(s); %d written%s; %d scenario(s) checked; %d Lightbend case(s) checked; '
+          '%d scenario json(s) equal to Lightbend (%d lightbendSkip with the YAML json only).'
+          % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios, lightbend_checked,
+             json_checked, json_yaml_only))
 
 
 if __name__ == '__main__':
