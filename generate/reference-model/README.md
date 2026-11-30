@@ -39,7 +39,10 @@ It does not model:
   - a whole number within Java's `long` with an exponent `+` (`1e+5`, us35/us46: Lightbend writes a whole double as an integer, 100000, and the model writes 100000.0), or text that Java's `parseDouble` reads as a number (`1.`, `1.e5`, `1.e+5`, `-1.`), when the token can be the whole value: alone, or next to only optional substitutions (`${?b}1.`, refused even when `b` is defined). With whitespace next to it (`${?b} 1.`) it is text, as before;
   - an empty path element, a leading, trailing or doubled `.` in a key or a substitution path (`a..b`, `.a`, `a. = 1`, `${?a..b}`, `${.foo}`); a quoted empty element (`a."".b`) is read;
   - a backtick outside quotes, in a value or a key (`` a = `t` ``, `` `k` = 1 ``);
-  - an unterminated substitution (`x = ${foo`).
+  - an unterminated substitution (`x = ${foo`) or triple-quoted string (`x = """foo`);
+  - an include cycle (`include "cycle.conf"` inside `cycle.conf`; Lightbend: a Parse error once includes nest 50 deep), and an include target that is not a file (`include ""`, the directory itself; Lightbend ignores it).
+
+  An integer of more than 4,300 digits is read as a float, so it is infinite and refused by E19 when it stands alone, as on Python 3.8–3.10 (on 3.11+ `int()` would raise). The model behaves the same on every Python version.
 
   Not refused, and still read differently from Lightbend (no sidecar case needs them): `:` and `=` inside a value (`a = x:y`, unquoted-forbidden uf05–uf11), the other reserved characters `^ ? ! @ * & \` outside quotes, a backtick or `+` inside a substitution path, a whole number with no `+` written as a double (`1e5`, `1.0`: 100000.0 and 1.0, where Lightbend writes 100000 and 1), and an integer beyond Java's `long` (Lightbend's text).
 
