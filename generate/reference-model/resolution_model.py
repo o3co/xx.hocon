@@ -481,7 +481,9 @@ class P:
     def qstring(s):
         if s.peek() != '"': s.err('expected string')
         if s.t.startswith('"""', s.i):
-            j = s.t.index('"""', s.i + 3); r = s.t[s.i+3:j]; s.i = j + 3; return r
+            j = s.t.find('"""', s.i + 3)
+            if j < 0: s.err('unterminated triple-quoted string')   # Lightbend: a parse error at end of input
+            r = s.t[s.i+3:j]; s.i = j + 3; return r
         s.i += 1; out = ''
         while s.peek() != '"':
             c = s.peek()

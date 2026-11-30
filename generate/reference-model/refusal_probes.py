@@ -40,8 +40,9 @@ REFUSES = [
     # unquoted-forbidden: a backtick outside quotes
     ('backtick', 'a = `t`\n', model.BACKTICK),                          # uf01
     ('backtick', '`k` = 1\n', model.BACKTICK),                          # uf02
-    # subst-tokenize: an unterminated substitution (was a ValueError from str.index)
+    # an unterminated substitution (subst-tokenize st-err05) or triple-quoted string: each was a ValueError
     ('unterminated', 'x = ${foo\n', 'unterminated substitution'),       # st-err05
+    ('unterminated', 'x = """foo\n', 'unterminated triple-quoted string'),   # was a ValueError from str.index
     # refused before this script: ${X[]} and whitespace inside a key (S12.4)
     ('env-list', 'a = ${X[]}\n', '${X[]} list expansion is not modelled'),
     ('key-whitespace', 'a. b = 1\n', 'expected separator'),
