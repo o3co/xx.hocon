@@ -20,7 +20,6 @@ Every rule carries one tag:
 - **[LB *File.java:line*]**: a Lightbend config **1.4.10** mechanism (the oracle since xx.hocon#141), reproduced exactly. Where 1.4.10 changed a 1.4.9 mechanism, the rule says so. Paths are relative to `config/src/main/java/com/typesafe/config/impl/`. Citations are against the 1.4.10 source tree.
 - **[E23]**: the o3co convention in [E23](extra-spec-conventions.md#e23), where it deliberately departs from Lightbend. **[E23-am1]** … **[E23-am4]** are the E23 amendments listed in §13. am1–am3 are in E23 on xx.hocon#138; am4 is proposed and assumed here.
 - **[E17]**, **[E12]**: other o3co conventions.
-- **[interim → step (b)]**: a temporary rule. Step (b) replaces it with E23 rule 1.
 - **[o3co]**: a decision made in this document where Lightbend gives no deterministic answer. Each one is listed in §11.
 
 "Must" is normative. Anything this document does not cover keeps the implementation's current behaviour. The lexer and token rules, typed getters, rendering, each implementation's error classes and error messages are out of scope, except the one error of §10.3, whose mapping and message §10.3 specifies. In scope are *which* inputs error and the **category** of the error reported, which is the first in §3.1 visit order when several fields fail. The categories are those of the deferred-resolution fixtures (CycleError, ResolveError, TypeError, which is Lightbend's WrongType, and NotResolved), §10.3's ResolutionLimit, and a parse error; each implementation maps its own classes onto them (§12).
@@ -253,8 +252,7 @@ When `find` reaches a slot mapped to EMPTY:
 - **Otherwise** (an alias, or a `Subst` written in another field), the slot is treated as **absent** for the lookup order of §7.2. That is, the original path (step 2) and then the environment (step 3) are tried. [LB ResolveSource.java:90-136: the key is removed from root′]
   - If one of them finds a value, that value is the result.
   - If neither does, it is a **re-entry** (§6.2), not an undefined path. [E23 rule 0: "nothing to look back at … is a cycle"; E23-am4]
-  - In this step the re-entry is caught at the same `Subst` (§6.3), so the observable result equals Lightbend's: `${?…}` gives MISSING, and `${…}` an error.
-  - The difference appears only in step (b), where E23 rule 1 may break this cycle at an optional further out. Lightbend never can.
+  - The substitution doing this lookup is the closing frame of the cycle (§6.3). If it is optional, it gives MISSING, as in Lightbend. If it is required, E23 rule 1 passes the re-entry out to the first optional further out on the cycle, which Lightbend never does; with none, it is an error, as in Lightbend.
   - **Under allowUnresolved, §8.2 applies to this lookup** as to any other that finds nothing: a required `Subst` stays itself, and an optional one gives MISSING, as above. Nothing re-enters, so there is no cycle for rule 1 to break, and the result is Lightbend's. `foo : "x "${foo.a}` / `foo : {a:1}` is an error in strict mode (rv095) and loads with `foo` kept under allowUnresolved (dr57), as in Lightbend. [§11 J5]
 
 A single-entry field never maps to EMPTY (§3.2 W3). Reaching it again is handled by §6.2: `a = ${a}` is a cycle error even with `a` set in the environment, and `a = ${?a}` is MISSING. [E23-am3; LB ConfigReference.java:71-105]
@@ -267,7 +265,7 @@ A single-entry field never maps to EMPTY (§3.2 W3). Reaching it again is handle
 - Look up `memoS` before anything else in §6.1. A hit skips cycle detection. [LB :151-166]
 - **First completed result wins.** When a resolution finishes and `memoS[instance]` was already set (by a resolution of the same instance inside a view, which finished first), the stored result is returned and kept.
 - A restricted resolution of a `Subst` is stored only if its result is resolved, or if it is MISSING from a cycle break by marker re-entry (the next bullet applies to restricted and unrestricted resolutions alike). [LB :192-213]
-- **MISSING is stored only when it is the result of a cycle break by marker re-entry (§6.3).** That is the E23 rule 1 case, interim in this step. MISSING is never stored for:
+- **MISSING is stored only when it is the result of a cycle break by marker re-entry (§6.3).** That is E23 rule 1's drop in case (a) (§6.2). MISSING is never stored for:
   - an undefined path;
   - a path whose target resolved to MISSING;
   - a re-entry caused by reaching EMPTY (§4.4).
@@ -349,38 +347,52 @@ A re-entry happens in two cases:
 - (a) §6.1 step 2: an active `(S, V)` is needed again;
 - (b) §4.4: a lookup reaches EMPTY outside the own-path exception and finds nothing in the original path or the environment. Only in strict mode: under allowUnresolved §8.2 keeps that lookup, and nothing re-enters (§4.4, §11 J5).
 
-### 6.3 What a re-entry does — **[interim → step (b)]** (Lightbend's innermost-reference rule)
+### 6.3 What a re-entry does [E23 rule 1]
 
-- The re-entry is caught by the **innermost active `Subst` frame**. That is the `Subst` whose lookup is currently running, which led to the re-entry.
-  - In case (a), the re-entered `S` itself has not started a frame, so the frame outside it catches.
-  - In case (b), the frame of the `Subst` doing the failing lookup catches.
+A re-entry (§6.2) closes a **cycle**. Its members are active `Subst` frames (§6.1 step 3), listed from the inside out:
 
-  [LB ConfigReference.java:96-105, ResolveContext.java:176-181]
-- If the catching `Subst` is optional, its result is MISSING. It is remembered per §5.1, but only in case (a). Resolution continues normally from there; nothing outside that frame is affected.
-- If the catching `Subst` is required, the error is UnresolvedSubstitution ("part of a cycle"), and it **aborts the whole resolve**. No enclosing optional can absorb it. [LB ConfigReference.java:102-105: a RuntimeException]
-- Memo entries are discarded per §5.4.
-- Step (b) replaces this section with E23 rule 1 (break at the first optional nearest the closing point).
+1. The **closing** frame is the innermost active frame: the substitution whose lookup led to the re-entry. In case (a) the new attempt at the re-entered `(S, V_slots)` starts no frame, so the closing frame is the one that needed it again. In case (b) it is the substitution whose lookup reached EMPTY.
+2. Then each enclosing frame in turn, out to the frame that **first left the re-entered field**:
+   - in case (a), the frame of the re-entered `(S, V_slots)` itself;
+   - in case (b), the frame of a substitution written inside the entry that the EMPTY stands under (§4.2, §4.4). If no active frame is one, because the lookup ran in a view taken from a memo (§5.3), the list goes on to the outermost active frame.
 
-**Pinned interim values** for the #128 rows. They must be identical in all four implementations. The E23 final value is given for step (b).
+[E23 rule 1; Lightbend catches every re-entry at the innermost frame, ConfigReference.java:96-105, ResolveContext.java:176-181]
 
-| row | interim (this step) | E23 final (step b) | Lightbend 1.4.10 as named |
-|---|---|---|---|
-| 024 `e += ${?c}` ×2 / `c = ${e}` | ERR `${e}` part of a cycle | `e = [[]]`, `c = []` | `{c: [], e: []}` |
-| 025 (`c` first) | ERR `${e}` part of a cycle | `e = [[]]`, `c = []` | `{c: [], e: []}` |
-| 026 `a += ${?b}` / `b += ${?a}` | `{a: [[]], b: []}` | same | same |
-| 027 (lines swapped) | `{b: [[]], a: []}` | same | `{a: [[]], b: []}` |
-| 039 `v { x = ${?r} }` / `r = ${v}` | ERR `${v}` part of a cycle | `{v: {}, r: {}}` | `{r: {}, v: {}}` |
-| 045 `d = yes${?c}` / `c = ${d}` | ERR `${d}` part of a cycle | `d = c = "yes"` | same as final |
-| 046 `e += ${?c}` / `c = ${e}` | ERR `${e}` part of a cycle | `e = c = []` | same as final |
-| 057 `b = [${?a}]` / `a = [${?b}]` | `{b: [[]], a: []}` | same | `{a: [[]], b: []}` |
-| 063 `d = [${?c}]` / `c = ${?d}` | `{d: []}` | same | `{c: [], d: []}` |
-| 064 (`c` first) | `{c: [], d: []}` | same | same |
-| 065 `e = x${?c}` / `e = ${e}y${?c}` / `c = ${e}` | ERR `${e}` part of a cycle | `e = "xyx"`, `c = "x"` | `{c: "xy", e: "xy"}` |
-| 066 (`c` first) | ERR `${e}` part of a cycle | `e = "xyx"`, `c = "x"` | `{c: "xy", e: "xy"}` |
+The re-entry passes through the members in that order, closing frame first:
+- **The first optional member that is not a self-reference answered by rule 0** catches it. Its result is MISSING, exactly as if its path were undefined. It is remembered per §5.1, but only in case (a). Resolution continues from there, and nothing outside that frame is affected.
+- A **self-reference answered by rule 0** is a `Subst` that is resolved in a view mapping some field to the non-EMPTY substitute below the very entry the `Subst` is written in (§3.2 W3, §4.2). In addition, the `Subst`'s path must be that field's path, an ancestor's, or a path inside it. Such a member is never chosen: it reads the field's earlier assignments, and dropping it would drop the field's history. The re-entry passes on.
+- **A self re-entry is caught by its own optional frame**, whether or not rule 0 answered it. A self re-entry is case (a) where the re-entered `(S, V_slots)` is the closing frame's own: the cycle has one member, and no other frame lies between. A substitution answered by rule 0 meets its own marker again only through a merged-leaf look-back (§3.5): its path mapping never makes a marker fresh (§11 J3), and a created reference keeps its marker (§11 J8). Rule 0's exclusion covers the members of a longer cycle.
+- **If no member catches the re-entry**, the error is UnresolvedSubstitution ("part of a cycle"), and it aborts the whole resolve. That happens when the re-entry has passed the last member, or when it reaches the outermost frame. No optional outside the cycle can absorb it.
+- **Memo entries are discarded per §5.4.** Each member that the re-entry passes discards what it wrote. The catching frame applies §5.4 to its own frame, so all work after the dropped substitution, up to and including the closing one, is discarded and resolved again when it is next needed (E23 rule 2).
+
+**Key names and document order.** The members are the active frames, nested in the order the resolve reached them. The only properties rule 1 reads are whether a member is optional, which entry it is written in, and its view mappings. None of these depends on a key's name, so rule 1 is theoretically key-name independent: renaming keys while keeping the assignments' order does not change which frame catches (§11's principle). It does depend on document order (§3.1): which field is visited first decides which frame closes a cycle.
+
+**Rule 0 and rule 1** (theory). Rule 0 answers most self-references by a look-back view. A substitution answered there is not re-entered: inside that view, its field stands for its earlier assignments only (§4.1), and a document substitution reached in a different view is fresh (§6.1). Rule 0 and rule 1 meet in two places, and nowhere else:
+- a self-reference answered by rule 0 that lies on a longer cycle is passed over, as above;
+- a field with nothing to look back at (§4.4, EMPTY) is a re-entry handled by rule 1, after the original path and the environment have found nothing (E23-am4).
+
+**Values of the #128 rows.** They must be identical in all four implementations.
+
+| row | value | Lightbend 1.4.10 as named |
+|---|---|---|
+| 024 `e += ${?c}` ×2 / `c = ${e}` | `e = [[]]`, `c = []` | `{c: [], e: []}` |
+| 025 (`c` first) | `e = [[]]`, `c = []` | `{c: [], e: []}` |
+| 026 `a += ${?b}` / `b += ${?a}` | `{a: [[]], b: []}` | same |
+| 027 (lines swapped) | `{b: [[]], a: []}` | `{a: [[]], b: []}` |
+| 039 `v { x = ${?r} }` / `r = ${v}` | `{v: {}, r: {}}` | same |
+| 045 `d = yes${?c}` / `c = ${d}` | `d = c = "yes"` | same |
+| 046 `e += ${?c}` / `c = ${e}` | `e = c = []` | same |
+| 057 `b = [${?a}]` / `a = [${?b}]` | `{b: [[]], a: []}` | `{a: [[]], b: []}` |
+| 063 `d = [${?c}]` / `c = ${?d}` | `{d: []}` | `{c: [], d: []}` |
+| 064 (`c` first) | `{c: [], d: []}` | same |
+| 065 `e = x${?c}` / `e = ${e}y${?c}` / `c = ${e}` | `e = "xyx"`, `c = "x"` | `{c: "xy", e: "xy"}` |
+| 066 (`c` first) | `e = "xyx"`, `c = "x"` | `{c: "xy", e: "xy"}` |
+
+In 039, 045, 046, 024, 025, 065 and 066 the closing substitution is required, so rule 1 drops the optional further out. With these key names Lightbend's hash order breaks 039, 045 and 046 at an optional too; with keys renamed so that its order is file order, it errors on 039, 045, 046, 024 and 065 (E23).
 
 Rows 022 and 023 (#127) need no cycle break in this model: both give `{b: {c: [[1], 2]}, y: [1]}`.
 
-**Step (b)'s scope.** E23 rule 1 replaces this interim rule in step (b). Its accepted scope against Lightbend is recorded in [E23](extra-spec-conventions.md#e23) ("Rule 1's scope against Lightbend", approved by the user on 2026-11-29): about 515 strict sibling-gate documents where Lightbend errors for every key name will load, all of them adversarial shapes.
+**Rule 1's scope against Lightbend** is recorded in [E23](extra-spec-conventions.md#e23) ("Rule 1's scope against Lightbend", approved by the user on 2026-11-29). That entry also gives the numbers re-measured on this model.
 
 ## 7. Include and environment
 
@@ -591,11 +603,12 @@ A doubling factor clearly above the bound (about 8 for selfcat, or 4 for fwd) me
 
 Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and it runs out of memory on the string ring. The limits below make every resolve end in bounded work, either with its result or with the error below. They count only inside the region of a cycle break, so a document without a break is never limited.
 
-**Arming.** A **cycle break** arms the limits. A cycle break is a re-entry (§6.2) caught by an optional `Subst` frame (§6.3), which then gives MISSING.
-- **A self re-entry does not arm.** This is case (a) when the `(S, V_slots)` needed again is the catching frame itself: the substitution's own lookup reached it again with no other substitution in between. Examples: `x = ${?x}`, `a = [${?a}, ${?a}]`, `a = { b = ${?a} }`. Such a cycle has one member. Its result is MISSING, and it can cause no further work.
+**Arming.** A **cycle break** arms the limits. A cycle break is a re-entry (§6.2) caught by an optional `Subst` frame under E23 rule 1 (§6.3), which then gives MISSING. That frame is the closing one or one further out on the cycle.
+- **A self re-entry does not arm.** This is case (a) when the `(S, V_slots)` needed again is the catching frame itself, and the catching frame is the closing one: the substitution's own lookup reached it again with no other substitution in between (§6.3). Examples: `x = ${?x}`, `a = [${?a}, ${?a}]`, `a = { b = ${?a} }`. Such a cycle has one member. Its result is MISSING, and it can cause no further work.
+- **A break that rule 1 makes further out arms**, also when the catching frame is the re-entered one (`d = yes${?c}` / `c = ${d}`: the re-entry passes the required `${d}` and is caught by `${?c}`). Theoretically this is consistent with the interim rule's arming, which armed every break with more than one member. The passed members are unwound and their work is discarded (§5.4), so each is resolved again when next needed, and that repeated work is what the limits bound. A self re-entry has no passed member, and nothing it abandoned is resolved again because of it.
 - **Case (b) arms** when an optional frame catches it: a lookup that reached EMPTY with nothing found, §4.4. Under allowUnresolved there is no case (b) (§4.4, §11 J5), so such a lookup never arms.
 - **The own-path exception of §4.4 is not a re-entry and never arms.** For example, `z = ${?z} [1]` / `z = {}` (rv144), or `X = ${X}` / `X = {x: 1}` with `X` set in the environment. An ordinary look-back (`a = 1` / `a = ${a}2`) and an environment override (`port = 8080` / `port = ${?PORT}`) are not re-entries either.
-- **A required catching frame needs no limit.** It is already an error that aborts the resolve (§6.3).
+- **A cycle that no member catches needs no limit.** It is already an error that aborts the resolve (§6.3).
 
 **Region.** A break opens a region. The region runs from the break until the **outermost active substitution frame** finishes, by returning or by raising. That frame is the `Subst` resolution (§6.1 step 3) with no active enclosing one: the one that a field's walk started.
 - Nothing is counted outside a region. A later break opens a new region.
@@ -755,15 +768,15 @@ The fixtures that pin this document:
 
 - **`testdata/hocon/resolution-model/` (`rv001`–`rv169`)** has 169 o3co cases. See [fixture-conventions.md "Resolution-model fixtures"](fixture-conventions.md#resolution-model-fixtures).
   - 153 are Lightbend-aligned (1.4.10): 122 json and 31 `.error`. rv132–rv138 pin the merged-leaf alias of §3.4, and rv150–rv153 the marker of a created reference (§6.1). All but rv151, which guards the reader-last order, recursed without bound before. rv156–rv158 pin object concatenations joined while parsing (§10.2 item 8). rv159–rv162 pin that §10.2 items 8–10 change no outcome: rv159 and rv160 an object folded under itself whose field holds a look-back (item 9), rv161 a multi-entry restricted result (item 10), rv162 an in-place write after a parse-time "resolved" answer (item 8). rv164 and rv165 are J10's shape where Lightbend agrees; rv165 pins an error category (ResolveError, where folding both copies gave a cycle error), which only the sibling gate's `j10-document-list` seeds check until `.error` runners compare categories (#153). rv117 and rv118 are §11 J1's Lightbend peek (o3co-J1 "found" until 2026-11-29), and rv169 its not-found kept per (path, view). rv166–rv168 pin fixes of the C2 root-cause round (#67): rv166 and rv167 a raw restricted leaf that carries the look-back view's mappings below it (§3.4, #158), with the reader first and last; rv168 an EMPTY-mapped key absent from a restricted result (§4.3). rv139, rv141, rv143–rv146 and rv148 load under the limits of §10.3.
-  - 15 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
+  - 16 are E23 / o3co. Each has an `.expectation.md` and a model-written expected file:
     - `e23-order`: rv113, rv120;
+    - `e23-cycle-break`: rv121 (E23 rule 1 drops the optional `${?b}` further out than the required closing `${a.y}`, §6.3);
     - `e23-view-reentry`: rv114, rv116, rv131;
     - `o3co-J1`: rv119 (the key's collected stack holds only objects, so it is found);
     - `o3co-J2`: rv115, rv122 (rv123 is its key-renamed variant, where Lightbend agrees);
     - `o3co-limit` (§10.3): rv140 (the lookup limit), rv142 and rv147 (the weight limit; with rv141 and rv146 they pin the value count `V`), rv149 (with rv148 it pins weighing after escape decoding);
-    - `o3co-J8`: rv154 (a cycle error) and rv155 (`p` absent), where Lightbend returns a value: J8's cost, tracked by #149;
+    - `o3co-J8`: rv154 (a cycle error) and rv155 (`p` absent), where Lightbend returns a value: J8's cost, tracked by #149. rv155 also pins §6.3's self re-entry: the created `${?d.k}` is answered by rule 0 through a merged leaf, meets its own marker, and is caught by its own frame;
     - `o3co-J10`: rv163 (`c.y.x = [{y: 1}]` where Lightbend gives `[]`).
-  - 1 is `pending-step-b` (rv121).
 - **`generate/reference-model/limit_probes.py`** checks the §10.3 shapes too large or too slow for a fixture (§10.3 table), and six kept-form weights a scenario does not see: `kept_duplicate_object` (24, §10.2 item 9), `kept_guard_after_kept_value` (26) and `kept_guard_overlay_field` (37) (item 9's "already met", in a walk and in a field fold), `j10_document_list_folded_once` (11, J10), `kept_reference_carries` (5, §8.2: a substitution whose target is a kept stack that carries ignored fallbacks stays itself) and `kept_shadow_skip` (24, §3.2 W2 over a kept stack).
 - **`testdata/hocon/deferred-resolution/` dr31 / dr32** pin J4.
 - **`testdata/hocon/deferred-resolution/` dr49** pins the §8.2 kept-concatenation rule: an unresolved object next to a list is a WrongType error under `allowUnresolved` (Lightbend-generated).
@@ -780,7 +793,7 @@ The fixtures that pin this document:
 | Lightbend's value | `include-substitution/010`, `015`; `self-referential-examples/003`, `031`, `033`, `034`, `037`, `038`, `041`, `047`, `048`, `049`, `054`, `061`, `062`; `duplicate-keys-and-object-merging/010`, `011`, `012`, `013`, `016`, `020`, `029`; `array-and-object-concatenation/023`; `include-merging/012`, `013`, `015`; `plus-equals-field-separator/013`, `015` (parse error), `022`, `023`; `self-referential-substitutions/007` |
 | Lightbend's error, where the suite expects a value † | `self-referential-examples/030` (`top = ${x} { n = 2, seen = ${top.n} }`: a re-entry with no optional; the suite expects `2`; also rv011 / rv067); `self-referential-examples/051` and `067` (text after a list or object is an error, §1.3, and the entry below the object winner is evaluated, E16); `duplicate-keys-and-object-merging/015` (the receiver's earlier value is evaluated once merged, §5.5) |
 | E23 (rule 2) | `self-referential-examples/063` → `{d: []}` |
-| interim, pinned in §6.3 (E23 final in the same table) | `plus-equals-field-separator/024`, `025`, `026`, `027`; `self-referential-examples/039`, `045`, `046`, `057`, `064`, `065`, `066` |
+| E23 (rule 1), the values in §6.3's table | `plus-equals-field-separator/024`, `025`, `026`, `027`; `self-referential-examples/039`, `045`, `046`, `057`, `064`, `065`, `066` |
 
 Rules for the implementations:
 - Every case must give its expected value in all four implementations.
@@ -789,8 +802,8 @@ Rules for the implementations:
 - The perf probes of §10.2 stay within their bounds.
 
 The reference model was checked against Lightbend **1.4.10** on a 295-case window corpus: these fixtures (except rv122–rv124, which `make generate-model-check` and their Lightbend expected files cover), the zig rows above, `stack-override`, `resolve-memo`, `subst-removed-target`, `include-optional-prior`, and key-renamed variants.
-- 268 cases agree with Lightbend.
-- The other 27 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `interim-128` 7, Lightbend artefacts (J1, J2) 4, `o3co-J8` 2 (rv154, rv155: J8's cost, #149), and `o3co-J10` 1 (rv163).
+- 264 cases agree with Lightbend.
+- The other 31 are classified: `e23-order` 5, `e23-view-reentry` 6, `e23-memo` 2, `e23-cycle-break` 11 (E23 rule 1: rv121 and its file-order twin, 024, 025, 065, 066, and the key-renamed 024, 039, 045, 046, 065), Lightbend artefacts (J1, J2) 4, `o3co-J8` 2 (rv154, rv155: J8's cost, #149), and `o3co-J10` 1 (rv163).
 - None is unclassified. The per-case list is [`generate/reference-model/window-corpus.json`](../generate/reference-model/window-corpus.json).
 
 **The fuzz corpus is not enough: the sibling set is part of the gate.** Before the fix, round 3's §10.2 items 8–10 changed 799 strict and 1,167 `allowUnresolved` outcomes of the `ts249` family, and outcomes in other families too (item 3: 0 / 1, item 5: 1 / 1, item 8: 2 / 6, item 9: 40 / 111, item 10: 41 / 41, `j10-document-list`: 1 / 220; measured against the pins before the §8.2 re-pin of `REPINS`; against today's pins the same model gives `ts249` 799 / 1,268, item 9 40 / 127, item 5 1 / 186, `j10-document-list` 1 / 223, item 10 41 / 42, item 8 2 / 7, item 7 0 / 3, item 2 0 / 2, item 3 0 / 1, item 6 0 / 1, and no other differences), against none of the 40,000 fuzz documents. The fuzz never builds an object folded under itself whose field holds a look-back, a multi-entry restricted result read again, or a parse-time answer followed by an in-place write. Only a mutation search around ts#249's repros found them. These counts are reproducible: `sibling_gate.py --compare MODEL.py` counts, per family, the outcomes a model file gives differently from the pin (here the model at f186b42; the round-2 model differs in strict mode only in `j10-document-list` (162), and under `allowUnresolved` in `i6-overlay-keys` (12 kept forms), `j10-document-list` (279) and the §8.2 re-pin (`ts249` 106, item 5 185, item 9 17, others 8: item 7 3, item 2 2, items 6, 8 and 10 1 each)). So every implementation runs the sibling set too: `sibling_gate.py --dump DIR` writes each document with its expected outcome, per mode: whether it is a value or an error, an error's category, the strict value as JSON, and under `allowUnresolved` whether the result is resolved, the getter result at every path (as the scenario runners probe), the kept form and its §10.3 written-out weight. Every field present must match; none is an alternative to another. The kept form's encoding: a scalar is itself; a list is its items; an object maps each key to its value, or to `{"$stack": [entries, top first]}` when the field keeps several entries; a merge stack kept as a value of its own (a list item, a concatenation piece, a field's one entry) is `{"$merge": [entries, top first]}`; a substitution kept unresolved is `{"$subst": "${a.b}"}`; a kept concatenation is `{"$concat": [pieces]}`; a key that itself starts with `$` is written with one more `$`. The `allowUnresolved` fields are the reference model's expectations: they are not compared with Lightbend (its kept forms differ by design; on 1,129 of the 11,075 documents its outcome kind differs, and on 18 it crashes), as `sibling-gate.json` notes per family; `lbStatus` labels each of them. The pinned `allowUnresolved` digests are of the reference model's own kept form, which the implementations do not share. And a complexity change (§10.2) must change none of its outcomes. A change that does move one updates `sibling-gate.json` in the same PR and says why.
@@ -807,7 +820,6 @@ The reference model was checked against Lightbend **1.4.10** on a 295-case windo
 ```
 
 `lbStatus` is metadata and is never compared: every field of `strict` and `allowUnresolved` must match, **whatever the document's lbStatus**. Lightbend is *stable* on a document when all its variants of the document give one outcome (crashes and timeouts aside). Otherwise it is *unstable*: its answer depends on key names. The variants are 40 random renamings of every name, and each name renamed alone to `aa` and to `zz`. A label is assigned by the first of these that applies:
-- `pending:step-b`, before every other label: the model with E23 rule 1 switched on (`PENDING` in `sibling_lbstatus.py`, a variant built from E23's text in `sibling_variants.py`) gives another pinned outcome (the kept form included). The pin moves when window step (b) implements rule 1; until then it says nothing about Lightbend. The variant is the C2 round's measured one, with two known approximations (`sibling_variants.py`); step (b) replaces it and reruns the labels. Its scope against Lightbend is in E23 ("Rule 1's scope against Lightbend").
 - `agrees`: Lightbend is stable, and the values agree. In strict mode, the same value; under `allowUnresolved`, the same kind (resolved or unresolved), and, when both resolve, the same value. For an error, both error with the same category. An unresolved result is not compared further, because Lightbend's kept forms differ by design.
 - `agrees-except-category:#153`: Lightbend is stable, and both error, one with a cycle, an unresolved substitution or NotResolved, and the other with another of these three. These are the categories Lightbend does not reliably tell apart. Any other pair of categories is a real difference.
 - `explained:<rule>`: the model's outcome differs from Lightbend's for the document as written, and rerunning the model with that rule switched off (for J1, its [o3co] all-object exception together with a full result answering a restricted request; for E23-r2+r0, both E23 rules) gives Lightbend's outcome. Only such a rule-off rerun attributes a difference to a rule, whether Lightbend is stable or not. The rules tried are listed in `ATTRIBUTIONS` in `sibling_lbstatus.py`, in this order, each a variant in `sibling_variants.py` (counted text replacements of the model's source), and the first that reproduces Lightbend gives the label: `explained:J10` (a document list is not inert), `explained:J1` (Lightbend's full peek, and no full result answering a restricted request), `explained:J5` (EMPTY reached by an alias is undefined in both modes), `explained:E23-r2` (a cycle break is not remembered), `explained:E23-r0` (cycle markers ignore the view), `explained:J3` (a path mapping makes a marker fresh) and `explained:E23-r2+r0` (both E23 rules off). An `explained` outcome can still be one of Lightbend's answers when Lightbend is unstable: the label says only that the rule-off rerun reproduces Lightbend's answer for the document as written. J8 is not attributed this way. With the created-reference marker switched off, the model re-enters without bound on J8's own shapes (rv150–rv153), and it changes no sibling outcome, so such a rerun could never explain one.
