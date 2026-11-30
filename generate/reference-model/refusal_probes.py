@@ -71,6 +71,7 @@ READS = [
     ('empty-element', 'a."".b = 1\n', {'a': {'': {'b': 1}}}),           # pe07
     ('empty-element', 'x = 1\ny = ${?a."".b}\n', {'x': 1}),
     ('backtick', 'a = "x`y"\n', {'a': 'x`y'}),                          # uf04
+    ('long-int', 'a = %s1\n' % ('0' * 4301), {'a': 1}),                 # leading zeros are not significant digits
 ]
 
 

@@ -630,10 +630,14 @@ def unquoted(t):
     if t == 'false': return Scalar('bool', False, t)
     if t == 'null': return Scalar('null', None, t)
     if NUM.match(t):
-        # 01 is 1 (leading-zero-value/). An integer of more than INT_DIGITS digits is read as float, which is
-        # infinite there and refused by E19 when it stands alone: int() would take Python 3.11+'s 4,300-digit
-        # limit for a crash, while 3.8-3.10 have none, so each version reads the same.
-        v = int(t) if re.fullmatch(r'-?[0-9]{1,%d}' % INT_DIGITS, t) else float(t)
+        # 01 is 1 (leading-zero-value/). An integer of more than INT_DIGITS significant digits is read as a
+        # float, which is infinite there and refused by E19 when it stands alone: int() would take Python
+        # 3.11+'s 4,300-digit limit for a crash (leading zeros count there), while 3.8-3.10 have none, so
+        # every version reads the same. int() only ever sees the significant digits.
+        if re.fullmatch(r'-?[0-9]+', t):
+            u = t.lstrip('-').lstrip('0') or '0'
+            v = (-int(u) if t[0] == '-' else int(u)) if len(u) <= INT_DIGITS else float(t)
+        else: v = float(t)
         return Scalar('num', v, t)
     return Scalar('str', t, t, False)
 
@@ -784,7 +788,9 @@ def relativize(v, prefix):             # §7.1 [LB relativized]
 def parse_file(fname, text=None, chain=()):
     """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`). `chain`: the
     files whose includes lead here, so that an include cycle is a parse error, not a recursion."""
-    p = P(open(fname, encoding='utf-8', newline='').read() if text is None else text, fname, chain + (os.path.realpath(fname),))
+    # a text document is not the file it is named after: only a file read from disk joins the chain
+    p = P(open(fname, encoding='utf-8', newline='').read() if text is None else text, fname,
+          chain + ((os.path.realpath(fname),) if text is None else ()))
     p.skip_ws(nl=True)
     if p.peek() == '{': p.i += 1; root = p.body((), '}')
     else: root = p.body((), '')
