@@ -1,0 +1,46 @@
+# concat-join-set/: the reference model's concatenation-join set, published for the implementations
+
+**Generated, never edited.** `generate/reference-model/publish_corpora.py` writes these files from the pinned
+seeds of generate/reference-model/concat_join_gate.py (docs/resolution-model.md §10.2 item 1); `make corpora-check` (also part of `make generate-model-check`) fails if any line differs
+from what it generates. The documents are the gate's own; the expected outcomes are the reference model's.
+
+## Files
+
+- `<family>.jsonl`: one JSON object per line, one document per line (8 families: precedence, lookback, restriction, kept, rule0, duplicate, armed, flagged (1,000 documents each before exclusions)).
+- `excluded.json`: the records not published (name, family, bytes).
+
+## Record
+
+```
+{"name": ..., "family": ..., "document": "<HOCON text>", ["lbStatus": {...},] "strict": {...}, "allowUnresolved": {...}}
+```
+
+Keys keep the model's order: the order of a value's keys is an outcome (docs/resolution-model.md §8.3), so read
+the JSON with an order-preserving parser. There is no `lbStatus`: these documents were not run through Lightbend. The gate also pins the model's internal §10.3 lookup counter, which is not an implementation contract and is not published.
+
+## What a runner must compare
+
+Resolve `document` as a single file with the system environment off, once in strict mode and once with
+`allowUnresolved`, and compare with that mode's object. Every field present must match ("and", never "or"):
+
+- `outcome`: `"value"` or `"error"`.
+- `category` (error): the error category of docs/resolution-model.md §0 (`parse`, `ResolveError`,
+  `CycleError`, `NotResolved`, `TypeError`, `ResolutionLimit`).
+- `value` (strict value): the resolved document as JSON, keys in order.
+- `isResolved` (allowUnresolved value): whether the result is resolved.
+- `getters` (allowUnresolved value): for each dotted path, what the string-getter probe gives
+  (docs/fixture-conventions.md "Getter assertions"): `{"value": v}`, `{"error": "TypeError" | "NotResolved"}`
+  or `{"missing": true}`.
+- `keptForm` (allowUnresolved value): the kept form, entry by entry (an object field that keeps several entries
+  is `{"$stack": [top first]}`; a kept substitution `{"$subst": "${a.b}"}`; a kept concatenation
+  `{"$concat": [...]}`; a key starting with `$` is written with one more `$`).
+- `keptWeight` (allowUnresolved value): its written-out weight (docs/resolution-model.md §10.3).
+
+The exact definitions are `plain()`, `canonical()` and `getter()` in generate/reference-model/sibling_gate.py.
+
+## Exclusions (theory)
+
+A record whose JSON line is longer than 16 KiB is not published. Theoretically those records are the accepted
+exponential kept-value class (docs/resolution-model.md §10.2 item 9, xx#156: a non-inert value folded again
+at every level of a duplicate-join ring), whose size grows without bound with the ring. They are listed in
+`excluded.json`; the gate keeps all of them.
