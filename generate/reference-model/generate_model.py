@@ -372,7 +372,10 @@ def check_scenario_json():
     1 from 1.0). The `-expected.json` is the source; the YAML copy is the only one where Lightbend skips
     the scenario (`lightbendSkip: true`, as DeferredResolutionRunner reads it). A YAML `json` with no
     `-expected.json` on a scenario Lightbend runs fails too (run make generate), and so does an `-expected.json`
-    left next to a lightbendSkip scenario. A duplicate key or NaN/Infinity in either is refused. No model is involved.
+    left next to a lightbendSkip scenario. A duplicate key or NaN/Infinity in either is refused. A success
+    scenario Lightbend runs and resolves (its `-expected.txt` says `isResolved: true`) must have a tree
+    expectation, an `-expected.json` or a YAML json (docs/fixture-conventions.md "Every resolved success scenario
+    has a tree expectation"). An `expect:` this reader cannot read is refused. No model is involved.
     Returns (scenarios compared, scenarios with a YAML json only because Lightbend skips them)."""
     group = 'deferred-resolution'
     d, exp_dir = os.path.join(TESTDATA, group), os.path.join(EXPECTED, group)
@@ -391,18 +394,28 @@ def check_scenario_json():
         sections = scenario_sections(os.path.join(d, f))
         exp = sections.get('expect', [''])[1:]
         fields = expect_fields(rel, exp)
+        # An expect: this reader cannot see into (a flow `expect: {...}`, fields indented deeper than 2) is
+        # refused, so no json and no outcome in it is skipped.
+        if re.sub(r'(^|\s)#.*$', '', sections.get('expect', [''])[0]).strip() or not fields:     # `expect:  # note` is a block
+            fail('%s: expect: is not a block of 2-space fields, the form this check reads' % rel)
+        json_path = os.path.join(exp_dir, name + '-expected.json')
+        lightbend_skip = [x for x in sections.get('lightbendSkip', []) if x.strip()] == ['true']
+        if lightbend_skip and os.path.exists(json_path):
+            fail('%s is lightbendSkip: true but %s/%s-expected.json exists (stale; delete it)' % (rel, group, name))
         if 'json' not in fields:
-            # A json this reader does not see (a flow `expect: {...}`, a deeper-indented block) is refused, never skipped.
-            if sections.get('expect', [''])[0].strip() or any(re.match(r'^\s+json\s*:', l) for l in exp):
-                fail('%s: expect.json is not in the form this check reads (a `  json: |-` field of a block `expect:`)' % rel)
+            # A resolved success scenario that Lightbend runs needs its -expected.json: nothing else checks its tree.
+            if (not lightbend_skip and fields.get('outcome', (0, None))[1] == 'success'
+                    and fields.get('isResolved', (0, None))[1] != 'false' and not os.path.exists(json_path)):
+                txt = os.path.join(exp_dir, name + '-expected.txt')
+                first = open(txt, encoding='utf-8').readline().strip() if os.path.exists(txt) else None
+                if first is None: fail('%s: a success scenario with no %s/%s-expected.txt (run make generate)' % (rel, group, name))
+                if first == 'isResolved: true':
+                    fail('%s: a resolved success scenario with no -expected.json and no expect.json: nothing checks its tree (run make generate)' % rel)
             continue
         i, head = fields['json']
         if head not in ('|', '|-'): fail('%s: expect.json must be a | or |- block to be read here, not %r' % (rel, head))
         yaml_json = canon('\n'.join(block_scalar(exp, i, 2)), '%s expect.json' % rel)
-        json_path = os.path.join(exp_dir, name + '-expected.json')
-        lightbend_skip = [x for x in sections.get('lightbendSkip', []) if x.strip()] == ['true']
         if lightbend_skip:
-            if os.path.exists(json_path): fail('%s is lightbendSkip: true but %s/%s-expected.json exists (stale; delete it)' % (rel, group, name))
             skipped += 1
             continue
         if not os.path.exists(json_path):
