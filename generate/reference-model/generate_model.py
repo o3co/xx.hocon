@@ -501,6 +501,10 @@ def check_scenario_json():
         # refused, so no json and no outcome in it is skipped.
         if re.sub(r'(^|\s)#.*$', '', sections.get('expect', [''])[0]).strip() or not fields:     # `expect:  # note` is a block
             fail('%s: expect: is not a block of 2-space fields, the form this check reads' % rel)
+        # isResolved, a trailing comment stripped; anything but true or false is refused, so no spelling slips past
+        resolved_field = re.sub(r'\s+#.*$', '', fields['isResolved'][1]).strip() if 'isResolved' in fields else None
+        if resolved_field not in (None, 'true', 'false'):
+            fail('%s: isResolved must be true or false, not %r' % (rel, fields['isResolved'][1]))
         json_path = os.path.join(exp_dir, name + '-expected.json')
         lightbend_skip = [x for x in sections.get('lightbendSkip', []) if x.strip()] == ['true']
         if lightbend_skip and os.path.exists(json_path):
@@ -508,14 +512,14 @@ def check_scenario_json():
         if 'json' not in fields:
             # A resolved success scenario that Lightbend runs needs its -expected.json: nothing else checks its tree.
             if (not lightbend_skip and fields.get('outcome', (0, None))[1] == 'success'
-                    and fields.get('isResolved', (0, None))[1] != 'false' and not os.path.exists(json_path)):
+                    and resolved_field != 'false' and not os.path.exists(json_path)):
                 txt = os.path.join(exp_dir, name + '-expected.txt')
                 first = open(txt, encoding='utf-8').readline().strip() if os.path.exists(txt) else None
                 if first is None: fail('%s: a success scenario with no %s/%s-expected.txt (run make generate)' % (rel, group, name))
                 if first == 'isResolved: true':
                     fail('%s: a resolved success scenario with no -expected.json and no expect.json: nothing checks its tree (run make generate)' % rel)
             continue
-        if fields.get('isResolved', (0, None))[1] == 'false':
+        if resolved_field == 'false':
             fail('%s: expect.json together with isResolved: false (an unresolved result has no tree to compare; a fixture fault, '
                  'docs/fixture-conventions.md "No YAML json with isResolved: false")' % rel)
         i, head = fields['json']

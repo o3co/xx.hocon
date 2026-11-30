@@ -608,7 +608,7 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
     - for a scalar, its own weight;
     - for a list, 1 plus its number of items;
     - for an object, 1 (also an object that §1.3 rule 0 converts to a list: pieces are weighed before they are joined).
-  - For each unrestricted lookup that finishes with a value (not MISSING, not an error), the written-out weight of that value. The value is weighed as its §5.5 base: a §5.5 result weighs what the value it wraps weighs, also where §5.5 rule 1 replaced a child by a reference (the child's original entries are counted, not the reference). The reference model already does this (`Resolver.weigh` unwraps a §5.5 result); on the published model corpora it is the replaced-child case in 35 of 15,096 allowUnresolved values. A restricted lookup's value is not charged (the lookup itself still counts toward L).
+  - For each unrestricted lookup that finishes with a value (not MISSING, not an error), the written-out weight of that value. **A §5.5 result is weighed as its base where the weigher meets it directly**, as the value itself or as an entry of a stack: the base's own entries are counted, so a child that §5.5 rule 1 replaced by a reference is counted by its original entries. A §5.5 result reached through a §3.4 patch's base or an overlay's layer is read through the wrapper, so a rule-1 reference there counts as a substitution, weight 1. (The reference model, py.hocon and ts.hocon all weigh this way; on the published model corpora the replaced-child case is 35 of 15,096 allowUnresolved values.) A restricted lookup's value is not charged (the lookup itself still counts toward L).
   - The limit is **B = 10,000 × V**. It has no cap.
 
 **Weight of a value.**
@@ -621,13 +621,13 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
     - a concatenation that keeps its pieces because one of them is unresolved;
     - a merge stack kept because one of its entries is unresolved.
 
-    It weighs 1 + the written-out weight of each piece or entry it keeps, recursively, the same as its written-out form.
+    It weighs 1 + the written-out weight of each piece or entry it keeps, recursively, the same as its written-out form (except for a §5.5 result met directly, weighed as its base: see the lookup charge above).
   - A kept merge stack weighs 1 + **every entry it keeps**: the unresolved top and the lower entries under it. Under `allowUnresolved` those entries are part of the value the resolver returns (§8.2).
   - A kept concatenation weighs 1 + **each resolved piece, not joined**, + each unresolved piece. An implementation that joins adjacent resolved pieces for its own representation still weighs them one by one. A type error among adjacent resolved pieces is still raised (E12).
   - When a concatenation is kept is defined in §8.2: only when a piece is an unresolved substitution, a kept stack or a kept concatenation, the last one flattened into it. `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is therefore a WrongType error, not a kept concatenation (dr49), and neither 18 nor 23 weight units.
   - A kept concatenation is never joined, so **nothing is charged at a join**, not even for the pieces an implementation joins or checks. It is charged only when a lookup returns it.
   - So a ring that also carries an unresolved required reference is charged as it doubles: `ring_str_unresolved10` / `12` / `16` and `ring_arr_unresolved12` stop on weight, while `ring_str_unresolved8` and `ring_arr_unresolved8` load.
-- **Written-out weight:** the own weight, plus the written-out weight of each item (a list) or of each field's value (an object). A value that appears in several places counts once per place. This is the size of the value written out as JSON, not the memory it shares.
+- **Written-out weight:** the own weight, plus the written-out weight of each item (a list) or of each field's value (an object). A value that appears in several places counts once per place. This is the size of the value written out as JSON, not the memory it shares, except for a §5.5 result met directly, weighed as its base (the lookup charge above).
 - Not normative: an implementation computes the written-out weight once per value instance and caches it, and may stop counting as soon as the count passes what is left of B.
 - Each level of a nested result is charged in full, so a chain of `n` nested lookups inside one region costs about n²/2. The 2,000-level cyclic chain below charges 2,001,000 of its B = 40,020,000.
 
