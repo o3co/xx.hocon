@@ -107,15 +107,15 @@ expect:
 
 ### Error category mapping
 
-Cross-impl categories. Per-impl test runners map their concrete error to one of these.
+Cross-impl categories (resolution-model.md §0). Per-impl test runners map their concrete error to one of these. The Lightbend column is `generate/src/main/java/ErrorCategory.java`, the mapping the `.error` sidecars also use (docs/fixture-conventions.md "Sidecar format").
 
 | Category       | Lightbend exception                          | go.hocon                       | ts.hocon                | rs.hocon                            |
 | -------------- | -------------------------------------------- | ------------------------------ | ----------------------- | ----------------------------------- |
-| `ParseError`   | `ConfigException.Parse`                      | `parser.Error`                 | `ParseError`            | `HoconError::Parse(_)`              |
-| `ResolveError` | `ConfigException.UnresolvedSubstitution`     | `resolver.Error` / `ResolveError` | `ResolveError`       | `HoconError::Resolve(_)`            |
+| `ParseError`   | `ConfigException.Parse`, `BadPath`, `IO`     | `parser.Error`                 | `ParseError`            | `HoconError::Parse(_)`              |
+| `ResolveError` | `ConfigException.UnresolvedSubstitution` (not a cycle) | `resolver.Error` / `ResolveError` | `ResolveError`       | `HoconError::Resolve(_)`            |
 | `NotResolved`  | `ConfigException.NotResolved`                | `ErrNotResolved`               | `NotResolvedError`      | `ConfigError::NotResolved`          |
 | `TypeError`    | `ConfigException.WrongType`                  | (per impl)                     | `WrongTypeError`        | `HoconError::WrongType`             |
-| `CycleError`   | `ConfigException.UnresolvedSubstitution` (Lightbend doesn't distinguish) | `resolver.Error` w/ cycle marker | `CycleError`     | `ResolveError::Cycle`               |
+| `CycleError`   | `ConfigException.UnresolvedSubstitution` saying `was part of a cycle` | `resolver.Error` w/ cycle marker | `CycleError`     | `ResolveError::Cycle`               |
 
 ## Per-impl test runner contract
 
