@@ -477,7 +477,8 @@ def check_scenario_json():
     left next to a lightbendSkip scenario. A duplicate key or NaN/Infinity in either is refused. A success
     scenario Lightbend runs and resolves (its `-expected.txt` says `isResolved: true`) must have a tree
     expectation, an `-expected.json` or a YAML json (docs/fixture-conventions.md "Every resolved success scenario
-    has a tree expectation"). An `expect:` this reader cannot read is refused. No model is involved.
+    has a tree expectation"), and a YAML json next to `isResolved: false` is refused ("No YAML json with isResolved:
+    false"). An `expect:` this reader cannot read is refused. No model is involved.
     Returns (scenarios compared, scenarios with a YAML json only because Lightbend skips them)."""
     group = 'deferred-resolution'
     d, exp_dir = os.path.join(TESTDATA, group), os.path.join(EXPECTED, group)
@@ -514,6 +515,9 @@ def check_scenario_json():
                 if first == 'isResolved: true':
                     fail('%s: a resolved success scenario with no -expected.json and no expect.json: nothing checks its tree (run make generate)' % rel)
             continue
+        if fields.get('isResolved', (0, None))[1] == 'false':
+            fail('%s: expect.json together with isResolved: false (an unresolved result has no tree to compare; a fixture fault, '
+                 'docs/fixture-conventions.md "No YAML json with isResolved: false")' % rel)
         i, head = fields['json']
         if head not in ('|', '|-'): fail('%s: expect.json must be a | or |- block to be read here, not %r' % (rel, head))
         yaml_json = canon('\n'.join(block_scalar(exp, i, 2)), '%s expect.json' % rel)
