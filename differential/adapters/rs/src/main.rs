@@ -1,9 +1,11 @@
 //! rs.hocon adapter for the cross-impl differential harness
 //! (xx.hocon/generate). Parses+resolves a HOCON file and prints the resolved
 //! tree as JSON to stdout. On any parse/resolve error it prints a single-line
-//! `{"__error__":{"type":..,"message":..}}` record to stdout and exits 3, so
-//! the differential driver can compare error-vs-success behaviour uniformly
-//! across go/rs/ts and the Lightbend oracle.
+//! `{"__error__":{"type":..,"message":..,"category":..}}` record to stdout and
+//! exits 3, so the differential driver can compare error-vs-success behaviour
+//! uniformly across go/rs/ts and the Lightbend oracle. `category` is the error
+//! category of resolution-model §0 (null when the error has none), which the
+//! driver compares exactly.
 //!
 //! Usage: `cargo run --example hocon-json -- <conf-file>`
 //!
@@ -17,7 +19,7 @@
 
 use std::process::exit;
 
-use hocon::{Config, HoconValue, ScalarType};
+use hocon::{Config, HoconError, HoconValue, ScalarType};
 
 const EXIT_ERROR: i32 = 3;
 
@@ -38,12 +40,55 @@ fn main() {
                 .next()
                 .filter(|s| !s.is_empty())
                 .unwrap_or("HoconError");
-            let rec = serde_json::json!({ "__error__": { "type": ty, "message": e.to_string() } });
+            let rec = serde_json::json!({
+                "__error__": { "type": ty, "message": e.to_string(), "category": category(&e) }
+            });
             println!("{rec}");
             exit(EXIT_ERROR);
         }
     }
 }
+
+// ---- PROVISIONAL: error category (xx.hocon#153) -----------------------------
+// The released hocon-parser exposes no error category, so this adapter maps the
+// variants and messages of the version it pins (Cargo.toml) itself. It is
+// provisional: it goes away when the library exposes a public category API
+// (xx.hocon#192), and it holds the variant/message -> category table and nothing
+// else. rs.hocon's own mapping for its develop branch is tests/common/category.rs.
+fn category(e: &HoconError) -> Option<&'static str> {
+    match e {
+        HoconError::Parse(_) | HoconError::Io(_) => Some("ParseError"),
+        HoconError::NotResolved(_) => Some("NotResolved"),
+        HoconError::Config(c) if c.message.contains("at file root") => Some("TypeError"),
+        HoconError::Resolve(r) => {
+            let m = r.message.as_str();
+            if m.starts_with("internal:") {
+                None
+            } else if m.starts_with("circular substitution: ") {
+                Some("CycleError")
+            } else if m.starts_with("could not resolve substitution: ") {
+                Some("ResolveError")
+            } else if m.starts_with("value concatenation requires same-kind operands")
+                || m.starts_with("cannot concatenate ")
+                || m.starts_with("included file has array at file root")
+            {
+                Some("TypeError")
+            } else if m.starts_with("substitution cycle too complex to resolve")
+                || m.starts_with("resolved value too large: ")
+            {
+                Some("ResolutionLimit")
+            } else if m.starts_with("circular include: ")
+                || m.starts_with("required include file not found: ")
+            {
+                Some("ParseError")
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+// ---- end PROVISIONAL --------------------------------------------------------
 
 fn config_to_json(config: &Config) -> serde_json::Value {
     let mut m = serde_json::Map::new();

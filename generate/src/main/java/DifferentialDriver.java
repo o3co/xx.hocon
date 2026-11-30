@@ -28,12 +28,25 @@ import java.util.concurrent.TimeUnit;
  * (subprocesses emitting canonical JSON or a {@code {"__error__":..}} record),
  * normalises each result, and classifies the case:
  *
- *   ALL_AGREE              every engine agrees (all success+equal, or all error)
+ *   ALL_AGREE              every engine agrees: all succeed with equal JSON, or
+ *                          all error with the same error category
  *   DIVERGE_FROM_LIGHTBEND at least one impl disagrees with the oracle
  *   ORACLE_NONDET          the oracle gave different output across two runs
+ *   ORACLE_CRASH           the oracle threw an exception with no error category
+ *                          (BugOrBroken, a non-ConfigException): no oracle, and
+ *                          the impls agree among themselves
+ *   IMPLS_DISAGREE         no oracle (as ORACLE_CRASH), and the impls disagree
+ *                          among themselves: a new inter-impl difference
  *   SUPPRESSED             a known-intentional divergence (E-item suppression)
- * Plus a non-status sub-flag IMPLS_DISAGREE (the impls disagree among
- * themselves) that is surfaced in the report but never assigned to status.
+ * Plus a sub-flag implsDisagree (the impls disagree among themselves) that is
+ * surfaced in the report.
+ *
+ * Error categories (docs/resolution-model.md §0, xx.hocon#153): two errors agree
+ * only when their categories are equal. The oracle's comes from Lightbend's
+ * exception through {@link ErrorCategory}; an adapter's is the {@code category}
+ * of its {@code __error__} record, mapped by the adapter from its own classes.
+ * An error with no category (null, or a record without one) agrees with nothing.
+ * Messages and type names are reported, never compared.
  *
  * Known-intentional divergences (E-items, documented as .divergence.md in
  * xx.hocon) are loaded from a suppression file and downgraded so only NEW
@@ -130,7 +143,7 @@ public final class DifferentialDriver {
         if (a.ok && b.ok && !normalize(a.json).equals(normalize(b.json))) {
             a.nondeterministic = true;
         }
-        if (a.ok != b.ok) {
+        if (a.ok != b.ok || !a.ok && !b.ok && !java.util.Objects.equals(a.category, b.category)) {
             a.nondeterministic = true;
         }
         return a;
@@ -144,7 +157,7 @@ public final class DifferentialDriver {
                 .resolve(ConfigResolveOptions.defaults().setUseSystemEnvironment(true));
             return EngineResult.success(GSON_COMPACT.toJson(GenerateExpected.configValueToJson(c.root())));
         } catch (Exception e) {
-            return EngineResult.error(e.getClass().getName(), String.valueOf(e.getMessage()));
+            return EngineResult.error(e.getClass().getName(), String.valueOf(e.getMessage()), ErrorCategory.of(e));
         }
     }
 
@@ -179,7 +192,10 @@ public final class DifferentialDriver {
                 JsonObject eo = parsed.getAsJsonObject().getAsJsonObject("__error__");
                 String type = eo.has("type") ? eo.get("type").getAsString() : "error";
                 String msg = eo.has("message") ? eo.get("message").getAsString() : "";
-                return EngineResult.error(type, msg);
+                // the adapter's §0 category; null (or absent) when the error has none
+                JsonElement ce = eo.get("category");
+                String category = ce != null && ce.isJsonPrimitive() ? ce.getAsString() : null;
+                return EngineResult.error(type, msg, category);
             }
             return EngineResult.success(stdout);
         } catch (IOException | InterruptedException e) {
@@ -239,10 +255,11 @@ public final class DifferentialDriver {
             r.status = "ORACLE_NONDET";
             return r;
         }
+        boolean noOracle = !oracle.ok && !oracle.broken && oracle.category == null;
 
         List<String> divergers = new ArrayList<>();
         for (Map.Entry<String, EngineResult> e : impls.entrySet()) {
-            if (!agree(oracle, e.getValue())) divergers.add(e.getKey());
+            if (!noOracle && !agree(oracle, e.getValue())) divergers.add(e.getKey());
         }
         r.divergersFromOracle = divergers;
 
@@ -254,7 +271,11 @@ public final class DifferentialDriver {
         }
         r.implsDisagree = implsDisagree;
 
-        if (divergers.isEmpty() && !implsDisagree) {
+        if (noOracle) {
+            // Lightbend crashed: nothing to compare with, but the impls must
+            // still give one outcome among themselves.
+            r.status = implsDisagree ? "IMPLS_DISAGREE" : "ORACLE_CRASH";
+        } else if (divergers.isEmpty() && !implsDisagree) {
             r.status = "ALL_AGREE";
         } else if (supp != null && !implsDisagree) {
             // A suppression whitelists an intentional, agreed divergence FROM
@@ -267,16 +288,16 @@ public final class DifferentialDriver {
         return r;
     }
 
-    /** Two results agree if both errored, or both succeeded with equal
-     *  normalized JSON. A BROKEN result agrees with nothing. */
+    /** Two results agree if both errored with the same error category, or
+     *  both succeeded with equal normalized JSON. An error with no category
+     *  and a BROKEN result agree with nothing. */
     static boolean agree(EngineResult a, EngineResult b) {
         if (a.broken || b.broken) return false;
         if (a.ok != b.ok) return false;
-        // Both errored: agree per the "any error raised" convention. The error
-        // type/message strings are intentionally NOT compared — each impl spells
-        // them differently (go FQCN, rs enum variant, ts class name), so they
-        // are report-only, never a comparison input.
-        if (!a.ok) return true;
+        // Both errored: the §0 categories decide. The type and message strings
+        // are NOT compared: each impl spells them differently (go FQCN, rs enum
+        // variant, ts class name), so they are report-only.
+        if (!a.ok) return a.category != null && a.category.equals(b.category);
         return normalize(a.json).equals(normalize(b.json));
     }
 
@@ -343,6 +364,7 @@ public final class DifferentialDriver {
             if (r.nondeterministic) o.addProperty("nondeterministic", true);
         } else {
             o.addProperty("outcome", "error");
+            o.addProperty("category", r.category);
             o.addProperty("type", r.errorType);
             o.addProperty("message", r.errorMessage);
         }
@@ -361,6 +383,10 @@ public final class DifferentialDriver {
 
         appendSection(sb, "NEW DIVERGENCES (action needed)", reports, implKeys,
             r -> r.status.equals("DIVERGE_FROM_LIGHTBEND"));
+        appendSection(sb, "Impls disagree, no oracle (action needed)", reports, implKeys,
+            r -> r.status.equals("IMPLS_DISAGREE"));
+        appendSection(sb, "Oracle crashed, impls agree (no oracle)", reports, implKeys,
+            r -> r.status.equals("ORACLE_CRASH"));
         appendSection(sb, "Oracle non-deterministic (excluded)", reports, implKeys,
             r -> r.status.equals("ORACLE_NONDET"));
         appendSection(sb, "Suppressed (known E-item divergences)", reports, implKeys,
@@ -397,7 +423,7 @@ public final class DifferentialDriver {
 
     static String brief(EngineResult r) {
         if (r.broken) return "BROKEN(" + truncate(r.errorMessage, 120) + ")";
-        if (!r.ok) return "ERROR " + r.errorType;
+        if (!r.ok) return "ERROR " + (r.category != null ? r.category : "(no category)") + " [" + r.errorType + "]";
         return "`" + truncate(GSON_COMPACT.toJson(normalize(r.json)), 300) + "`";
     }
 
@@ -406,13 +432,17 @@ public final class DifferentialDriver {
         long nondet = reports.stream().filter(r -> r.status.equals("ORACLE_NONDET")).count();
         long suppressed = reports.stream().filter(r -> r.status.equals("SUPPRESSED")).count();
         long agree = reports.stream().filter(r -> r.status.equals("ALL_AGREE")).count();
+        long crash = reports.stream().filter(r -> r.status.equals("ORACLE_CRASH")).count();
+        long implsOnly = reports.stream().filter(r -> r.status.equals("IMPLS_DISAGREE")).count();
         System.out.println("Differential: " + reports.size() + " cases — "
-            + agree + " agree, " + diverge + " NEW divergence, "
-            + suppressed + " suppressed, " + nondet + " oracle-nondet.");
+            + agree + " agree, " + diverge + " NEW divergence, " + implsOnly + " impls disagree (no oracle), "
+            + suppressed + " suppressed, " + nondet + " oracle-nondet, " + crash + " oracle-crash.");
         for (CaseReport r : reports) {
             if (r.status.equals("DIVERGE_FROM_LIGHTBEND")) {
                 System.out.println("  DIVERGE " + r.caseId + " (impls off-oracle: "
                     + String.join(",", r.divergersFromOracle) + ")");
+            } else if (r.status.equals("IMPLS_DISAGREE")) {
+                System.out.println("  IMPLS_DISAGREE " + r.caseId + " (oracle crashed)");
             }
         }
     }
@@ -431,6 +461,8 @@ public final class DifferentialDriver {
         String json;
         String errorType;
         String errorMessage;
+        /** The error's §0 category (resolution-model §0); null when it has none. */
+        String category;
 
         static EngineResult success(String json) {
             EngineResult r = new EngineResult();
@@ -438,11 +470,12 @@ public final class DifferentialDriver {
             r.json = json;
             return r;
         }
-        static EngineResult error(String type, String message) {
+        static EngineResult error(String type, String message, String category) {
             EngineResult r = new EngineResult();
             r.ok = false;
             r.errorType = type;
             r.errorMessage = message;
+            r.category = category;
             return r;
         }
         static EngineResult broken(String detail) {

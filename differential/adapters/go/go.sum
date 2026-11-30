@@ -1,0 +1,4 @@
+github.com/o3co/go.hocon v1.14.0 h1:fRlf0diUMW6cDJYkjy942STpzV8fqkbmO28MkxqbQsM=
+github.com/o3co/go.hocon v1.14.0/go.mod h1:S/ziCpgzWC45bxfhEZ4TBjPo0CJxoSjJ/BLXKt83f6E=
+gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
+gopkg.in/yaml.v3 v3.0.1/go.mod h1:K4uyk7z7BCEPqu6E+C64Yfv1cQ7kz7rIZviUmN+EgEM=

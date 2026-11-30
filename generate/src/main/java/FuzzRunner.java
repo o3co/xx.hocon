@@ -56,7 +56,7 @@ public final class FuzzRunner {
                 DifferentialDriver.evaluate("fuzz-" + i, caseDir.resolve("main.conf"), adapters, null);
 
             if (r.status.equals("ORACLE_NONDET")) { nondet++; continue; }
-            if (!r.status.equals("DIVERGE_FROM_LIGHTBEND")) continue;
+            if (!isFinding(r)) continue;
             diverged++;
 
             FuzzDoc min = shrink(doc, signature(r), probeRoot, adapters);
@@ -112,11 +112,18 @@ public final class FuzzRunner {
         d.writeTo(probeRoot);
         DifferentialDriver.CaseReport r =
             DifferentialDriver.evaluate("probe", probeRoot.resolve("main.conf"), adapters, null);
-        return r.status.equals("DIVERGE_FROM_LIGHTBEND") && signature(r).equals(sig);
+        return isFinding(r) && signature(r).equals(sig);
+    }
+
+    /** A case to shrink and report: it diverges from the oracle, or the oracle
+     *  crashed and the impls disagree among themselves. */
+    static boolean isFinding(DifferentialDriver.CaseReport r) {
+        return r.status.equals("DIVERGE_FROM_LIGHTBEND") || r.status.equals("IMPLS_DISAGREE");
     }
 
     /** A divergence "shape": oracle outcome + each engine's ok/error/broken
-     *  state + the set of impls that diverge from the oracle. Pinning the
+     *  state, an error with its category + the set of impls that diverge from
+     *  the oracle. Pinning the
      *  diverging set (not just the ok/error pattern) stops the shrinker drifting
      *  to a different engine's divergence that merely shares the same shape. */
     static String signature(DifferentialDriver.CaseReport r) {
@@ -131,7 +138,9 @@ public final class FuzzRunner {
     }
 
     static String state(DifferentialDriver.EngineResult e) {
-        return e.broken ? "B" : (e.ok ? "K" : "E");
+        // an error's category is part of the shape, so the shrinker keeps a
+        // category divergence (xx.hocon#153) instead of drifting to another one
+        return e.broken ? "B" : (e.ok ? "K" : "E:" + e.category);
     }
 
     static Map<String, String> pruneIncludes(List<String> statements, Map<String, String> includes) {

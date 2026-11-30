@@ -91,11 +91,6 @@ clean:
 # Requires: JDK 21 (gradle oracle) + the toolchains for whichever adapters you
 # build (python3, node/npm, cargo, go).
 ADAPTERS        := differential/adapters
-# Sibling release the go adapter is pinned to. Bump together with the
-# per-language manifests (requirements.txt / package.json / Cargo.toml) on the
-# next lockstep (minor) release; a solo patch release by go alone bumps only this.
-# See differential/adapters/README.md "Version bumps".
-GO_IMPL_VERSION ?= v1.14.0
 # The py adapter needs Python >= 3.11 (hocon-parser's requires-python). Override
 # if `python3` on your PATH is older, e.g. `make differential-adapters PYTHON=python3.11`.
 PYTHON          ?= python3
@@ -115,8 +110,8 @@ differential-adapters:
 	cd $(ADAPTERS)/ts && npm install
 	# rs — hocon-parser from crates.io (the vendored bin depends on it)
 	cd $(ADAPTERS)/rs && cargo build --release
-	# go — cmd/hocon-json from the module proxy
-	GOBIN=$(abspath $(ADAPTERS)/go/bin) go install github.com/o3co/go.hocon/cmd/hocon-json@$(GO_IMPL_VERSION)
+	# go — the vendored adapter, built against the go.hocon its go.mod pins (module proxy)
+	cd $(ADAPTERS)/go && go build -o bin/hocon-json .
 
 differential-corpus:
 	cd generate && ./gradlew differentialCorpus
