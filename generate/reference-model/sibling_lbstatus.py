@@ -18,7 +18,7 @@ timeouts aside, and *unstable* (name-dependent) otherwise.
 - `explained:<rule>`: the model differs from Lightbend's outcome for the document as written, and the
   model with that rule switched off (ATTRIBUTIONS, sibling_variants.py) gives Lightbend's outcome: only
   such a rerun attributes a difference to a rule, the first that does in ATTRIBUTIONS' order (J10, J1,
-  J5, E23-r2, E23-r0, J3, E23-r2+r0);
+  J5, E23-r2, E23-r0, J3, E23-r2+r0); a named SKIPPED_ATTRIBUTIONS pair is not run and does not explain;
 - `lb-unstable:in-set`: Lightbend is unstable, the model's outcome is one of its answers, and no rule
   attribution applies. Consistent with Lightbend; it claims nothing about which rule (E23 or other)
   picks the answer (#163);
@@ -39,7 +39,7 @@ How it is computed, reproducibly:
    and the other outcomes its variants gave).
 3. `--write` computes the labels from sibling-lightbend.json and the current model and writes
    sibling-lbstatus.json (labels, counts, and per unexplained group its issue and documents) and the
-   §12 table. `--check` (make sibling-lbstatus-check, on request only: it needs several GB, see README.md) rebuilds both and fails unless they are byte for
+   §12 table. `--check` (make sibling-lbstatus-check, on request; see README.md) rebuilds both and fails unless they are byte for
    byte as committed, or if sibling-lightbend.json does not cover exactly the gate's documents with
    their current digests.
 
@@ -239,8 +239,40 @@ def group_of(mk, l0, au):
     return '%s %s / Lightbend %s' % ('allowUnresolved' if au else 'strict', kind(mk, True), kind(l0, False))
 
 
-def label(text, mode, lb):
-    """(label, group): the document's lbStatus in this mode, and its unexplained group (None otherwise)."""
+# Attribution runs that are not run, by name: (document, variant, mode, reason). Exactly the known heavy pairs,
+# never a size heuristic: every other variant on the document, and the variant on every other document, runs.
+#
+# Theory. An attribution names a rule only when the rule-off rerun finishes and gives Lightbend's outcome. A
+# rerun that cannot finish within the bounds the check runs under (its step cap, and the memory every run here
+# must fit in) is not an explanation, as a capped run is not (model_key: its key is never a Lightbend outcome).
+# So a skipped pair counts exactly as a capped run: the variant does not explain the document, and the
+# attribution loop goes on to the next variant. The label is then decided without that rerun.
+#
+# The known heavy pairs: noJ3 on two j10-document-list documents, three runs. A traced run under a memory cap
+# measured about 18 KB per counted step on j10-document-list_00210, so no step cap bounds its memory (it passed
+# 2 GB under a 1,000,000-step cap). Both labels are lb-unstable:in-set in both modes: Lightbend gives two
+# answers across the document's renamings, the model gives one of them, and no attribution applies. The
+# committed labels were computed with these reruns, so they did not explain the documents then either: skipping
+# them leaves the labels as they are, and check_skips() enforces that for every entry. The variants are
+# attribution tools, not contract.
+#
+# How the list was found, so it is reproducible: on the model at c95dd55 (2026-11-30), every run label() makes
+# for documents 0-9999 and 10235-10236, in both modes, each in its own process under a 512 MB / 60 s cap (a
+# killed attribution run is a heavy pair; a killed main or pending:step-b run would have stopped the pass, and
+# none was); documents 10000-10926 under one 1 GB cap for the whole run, and 10927-11074 with each attribution
+# run in its own process under rsscap.sh 512 60. Attribution runs only are skipped, never the pending:step-b R1
+# run or the model's own runs.
+SKIPPED_ATTRIBUTIONS = [
+    ('j10-document-list_00210', 'noJ3', 'strict', 'about 18 KB per counted step; no step cap bounds its memory'),
+    ('j10-document-list_00210', 'noJ3', 'allowUnresolved', 'passed 512 MB within a second under the per-run cap'),
+    ('j10-document-list_00902', 'noJ3', 'strict', 'passed 1 GB alone; the same shape as j10-document-list_00210'),
+]
+SKIPPED = {(d, v, m) for d, v, m, _ in SKIPPED_ATTRIBUTIONS}
+
+
+def label(text, mode, lb, name=None):
+    """(label, group): the document's lbStatus in this mode, and its unexplained group (None otherwise). `name`
+    is the document's name in the gate, for SKIPPED_ATTRIBUTIONS."""
     au = mode == 'allowUnresolved'
     mk, msg = model_key(text, au)
     if pinned_outcome(text, au, variant(PENDING[1])) != pinned_outcome(text, au, model): return PENDING[0], None
@@ -253,8 +285,9 @@ def label(text, mode, lb):
     if stable and mk == l0: return 'agrees', None
     if stable and mk in SOFT and l0 in SOFT: return 'agrees-except-category:#153', None
     if mk != l0:                                # a rule switched off gives Lightbend's outcome back
-        for cite, name in ATTRIBUTIONS:
-            if model_key(text, au, variant(name))[0] == l0: return cite, None
+        for cite, vname in ATTRIBUTIONS:
+            if (name, vname, mode) in SKIPPED: continue        # does not explain, as a capped run does not
+            if model_key(text, au, variant(vname))[0] == l0: return cite, None
     if not stable:
         # Lightbend is name-dependent. The model's outcome among its answers is consistent with it; of a
         # class one of its answers has, there is no oracle; of another class than every answer, it is a
@@ -312,6 +345,7 @@ def main():
         print('sibling lbstatus: Lightbend outcomes collected in %s' % LB_FILE); return
     if args not in (['--write'], ['--check']): sys.exit(__doc__)
     lb = lightbend(docs)
+    check_skips(docs)
     status = render_status(docs, lb)
     doc = open(DOCS_FILE).read()
     table = render_table(json.loads(status)['counts'])
@@ -351,6 +385,26 @@ def lightbend(docs):
     return lb
 
 
+def check_skips(docs, status_file=None):
+    """Every SKIPPED_ATTRIBUTIONS entry names a gate document, an ATTRIBUTIONS variant and a mode, and its
+    committed label is decided without that variant.
+
+    Why that guard is exactly right: label() returns at the first variant, in ATTRIBUTIONS order, whose rerun
+    reproduces Lightbend. A label `explained:` by an earlier rule returns before the skipped variant runs. A
+    label `explained:` by a later rule needs the skipped variant not to explain, which the skip gives. Every
+    other label (agrees, pending, no-oracle, lb-unstable, unexplained) needs no variant to explain, and the
+    skip again gives that. So only `explained:<the skipped variant's rule>` can change when the pair is
+    skipped, and the guard rejects exactly that."""
+    names, cite = {n for n, _ in docs}, {v: c for c, v in ATTRIBUTIONS}
+    committed = json.load(open(status_file or STATUS_FILE))['cases']
+    for d, v, m, _ in SKIPPED_ATTRIBUTIONS:
+        if d not in names or v not in cite or m not in MODES:
+            sys.exit('sibling lbstatus: SKIPPED_ATTRIBUTIONS entry (%s, %s, %s) names no gate document, attribution or mode' % (d, v, m))
+        if committed.get(d, {}).get(m) == cite[v]:
+            sys.exit('sibling lbstatus: SKIPPED_ATTRIBUTIONS entry (%s, %s, %s): the committed label is %s, which needs that '
+                     'variant to run; a skip would change it' % (d, v, m, cite[v]))
+
+
 def render_status(docs, lb):
     """sibling-lbstatus.json, byte for byte: the label of each document and mode, the counts, and per
     unexplained group its issue and its documents."""
@@ -358,7 +412,7 @@ def render_status(docs, lb):
     for name, text in docs:
         cases[name] = {}
         for mode in MODES:
-            l, g = label(text, mode, lb[name])
+            l, g = label(text, mode, lb[name], name)
             cases[name][mode] = l
             counts[mode][l] = counts[mode].get(l, 0) + 1
             if g: groups.setdefault(g, {'issue': ISSUES[g], 'strict': [], 'allowUnresolved': []})[mode].append(name)
