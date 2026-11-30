@@ -12,7 +12,7 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check: sibling-gate concat-join-gate sibling-lbstatus-check limit-probes-quick refusal-probes
+generate-model-check: sibling-gate concat-join-gate limit-probes-quick refusal-probes
 	python3 generate/reference-model/generate_model.py --check
 
 # The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
@@ -31,8 +31,8 @@ sibling-gate:
 concat-join-gate:
 	python3 generate/reference-model/concat_join_gate.py
 
-# lbStatus of the sibling documents against Lightbend 1.4.10 (needs a JVM; not part of generate-model-check,
-# which checks the committed labels against the committed Lightbend outcomes instead).
+# lbStatus of the sibling documents against Lightbend 1.4.10 (needs a JVM; not part of generate-model-check;
+# `make sibling-lbstatus-check`, on request only, checks the committed labels against the committed Lightbend outcomes).
 SIBLING_LB_DIR := generate/build/sibling-lightbend
 sibling-lightbend:
 	rm -rf $(SIBLING_LB_DIR) && mkdir -p $(SIBLING_LB_DIR)
@@ -42,6 +42,12 @@ sibling-lightbend:
 	python3 generate/reference-model/sibling_lbstatus.py --collect $(SIBLING_LB_DIR)
 	python3 generate/reference-model/sibling_lbstatus.py --write
 
+# The lbStatus labels (sibling-lbstatus.json and the §12 table) rebuilt and compared byte for byte. Not part of
+# generate-model-check, and run only on request: it needs several GB. One attribution rerun, the noJ3 variant
+# on j10-document-list_00210 (a variant, not contract), uses about 18 KB per counted step, so the variants'
+# 5,000,000-step cap does not bound its memory (even a 1M-step cap passed 2 GB). A model PR states in its body why the labels cannot move (a label-theory argument, as #178 and #179 did)
+# instead of running it. A model PR that does move labels needs them regenerated (--write): that run, and this
+# check, are a specific heavy run that goes to the coordinator first. See generate/reference-model/README.md.
 sibling-lbstatus-check:
 	python3 generate/reference-model/sibling_lbstatus.py --check
 

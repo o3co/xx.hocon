@@ -39,7 +39,7 @@ How it is computed, reproducibly:
    and the other outcomes its variants gave).
 3. `--write` computes the labels from sibling-lightbend.json and the current model and writes
    sibling-lbstatus.json (labels, counts, and per unexplained group its issue and documents) and the
-   §12 table. `--check` (in make generate-model-check) rebuilds both and fails unless they are byte for
+   §12 table. `--check` (make sibling-lbstatus-check, on request only: it needs several GB, see README.md) rebuilds both and fails unless they are byte for
    byte as committed, or if sibling-lightbend.json does not cover exactly the gate's documents with
    their current digests.
 
