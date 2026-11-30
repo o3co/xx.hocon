@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Category: CycleError
 Message: ../testdata/hocon/stack-override/so02-same-as-one-concatenation.conf: 4: Could not resolve substitution to a value: ${server.host} was part of a cycle of substitutions involving ${server.host}, ${server.host}

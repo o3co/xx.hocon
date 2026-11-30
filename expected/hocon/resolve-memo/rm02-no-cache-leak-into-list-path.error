@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Category: ResolveError
 Message: ../testdata/hocon/resolve-memo/rm02-no-cache-leak-into-list-path.conf: 5: Could not resolve substitution to a value: ${gh67_y.c}

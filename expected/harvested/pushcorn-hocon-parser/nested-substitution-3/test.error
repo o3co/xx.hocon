@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$BadPath
+Category: ParseError
 Message: ../testdata/harvested/pushcorn-hocon-parser/nested-substitution-3/test.conf: 15: Token not allowed in path expression: '${'server'}' (you can double-quote this token if you really want it here)

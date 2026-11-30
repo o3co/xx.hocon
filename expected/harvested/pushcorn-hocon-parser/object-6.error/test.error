@@ -1,2 +1,4 @@
 Exception class: com.typesafe.config.ConfigException$BugOrBroken
+Category: TypeError
+Category source: o3co reference model (generate/reference-model): Lightbend's exception has no error category
 Message: tried to replace ConfigDelayedMerge(3,${?options.a.b.c.vh}[{"name":"dashboard"}]) which is not in [SimpleConfigObject({"vh":3,"vh":${?options.a.b.c.vh}[{"name":"dashboard"}]}), ConfigNull(null)]

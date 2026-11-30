@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$Parse
+Category: ParseError
 Message: ../testdata/harvested/pushcorn-hocon-parser/array-7.error/test.conf: 1: Document has trailing tokens after first object or array: 'gg'

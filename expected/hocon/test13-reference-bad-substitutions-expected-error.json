@@ -1,5 +1,6 @@
 {
   "error": true,
   "type": "UnresolvedSubstitution",
+  "category": "ResolveError",
   "message": "../testdata/hocon/test13-reference-bad-substitutions.conf: 1: Could not resolve substitution to a value: ${b}"
 }

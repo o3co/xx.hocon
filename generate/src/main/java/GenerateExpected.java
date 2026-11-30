@@ -714,11 +714,10 @@ public class GenerateExpected {
     };
 
     // Conf files expected to produce a parse/resolve error and have a plain-text
-    // .error sidecar written to expected/hocon/<group>/<name>.error.
-    // Format: "Exception class: <fqcn>\nMessage: <message>"
-    // Used by cross-impl conformance tests to assert "any HoconError raised"
-    // (no exact message matching required). Shared convention for clusters 3b, 3c, 3e, 3f
-    // and any future cluster using the .error sidecar pattern (see docs/fixture-conventions.md).
+    // .error sidecar written to expected/hocon/<group>/<name>.error (format: errorSidecar).
+    // Cross-impl conformance tests assert the sidecar's Category (no message matching).
+    // Shared convention for clusters 3b, 3c, 3e, 3f and any future cluster using the
+    // .error sidecar pattern (see docs/fixture-conventions.md).
     static final String[] SIDECAR_ERROR_CONFS = {
         // §1.3 rules 0 and 4: an object with no index key (na16) or an empty object (na17) next to
         // a list is not converted, and the join is a WrongType error, as in Lightbend.
@@ -1088,9 +1087,15 @@ public class GenerateExpected {
                 ConfigFactory.parseFile(confPath.toFile()).resolve();
                 fail(failures, confName, "UNEXPECTED SUCCESS: an ERROR_CONFS fixture must throw under Lightbend");
             } catch (Exception e) {
+                String category = ErrorCategory.of(e);
+                if (category == null) {
+                    fail(failures, confName, "Lightbend's " + e.getClass().getName() + " has no error category (ErrorCategory)");
+                    continue;
+                }
                 JsonObject errObj = new JsonObject();
                 errObj.addProperty("error", true);
                 errObj.addProperty("type", e.getClass().getSimpleName());
+                errObj.addProperty("category", category);
                 errObj.addProperty("message", e.getMessage());
                 String outName = confName.replace(".conf", "-expected-error.json");
                 Path outPath = expectedDir.resolve(outName);
@@ -1152,9 +1157,11 @@ public class GenerateExpected {
                 continue;
             }
             {
-                Exception e = caught;
-                String sidecar = "Exception class: " + e.getClass().getName() + "\n"
-                               + "Message: " + e.getMessage() + "\n";
+                String sidecar = errorSidecar(caught, null);
+                if (sidecar == null) {
+                    fail(failures, confName, "Lightbend's " + caught.getClass().getName() + " has no error category (ErrorCategory)");
+                    continue;
+                }
                 String outName = confName.replace(".conf", ".error");
                 Path outPath = expectedDir.resolve(outName);
                 Files.createDirectories(outPath.getParent());
@@ -1164,11 +1171,8 @@ public class GenerateExpected {
             }
         }
 
-        // SIDECAR_ERROR_CONFS: fixtures expected to fail; write plain-text .error sidecars.
-        // Sidecar format:
-        //   Exception class: <fully-qualified class name>
-        //   Message: <exception message verbatim>
-        // Existence of the sidecar signals "expected to fail" to cross-impl test runners.
+        // SIDECAR_ERROR_CONFS: fixtures expected to fail; write plain-text .error sidecars
+        // (format: errorSidecar). Cross-impl test runners assert the sidecar's Category.
         for (String confName : SIDECAR_ERROR_CONFS) {
             Path confPath = testdataDir.resolve(confName);
             if (!Files.exists(confPath)) {
@@ -1193,9 +1197,11 @@ public class GenerateExpected {
                 continue;
             }
             {
-                Exception e = caught;
-                String sidecar = "Exception class: " + e.getClass().getName() + "\n"
-                               + "Message: " + e.getMessage() + "\n";
+                String sidecar = errorSidecar(caught, null);
+                if (sidecar == null) {
+                    fail(failures, confName, "Lightbend's " + caught.getClass().getName() + " has no error category (ErrorCategory)");
+                    continue;
+                }
                 String outName = confName.replace(".conf", ".error");
                 Path outPath = expectedDir.resolve(outName);
                 Files.createDirectories(outPath.getParent());
@@ -1281,6 +1287,37 @@ public class GenerateExpected {
         Map<String, ConfigValue> rebuilt = new HashMap<>(obj);
         rebuilt.put(head, filteredChild);
         return ConfigValueFactory.fromMap(rebuilt).toConfig().root();
+    }
+
+    /** The source line of a Category the reference model gives where Lightbend's exception has none. */
+    static final String MODEL_CATEGORY_SOURCE =
+        "o3co reference model (generate/reference-model): Lightbend's exception has no error category";
+
+    /**
+     * The text of a .error sidecar (docs/fixture-conventions.md "Sidecar format"):
+     * <pre>
+     *   Exception class: &lt;fqcn&gt;
+     *   Category: &lt;resolution-model §0 category&gt;
+     *   [Category source: &lt;MODEL_CATEGORY_SOURCE&gt;]
+     *   Message: &lt;exception message verbatim&gt;
+     * </pre>
+     * The category is Lightbend's (ErrorCategory). Where Lightbend's exception has none (BugOrBroken),
+     * {@code modelCategory} gives the reference model's, and the Category source line says so;
+     * {@code make generate-model-check} checks that the model gives it. Returns null when there is no
+     * category from either: the caller fails the run.
+     */
+    static String errorSidecar(Throwable e, String modelCategory) {
+        String lightbend = ErrorCategory.of(e);
+        if (lightbend != null && modelCategory != null) {
+            throw new IllegalStateException("a model category for " + e.getClass().getName()
+                + ", which has Lightbend's category " + lightbend + ": remove the model category");
+        }
+        String category = lightbend != null ? lightbend : modelCategory;
+        if (category == null) return null;
+        return "Exception class: " + e.getClass().getName() + "\n"
+             + "Category: " + category + "\n"
+             + (lightbend == null ? "Category source: " + MODEL_CATEGORY_SOURCE + "\n" : "")
+             + "Message: " + e.getMessage() + "\n";
     }
 
     static String toSortedJson(ConfigObject root) {
