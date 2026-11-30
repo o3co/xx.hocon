@@ -637,8 +637,8 @@ the other fixture faults decidable from the fixture alone (a YAML `json` with `i
 Lightbend runs, a resolved success with no tree, which its `-expected.txt` decides); and an unknown getter or
 `expect:` key. A missing tree that only the result shows (a `lightbendSkip` scenario) is checked once there is a
 result. Otherwise a known gap of the step-error kind could absorb a fixture whose two trees disagree, and the fault
-would never surface. *Today all four implementations check the tree consistency only after a step error (unknown
-keys they already check before running the steps). This affects no fixture: `generate_model.py`'s scenario json
+would never surface. *Today all four implementations check the tree consistency only after a step error. Unknown
+`expect:` keys they already check before acting on a step error; py checks unknown getter keys only later. This affects no fixture: `generate_model.py`'s scenario json
 check (`make generate-model-check`) fails a tree disagreement on the fixtures themselves, and `DeferredResolutionRunner`
 (`make generate`) an unknown key. Each implementation adopts the order at its next runner change.*
 
