@@ -229,7 +229,7 @@ def group_of(mk, l0, au):
 # So a skipped pair counts exactly as a capped run: the variant does not explain the document, and the
 # attribution loop goes on to the next variant. The label is then decided without that rerun.
 #
-# The known heavy pairs: noJ3 on two j10-document-list documents, three runs. A traced run under a memory cap
+# The known heavy pairs: noJ3 on two j10-document-list documents, four runs. A traced run under a memory cap
 # measured about 18 KB per counted step on j10-document-list_00210, so no step cap bounds its memory (it passed
 # 2 GB under a 1,000,000-step cap). Both labels are lb-unstable:in-set in both modes: Lightbend gives two
 # answers across the document's renamings, the model gives one of them, and no attribution applies. The
@@ -245,6 +245,9 @@ def group_of(mk, l0, au):
 # run or the model's own runs. Under the whole-run 1 GB cap of 10000-10926, a rerun between 512 MB and 1 GB
 # would not have been flagged, and the full check still passed 2 GB with these three skipped: the list may be
 # incomplete.
+# The fourth entry, j10-document-list_00902 under allowUnresolved, was found by window step (b)'s label pass (#188,
+# the E23 rule 1 model): every run label() makes, for every document and mode, each in its own process under
+# 512 MB / 60 s. Its committed label is lb-unstable:in-set, which noJ3 did not explain.
 #
 # A skip by name is permanent: if a later model change made one of these reruns cheap and explaining, the skip
 # would hide that (the committed label is lb-unstable:in-set, so the check would still pass). A model PR that
@@ -254,6 +257,7 @@ SKIPPED_ATTRIBUTIONS = [
     ('j10-document-list_00210', 'noJ3', 'strict', 'about 18 KB per counted step; no step cap bounds its memory'),
     ('j10-document-list_00210', 'noJ3', 'allowUnresolved', 'passed 512 MB within a second under the per-run cap'),
     ('j10-document-list_00902', 'noJ3', 'strict', 'passed 1 GB alone; the same shape as j10-document-list_00210'),
+    ('j10-document-list_00902', 'noJ3', 'allowUnresolved', 'passed 512 MB alone under the per-run cap (step (b) labels pass, #188)'),
 ]
 SKIPPED = {(d, v, m) for d, v, m, _ in SKIPPED_ATTRIBUTIONS}
 
