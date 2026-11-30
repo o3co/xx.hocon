@@ -608,7 +608,7 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
     - for a scalar, its own weight;
     - for a list, 1 plus its number of items;
     - for an object, 1 (also an object that §1.3 rule 0 converts to a list: pieces are weighed before they are joined).
-  - For each unrestricted lookup that finishes with a value (not MISSING, not an error), the written-out weight of that value. The value is weighed as its §5.5 base: a §5.5 result weighs what the value it wraps weighs, also where §5.5 rule 1 replaced a child by a reference (the child's original entries are counted, not the reference). A restricted lookup's value is not charged (the lookup itself still counts toward L).
+  - For each unrestricted lookup that finishes with a value (not MISSING, not an error), the written-out weight of that value. The §5.5 rewrite of an unrestricted result only clears flags, so the value weighs the same before and after it. A restricted lookup's value is not charged (the lookup itself still counts toward L).
   - The limit is **B = 10,000 × V**. It has no cap.
 
 **Weight of a value.**
