@@ -739,10 +739,13 @@ def to_string(v):
     return None
 
 class HardError(Exception): pass      # aborts the whole resolve (§6.3)
-class ReEntry(Exception):              # caught by the innermost active substitution frame (§6.3)
-    def __init__(s, kind, marker=None):
+class ReEntry(Exception):              # a re-entry on its way out through the cycle's frames (§6.3, E23 rule 1)
+    def __init__(s, kind, marker=None, empty=None):
         s.kind = kind                      # 'marker' (an active substitution again) or 'empty' (EMPTY in a view)
         s.marker = marker                  # case (a): the (Subst, V_slots) that was needed again
+        s.empty = empty                    # case (b): the EMPTY reached (its `owned`: the frames that end the cycle)
+        s.closing = None                   # the closing substitution: the innermost frame, the first to see it
+        s.hops = 0                         # frames it has passed outward (§10.3: 0 and its own marker is a self re-entry)
 
 # ================================================================ §10.3 [o3co] limits after a cycle break
 LOOKUP_LIMIT = 100000                  # L: lookups started while armed, per resolve
@@ -949,7 +952,13 @@ class Empty:
 class SubRef:
     """A substitute (§4.2): the entries of `stack` from `start`, folded with fallback on first use."""
     def __init__(s, stack, start):
-        s.stack, s.start, s._v = stack, start, None
+        s.stack, s.start, s._v, s._owned = stack, start, None, None
+    @property
+    def owned(s):
+        """The substitutions written inside the entry this substitute stands under (E23 rule 1: the ones its
+        look-back answers, §6.3)."""
+        if s._owned is None: s._owned = substs_in(s.stack[s.start - 1], set())
+        return s._owned
     def value(s):
         if s._v is None:
             rest = s.stack[s.start:]
@@ -1288,7 +1297,7 @@ class Resolver:
             return Field(key, st, path, True)
         return None
 
-    def find(s, path, view, S):                           # §3.3; returns (slot or None, reached EMPTY?)
+    def find(s, path, view, S):                           # §3.3; returns (slot or None, the EMPTY reached or False)
         # J1: a path that the peek gave up on in this view stays not found [LB ResolveContext.java:149-227,
         # MemoKey(root, path)]: keyed by (path, view), never a value, and journalled like the memos (§5.3, §5.4).
         # J7's second descent keeps its own entries, so no not-found from outside it answers there (§5.3)
@@ -1310,7 +1319,7 @@ class Resolver:
                 # §4.4 / §8.2: under allowUnresolved a lookup that finds nothing here is the undefined case §8.2 keeps
                 # (a required Subst stays itself, an optional one is MISSING), not a re-entry [LB ResolveSource.java:90-136]
                 if s.allow_unresolved: return None, False
-                return None, True                    # §4.4: absent for §7.2 (original path, env), then a re-entry
+                return None, m                       # §4.4: absent for §7.2 (original path, env), then a re-entry
             if i == len(path) - 1: return F, False
             v = s.value_of(F, view, path[i+1:], need_path=path[i+1:])
             if not s.raw and kept_object_stack(v):
@@ -1358,10 +1367,23 @@ class Resolver:
                 while len(s.journal) > snap:
                     memo, k = s.journal.pop()
                     memo.pop(k, None)
-                if not S.optional: raise HardError('UnresolvedSubstitution: %r was part of a cycle' % (S,))
+                if e.closing is None: e.closing = S
+                # §6.3, E23 rule 1: the re-entry goes out through the cycle's frames, from the closing one, and the
+                # first optional one that is not a self-reference answered by rule 0 is missing. The cycle ends at
+                # the frame that first left the re-entered field: case (a) the re-entered substitution's own frame,
+                # case (b) a substitution written in the entry the EMPTY stands under (or the outermost frame).
+                # A self re-entry (its own marker, no other frame between: a one-member cycle) is caught by its own
+                # optional frame, whether or not rule 0 answered it
+                self_reentry = e.kind == 'marker' and e.marker == mk and e.hops == 0
+                if not S.optional or (not self_reentry and s.rule0_answered(S, view)):
+                    if ((e.kind == 'marker' and e.marker == mk) or (e.kind == 'empty' and id(S) in e.empty.owned)
+                            or s.depth == 1):
+                        raise HardError('UnresolvedSubstitution: %r was part of a cycle' % (e.closing,))
+                    e.hops += 1
+                    raise
                 r = MISSING; caught = e.kind == 'marker'      # §5.1: only a cycle break is remembered
                 # §10.3: an optional break arms the limits, unless the substitution met only itself (x = ${?x})
-                if not (e.kind == 'marker' and e.marker == mk): s.armed = True
+                if not self_reentry: s.armed = True
         finally:
             s.active.discard(mk)
             s.depth -= 1
@@ -1373,6 +1395,17 @@ class Resolver:
             if r is not MISSING or caught:
                 s.remember(s.smemo, id(S), r); s.smemo_view[id(S)] = view
         return r
+
+    def rule0_answered(s, S, view):
+        """E23 rule 1 never drops a self-reference answered by rule 0 (§6.3): S refers to a field (its own path, an
+        ancestor's or a path inside it) whose look-back view S is resolved in, the view mapping that field to the
+        non-EMPTY substitute below the very entry S is written in. Dropping it would drop the field's history."""
+        n = len(S.path)
+        for k, sub in view.m.items():
+            p = _kpath(k)
+            m = min(n, len(p))
+            if S.path[:m] == p[:m] and len(sub.stack) > sub.start and id(S) in sub.owned: return True
+        return False
 
     def remember(s, memo, key, value):                # every memo write is journalled (§5.4 discard)
         if key not in memo: s.journal.append((memo, key))
@@ -1391,7 +1424,7 @@ class Resolver:
             names = (['.'.join(S.path)] if S.prefix > 0 else []) + ['.'.join(S.path[S.prefix:])]
             for n in names:
                 if n in s.env: return Scalar('str', s.env[n], None, True)
-            if hit: raise ReEntry('empty')                    # §4.4: nothing found anywhere -> re-entry
+            if hit: raise ReEntry('empty', empty=hit)         # §4.4: nothing found anywhere -> re-entry
             if S.optional: return MISSING
             if s.allow_unresolved: return Unres(S, [])       # §8.2: resolves to itself
             raise HardError('UnresolvedSubstitution: %r' % (S,))

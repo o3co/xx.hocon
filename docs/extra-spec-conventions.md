@@ -983,7 +983,8 @@ So renaming a key can turn a valid config into an error. The four o3co implement
   The **first optional one in that list** (`${?…}`), the one nearest the point where the cycle closed, is treated as missing, exactly as if its path were undefined. It may be the closing substitution itself. Resolution continues from there.
   - Example (row 023): the list is [`y`'s `${?b}` (closing), T1's `${y}`]. The first optional is `${?b}`, so `y = [1]` and `b.c = [[1], 2]`.
   - Taking the *outermost* optional instead would give a different result on row 057, where the suite expects the closing `${?b}` to be the one dropped.
-- Self-references answered by rule 0 are never chosen, because dropping one would drop the field's history.
+- Self-references answered by rule 0 are never chosen, because dropping one would drop the field's history. Such a self-reference refers to its own field, an ancestor, or a path inside the field, and is resolved in the view rule 0 made for the very assignment it is written in.
+- **A self re-entry is the exception.** An optional substitution that re-enters itself, with no other substitution between, is the only one on its cycle. It is missing, as `a = ${?a}` is, even when rule 0 answered it. Rule 0 answers a substitution by its field's earlier assignments, so it meets itself again only through a field merged while resolving: there the look-back is by path, and it never makes the substitution fresh (resolution-model §6.3, §11 J3 and J8). The exclusion above applies to the substitutions of a longer cycle.
 - If no optional substitution is on the cycle, the config is an error ("part of a cycle").
 
 **Rule 2 — every substitution, and every concatenation containing one, is resolved once.**
@@ -1044,16 +1045,22 @@ The rows are from the zig-hocon conformance suite (commit `3e4ddc6`). The o3co r
 
 #### Rule 1's scope against Lightbend (approved 2026-11-29)
 
-*Why we diverge* cites rows where Lightbend's answer depends on key names. Rule 1 also turns into values documents where Lightbend errors for **every** key name. This note records that scope, measured before rule 1 is implemented (window step (b)), the way [resolution-model.md](resolution-model.md) §11 J10 records its own.
+*Why we diverge* cites rows where Lightbend's answer depends on key names. Rule 1 also turns into values documents where Lightbend errors for **every** key name. This note records that scope, the way [resolution-model.md](resolution-model.md) §11 J10 records its own.
 
-**Scope, measured** on the sibling gate (11,075 documents; Lightbend 1.4.10 with 52 key-renamed variants per document), with a reference-model variant built from this section's text (the C2 root-cause round of [#67](https://github.com/o3co/xx.hocon/issues/67), on main 14eec40, before that round's fixes and the J1 / J5 decisions of the same day; on today's model, the `pending:step-b` labels of [resolution-model.md](resolution-model.md) §12 mark the documents rule 1 moves):
-- Rule 1 changes 902 strict and 910 allowUnresolved outcomes.
-- It turns **780 strict errors into values** (886 under allowUnresolved).
-- In **515 of the 780** every Lightbend answer is an error, so Lightbend never loads the document; 499 of them have a single answer. Under allowUnresolved: 152 (144).
-- In 246 strict (606 allowUnresolved) the new value is one of Lightbend's answers; in 19 (128) neither.
-- 25 strict (20 allowUnresolved) documents where the interim rule gives one of Lightbend's answers move to an answer Lightbend never gives. They are among the 515.
+**Scope, measured** on the sibling gate (11,075 documents; Lightbend 1.4.10 with 52 key-renamed variants per document). The comparison is between the reference model with rule 1 ([resolution-model.md](resolution-model.md) §6.3) and the same model with Lightbend's innermost-reference rule, which the model used before rule 1:
+- Rule 1 changes 491 strict and 440 allowUnresolved outcomes.
+- It turns **381 strict errors into values** (418 under allowUnresolved).
+- In **136 of the 381** every Lightbend answer is an error, so Lightbend never loads the document; 123 of them have a single answer. Under allowUnresolved: 132 (126).
+- In 233 strict (274 allowUnresolved) the new value is one of Lightbend's answers; in 12 (12) neither.
+- 108 strict errors change category (CycleError to ResolveError 87, to TypeError 18; ResolveError to CycleError 3), and 1 value becomes a CycleError. Under allowUnresolved, 17 errors change category and 4 values become CycleErrors.
+- 153 strict (146 allowUnresolved) documents move from one of Lightbend's answers to an answer Lightbend never gives. In 143 strict (137) every Lightbend answer is an error: 120 (132) of the errors that become values, and 23 (5) error-category changes. The other 10 strict and 9 allowUnresolved are documents where one of Lightbend's answers is a value, and rule 1 gives another value.
+  - 9 of the 10 are one shape: `base = {k = {v = 1}}` / `p = ${o}` / `o = ${base}` / `o { k { w = ${?r} } }` / `r = ${p.k}`, in several line orders (sibling i2-restricted-overlay_00005). Rule 1 drops `${?r}`, the optional on the cycle `o.k.w`, `r`, `p.k`, so `w` is absent. Lightbend gives a cycle error, or, for key names that resolve `r` first, `w = {v: 1}`.
+  - The 10th is i1-lazy-merge_00118 (`b = {y = ${?a.x}}` / `a = ${b} {x = 1}`, written twice). Rule 1 gives `a = {x: 1}`, while Lightbend gives a cycle error or `a = {x: 1, y: 1}`.
+- The concatenation-join set (8,000 documents; no Lightbend data) changes no outcome.
 
-One minimal example of the 515 (sibling E2_03219):
+The scope approved on 2026-11-29 was measured on main 14eec40, before the C2 root-cause round's fixes and the J1 / J5 decisions of that day, with a variant built from this section's text: 780 strict errors became values, 515 of them where every Lightbend answer is an error. The fixes and decisions since moved many of those documents already, so the numbers above are smaller.
+
+One minimal example of the 136 (sibling E2_03219):
 
 ```hocon
 b = ${?a}
@@ -1064,7 +1071,7 @@ a = ${b}
 
 Lightbend errors (`UnresolvedSubstitution`) for all 52 renamings; rule 1 gives `a = b = {x: 1}`. Without the duplicated last line Lightbend is name-dependent (15 of 40 renamings error, the others give `{x: 1}`).
 
-**All 515 are adversarial shapes** (mutations of the gate's seeds):
+**All 515 measured on 14eec40 are adversarial shapes** (mutations of the gate's seeds):
 
 | family | C | i10-deep-path | B | i1-lazy-merge | i2-restricted-overlay | E2 | i6-overlay-keys | A |
 |---|---|---|---|---|---|---|---|---|
@@ -1076,11 +1083,11 @@ Lightbend errors (`UnresolvedSubstitution`) for all 52 renamings; rule 1 gives `
 
 **Alternatives considered.** Rule 1 only where Lightbend itself is name-dependent changes 340 strict outcomes with no stable change, but it needs Lightbend as an oracle, so it cannot be written as a rule. Its closest model-only form (rule 1 only where some top-level key order makes the interim rule give the same answer) needs resolving under every key order and keeps few of the gains (strict stable +3 −18; #161 24 of 564 reaching Lightbend, against 331 for rule 1).
 
-**Approved by the user at this scope on 2026-11-29** (#67 window): rule 1 stays as written, and these documents will load once step (b) implements it.
+**Approved by the user at this scope on 2026-11-29** (#67 window): rule 1 stays as written, and these documents load (resolution-model §6.3).
 
 #### Status
 
-Not implemented in any implementation yet. Today all four fail most of these rows, each in its own way. The algorithm the four implementations follow, which implements this convention on top of Lightbend's mechanisms, is [`resolution-model.md`](resolution-model.md) (#139). Rule 0 and rule 2 come with the redesign's merge-stack and resolution steps, and rule 1 with its cycle step (#67 / #125). The rows are added as fixtures with those steps.
+Not implemented in any implementation yet. The algorithm the four implementations follow, which implements this convention on top of Lightbend's mechanisms, is [`resolution-model.md`](resolution-model.md) (#139). Its reference model (`generate/reference-model/`) implements all three rules: rule 0 and rule 2 in the redesign's merge-stack and resolution steps, rule 1 in its cycle step (§6.3). The implementations follow with the #67 window resolver. The rows are added as fixtures with those steps.
 
 #### Out of scope
 
@@ -1200,3 +1207,5 @@ Not implemented in any implementation yet. Today all four fail most of these row
 2026-11-29 — E12 decision 12: a typed getter checks the type first. The string getter on an object or a list raises WrongType whether or not it is resolved, as in Lightbend 1.4.10, and the deferred-resolution scenarios probe that way (`expectError: TypeError`; docs/fixture-conventions.md "Getter assertions"). No getter outcome changes for a scalar path; dr50's getter on the kept stack `b` is TypeError accordingly.
 
 2026-11-30 — E1 gains fixtures `whitespace-predicate/` wp01–wp10 (Lightbend-generated) and resolution-model.md §1.3 gives the whole whitespace set, measured over every code point (xx.hocon#168). rs.hocon 🤷 → ❌: its lexer cuts an unquoted run with `str::trim_end()`, which strips a trailing NEL (released 1.14.x too). ts / py stay 🤷 (no NEL test of their own, but both pass the fixtures); go stays ✅.
+
+2026-11-30 — E23 rule 1 states its exception: a self re-entry, an optional substitution that meets only itself, is missing even when rule 0 answered it (it can happen only through a field merged while resolving). Rule 1's scope note gives the numbers re-measured on the reference model with rule 1 (resolution-model §6.3, window step (b)): 381 strict errors become values, 136 of them where every Lightbend answer is an error.

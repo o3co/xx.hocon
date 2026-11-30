@@ -688,15 +688,14 @@ directly to the step sequence.
 
 The `resolution-model/` group pins the resolver rules of
 [`docs/resolution-model.md`](resolution-model.md): merge stacks, look-back views, restricted lookup,
-memoization and the interim cycle rule. It is the first group that mixes Lightbend expectations with
-expectations no oracle provides, so every case states where its expected file comes from. There are three
+memoization and the cycle rule (E23 rule 1). It is the first group that mixes Lightbend expectations with
+expectations no oracle provides, so every case states where its expected file comes from. There are two
 kinds:
 
 | kind | marker | expected file written by |
 | --- | --- | --- |
 | **lightbend** | listed in `SUCCESS_CONFS` / `SIDECAR_ERROR_CONFS` in `GenerateExpected.java`; no sidecar | Lightbend 1.4.10 (`make generate`), like any other group |
-| **E23 / o3co** | `<name>.expectation.md` with `kind:` set to `e23-order`, `e23-view-reentry`, `e23-memo`, `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-J8`, `o3co-J10`, or `o3co-limit` (the limits after a cycle break, resolution-model §10.3) | the reference model (`make generate-model`) |
-| **pending-step-b** | `-pending-step-b` at the end of the name, and an `<name>.expectation.md` with `kind: pending-step-b`, `e23-final:` and `interim:` | `make generate-model`, which copies the `e23-final` value after checking that the model still gives `interim` |
+| **E23 / o3co** | `<name>.expectation.md` with `kind:` set to `e23-order`, `e23-view-reentry`, `e23-memo`, `e23-cycle-break` (E23 rule 1, resolution-model §6.3), `o3co-J1` … `o3co-J5`, `o3co-J7`, `o3co-J8`, `o3co-J10`, or `o3co-limit` (the limits after a cycle break, resolution-model §10.3) | the reference model (`make generate-model`) |
 
 The `.expectation.md` sidecar lives next to the `.conf` in `testdata/`, not in `expected/`, because it is
 hand-written input: it names the E23 rule, the resolution-model §11 decision (J1–J5, J7) or the §10.3 limit, and records
@@ -729,10 +728,6 @@ that outcome.
 - **lightbend** and **E23 / o3co** cases are asserted like every other `.conf` fixture: `-expected.json`
   equality, or any error for `.error`. An `o3co-limit` `.error` case should also be asserted, in the
   implementation's own tests, to fail with its resolution-limit error (resolution-model §10.3), not with another one.
-- **pending-step-b** cases: the `-expected.json` is the E23 final value, which needs E23 rule 1 (window
-  step (b)). Until an implementation has step (b), its runner marks these cases pending (skip with a pointer to
-  resolution-model §6.3), not pinned to the interim value. The interim value every implementation produces
-  in the meantime is the `interim:` line of the sidecar.
 - `*-inner.conf` files are include targets, not cases.
 - The group is in `HERMETIC_NO_ENV_GROUPS`. Cases that need an environment variable set (the own-path env
   fallback of resolution-model §4.4, J5) are per-impl tests.
@@ -786,7 +781,7 @@ group runner reads them: an implementation fetches `testdata/model-corpora/` and
 | `uf01`–`uf12` | `unquoted-forbidden/` | S8.1 backtick — the one forbidden character (L245-247) still accepted by unquoted-string lexers in all four impls (xx.hocon [#68](https://github.com/o3co/xx.hocon/issues/68)); the other forbidden characters were already rejected. `uf01` value position, `uf02` key position, `uf03` mid-token; `uf04` is the SUCCESS guard (backtick inside a quoted string is ordinary content). `uf05`–`uf11` (S8.1 `:` / `=`): a `:` or `=` after a value — an unquoted string (`uf05` `a = x:y`, `uf06` `a = x=y`, `uf08` `a = x = y`), a number (`uf07` `a = 1:2`), a substitution (`uf11` `${a}:x`), a list item (`uf09`) and a nested object's value (`uf10`) — is a Parse error in Lightbend 1.4.10; ts, py and rs read the token as text and concatenate it, go rejects it. `uf12` is their SUCCESS guard (`:` / `=` quoted, alone or concatenated) |
 | `qc01`–`qc12` | `quoted-control/` | S1.2.4 raw C0 control (U+0000–U+001F) inside a **double-quoted** (non-triple) string (xx.hocon [#130](https://github.com/o3co/xx.hocon/issues/130)) — Lightbend 1.4.9 rejects every one; the four impls rejected only LF (`subst-tokenize/st-err07`). Error cases: `qc01` tab, `qc02` U+0001, `qc03` NUL, `qc04` U+001F, `qc05` CR (value position), `qc06` key, `qc07` substitution path (the key exists, written with an escaped tab, so a lenient parser resolves it instead of failing for an unrelated reason), `qc08` `include`. SUCCESS guards: `qc09` the same controls written as escapes (value and key), `qc10` DEL / C1 (outside the C0 range), `qc11` triple-quoted (S9.1, kept verbatim), `qc12` unquoted (S8.8). The `.conf` files hold raw control bytes — edit them with a script, not an editor |
 | `wp01`–`wp16` | `whitespace-predicate/` | The whitespace set of [resolution-model.md §1.3](resolution-model.md#13-resolved-concatenation-joining-pieces): exactly the 29 code points of Lightbend 1.4.10's `ConfigImplUtil.isWhitespace` (xx.hocon [#168](https://github.com/o3co/xx.hocon/issues/168)), all Lightbend-generated. U+0085 (NEL) is text, not whitespace ([E1](extra-spec-conventions.md#e1)): `wp01` / `wp02` NEL between two lists / two objects is a WrongType error (the reference model counted it as whitespace that §1.3 rule 3 drops); `wp03`–`wp10` a NEL at the end of a value, of a key, after a number, as a list item, between two substitutions, after a quoted string, in a substitution path, and at the start and in the middle of a value is kept (rs.hocon trimmed a trailing NEL with `str::trim_end`). `wp11`–`wp16` pin one code point per other class of the set, each in the same six positions on five lines (the end of a key and of a value, between two lists, around a substitution path, inside a value, between two objects): `wp11` U+00A0 (no-break, which Java's `isWhitespace` leaves out and Lightbend adds back), `wp12` U+3000 (Zs), `wp13` U+2028 (Zl, not a newline), `wp14` U+001C (C0 separator), `wp15` U+FEFF (mid-document), `wp16` CR (not a newline; a line whose value ends in CR ends in CR LF). The `.conf` files hold the raw characters — edit them with a script, not an editor |
-| `rv001`–`rv169` | `resolution-model/` | [resolution-model.md](resolution-model.md) (#67 / #125–#128 window) — merge stacks (§2), look-back views (§4), restricted lookup (§3), memo (§5) the interim cycle rule (§6) and the limits after a cycle break (§10.3). 153 Lightbend-aligned under 1.4.10 (122 json, 31 `.error`: `rv001`–`rv112`, `rv117`, `rv118`, `rv123`–`rv130`, `rv132`–`rv139`, `rv141`, `rv143`–`rv146`, `rv148`, `rv150`–`rv153`, `rv156`–`rv162`, `rv164`–`rv169`), 15 E23 / o3co (`rv113`–`rv116`, `rv119`, `rv120`, `rv122`, `rv131`, `rv140`, `rv142`, `rv147`, `rv149`, `rv154`, `rv155`, `rv163`, each with an `.expectation.md`), 1 `-pending-step-b` (`rv121`). In `HERMETIC_NO_ENV_GROUPS`. See "Resolution-model fixtures" above |
+| `rv001`–`rv169` | `resolution-model/` | [resolution-model.md](resolution-model.md) (#67 / #125–#128 window) — merge stacks (§2), look-back views (§4), restricted lookup (§3), memo (§5), the cycle rule (§6, E23 rule 1) and the limits after a cycle break (§10.3). 153 Lightbend-aligned under 1.4.10 (122 json, 31 `.error`: `rv001`–`rv112`, `rv117`, `rv118`, `rv123`–`rv130`, `rv132`–`rv139`, `rv141`, `rv143`–`rv146`, `rv148`, `rv150`–`rv153`, `rv156`–`rv162`, `rv164`–`rv169`), 16 E23 / o3co (`rv113`–`rv116`, `rv119`–`rv122`, `rv131`, `rv140`, `rv142`, `rv147`, `rv149`, `rv154`, `rv155`, `rv163`, each with an `.expectation.md`). In `HERMETIC_NO_ENV_GROUPS`. See "Resolution-model fixtures" above |
 
 ### Sibling include-target files
 
