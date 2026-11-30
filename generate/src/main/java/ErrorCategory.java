@@ -48,6 +48,63 @@ final class ErrorCategory {
         return null;
     }
 
+    /** A category the reference model gives where Lightbend's differs or is missing, and why. */
+    record ModelCategory(String category, String reason) {}
+
+    /**
+     * The fixtures whose expected category is the reference model's, not Lightbend's: resolution-model §0
+     * makes the model the contract. Keyed by the fixture's path under testdata/. Only two reasons qualify:
+     * Lightbend's exception has no category (it crashed), or Lightbend gives the other of a pair it does not
+     * reliably tell apart (lbStatus {@code agrees-except-category}: a cycle, an unresolved substitution,
+     * NotResolved). The generators refuse an entry where Lightbend's category equals the model's, and
+     * {@code make generate-model-check} checks every entry against the model and against this list, so the
+     * list cannot hold anything else.
+     */
+    static final java.util.Map<String, ModelCategory> MODEL_CATEGORIES = java.util.Map.of(
+        "hocon/resolution-model/rv095-rv-xd1.conf", new ModelCategory(CYCLE,
+            "agrees-except-category: `foo : \"x \"${foo.a}` re-enters `foo` (§6.2); Lightbend reports the"
+            + " re-entry as an unresolved substitution (xx.hocon#153)"),
+        "harvested/pushcorn-hocon-parser/object-6.error/test.conf", new ModelCategory(TYPE,
+            "Lightbend crashes (BugOrBroken) on `+=` onto a non-list (`vh = 3`); the model rejects it as a"
+            + " WrongType (see object-7/test.divergence.md)"),
+        "harvested/pushcorn-hocon-parser/object-7/test.conf", new ModelCategory(TYPE,
+            "Lightbend crashes (BugOrBroken) on `+=` onto a non-list (`vh = null`); the model rejects it as a"
+            + " WrongType (see test.divergence.md)")
+    );
+
+    /**
+     * The text of a .error sidecar (docs/fixture-conventions.md "Sidecar format") for the fixture at
+     * {@code fixture} (its path under testdata/):
+     * <pre>
+     *   Exception class: &lt;fqcn&gt;
+     *   Category: &lt;§0 category&gt;
+     *   [Category source: o3co reference model; Lightbend's category: &lt;category or none&gt; (&lt;reason&gt;)]
+     *   Message: &lt;exception message verbatim&gt;
+     * </pre>
+     * The Category source line is there only for a MODEL_CATEGORIES entry. Throws when the fixture has no
+     * category (Lightbend's exception has none and there is no entry), or when an entry's category is
+     * Lightbend's own (the entry must go).
+     */
+    static String sidecar(String fixture, Throwable e) {
+        String lightbend = of(e);
+        ModelCategory model = MODEL_CATEGORIES.get(fixture);
+        if (model != null && model.category().equals(lightbend)) {
+            throw new IllegalStateException(fixture + ": MODEL_CATEGORIES gives " + lightbend
+                + ", which is Lightbend's own category; remove the entry");
+        }
+        if (model == null && lightbend == null) {
+            throw new IllegalStateException(fixture + ": Lightbend's " + e.getClass().getName()
+                + " has no error category; give the reference model's in ErrorCategory.MODEL_CATEGORIES");
+        }
+        return "Exception class: " + e.getClass().getName() + "\n"
+             + "Category: " + (model != null ? model.category() : lightbend) + "\n"
+             + (model != null
+                 ? "Category source: o3co reference model; Lightbend's category: "
+                   + (lightbend != null ? lightbend : "none") + " (" + model.reason() + ")\n"
+                 : "")
+             + "Message: " + e.getMessage() + "\n";
+    }
+
     /** The category, or {@code Unmapped(<SimpleClassName>)} when there is none: a label that equals no category. */
     static String label(Throwable e) {
         String c = of(e);

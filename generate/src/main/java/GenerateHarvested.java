@@ -20,18 +20,6 @@ import java.util.stream.*;
  */
 public class GenerateHarvested {
 
-    /**
-     * The reference model's error category for a fixture where Lightbend throws an exception with no
-     * category (ErrorCategory): resolution-model §0 makes the model the contract. Keyed by
-     * {@code <source>/<name>}. make generate-model-check checks that the model gives each one.
-     */
-    static final Map<String, String> MODEL_CATEGORIES = Map.of(
-        // Lightbend 1.4.10 crashes (BugOrBroken) on `vh = 3` / `vh = null` followed by two `vh += {..}`;
-        // the model rejects the `+=` onto a non-list as a WrongType (see object-7/test.divergence.md).
-        "pushcorn-hocon-parser/object-6.error/test.conf", ErrorCategory.TYPE,
-        "pushcorn-hocon-parser/object-7/test.conf", ErrorCategory.TYPE
-    );
-
     public static void main(String[] args) throws Exception {
         Path testdataDir = Path.of("../testdata/harvested");
         Path expectedDir = Path.of("../expected/harvested");
@@ -43,7 +31,6 @@ public class GenerateHarvested {
         int jsonCount = 0;
         int errorCount = 0;
         List<String> failures = new ArrayList<>();
-        Set<String> modelCategoriesUsed = new HashSet<>();
         int companionCount = 0;
 
         List<Path> sourceDirs;
@@ -116,14 +103,12 @@ public class GenerateHarvested {
                             + "changed behaviour and the divergence doc is stale.");
                     }
                 } else {
-                    String key = source + "/" + name;
-                    String modelCategory = MODEL_CATEGORIES.get(key);
-                    if (modelCategory != null) modelCategoriesUsed.add(key);
-                    String sidecar = GenerateExpected.errorSidecar(caught, modelCategory);
-                    if (sidecar == null) {
-                        System.err.println("  FAILED: " + key + ": Lightbend's " + caught.getClass().getName()
-                            + " has no error category; add the reference model's to MODEL_CATEGORIES");
-                        failures.add(key);
+                    String sidecar;
+                    try {
+                        sidecar = ErrorCategory.sidecar("harvested/" + source + "/" + name, caught);
+                    } catch (IllegalStateException bad) {
+                        System.err.println("  FAILED: " + bad.getMessage());
+                        failures.add(source + "/" + name);
                         continue;
                     }
                     Path outPath = outDir.resolve(stem + ".error");
@@ -132,13 +117,6 @@ public class GenerateHarvested {
                     System.out.println("  OK (.error sidecar): " + source + "/" + name);
                     errorCount++;
                 }
-            }
-        }
-
-        for (String key : MODEL_CATEGORIES.keySet()) {
-            if (!modelCategoriesUsed.contains(key)) {
-                System.err.println("  FAILED: MODEL_CATEGORIES names " + key + ", which is not an error fixture");
-                failures.add(key);
             }
         }
 

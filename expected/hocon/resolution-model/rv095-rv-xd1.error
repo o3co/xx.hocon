@@ -1,3 +1,4 @@
 Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
-Category: ResolveError
+Category: CycleError
+Category source: o3co reference model; Lightbend's category: ResolveError (agrees-except-category: `foo : "x "${foo.a}` re-enters `foo` (§6.2); Lightbend reports the re-entry as an unresolved substitution (xx.hocon#153))
 Message: ../testdata/hocon/resolution-model/rv095-rv-xd1.conf: 2: Could not resolve substitution to a value: ${foo.a}
