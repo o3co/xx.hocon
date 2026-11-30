@@ -53,7 +53,7 @@ sibling-lightbend:
 # generate-model-check, and run only on request: it needs more than 2 GB. Attribution reruns of the noJ3 variant
 # on j10-document-list documents (a variant, not contract) use about 18 KB per counted step, so the variants'
 # 5,000,000-step cap does not bound their memory. SKIPPED_ATTRIBUTIONS (sibling_lbstatus.py) names the heavy
-# reruns a per-run capped pass found, and does not change any label (check_skips(); lbstatus-skip-guard tests
+# reruns a capped pass found (per run, except documents 10000-10926 under one 1 GB cap), and does not change any label (check_skips(); lbstatus-skip-guard tests
 # that). Even with them skipped, the check passed 2 GB, so it stays on request. A model PR states in its body
 # why the labels cannot move (a label-theory argument, as #178 and #179 did) instead of running it. A model PR that does move labels needs them regenerated (--write): that run, and this
 # check, are a specific heavy run that goes to the coordinator first. See generate/reference-model/README.md.

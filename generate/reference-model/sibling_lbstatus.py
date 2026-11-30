@@ -261,7 +261,14 @@ def group_of(mk, l0, au):
 # killed attribution run is a heavy pair; a killed main or pending:step-b run would have stopped the pass, and
 # none was); documents 10000-10926 under one 1 GB cap for the whole run, and 10927-11074 with each attribution
 # run in its own process under rsscap.sh 512 60. Attribution runs only are skipped, never the pending:step-b R1
-# run or the model's own runs.
+# run or the model's own runs. Under the whole-run 1 GB cap of 10000-10926, a rerun between 512 MB and 1 GB
+# would not have been flagged, and the full check still passed 2 GB with these three skipped: the list may be
+# incomplete.
+#
+# A skip by name is permanent: if a later model change made one of these reruns cheap and explaining, the skip
+# would hide that (the committed label is lb-unstable:in-set, so the check would still pass). A model PR that
+# could affect J3 or the document-list shapes covers these pairs in its label-theory argument, or re-measures
+# them.
 SKIPPED_ATTRIBUTIONS = [
     ('j10-document-list_00210', 'noJ3', 'strict', 'about 18 KB per counted step; no step cap bounds its memory'),
     ('j10-document-list_00210', 'noJ3', 'allowUnresolved', 'passed 512 MB within a second under the per-run cap'),

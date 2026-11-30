@@ -3,7 +3,7 @@
 `explained:<that variant's rule>` must fail (a skip would change that label), and the committed list must pass.
 No model runs: only the committed sibling-lbstatus.json and the gate's document names are read.
 
-Usage: python3 generate/reference-model/lbstatus_skip_guard.py      (part of make generate-model-check)
+Usage: python3 generate/reference-model/lbstatus_skip_guard.py      (make lbstatus-skip-guard)
 """
 import importlib.util, json, os, sys
 
@@ -17,7 +17,7 @@ def fails(entries):
     saved = lbs.SKIPPED_ATTRIBUTIONS
     lbs.SKIPPED_ATTRIBUTIONS = entries
     try: lbs.check_skips(docs); return False
-    except SystemExit: return True
+    except SystemExit as e: return 'which needs that variant to run' in str(e)   # the label guard, not a bad name
     finally: lbs.SKIPPED_ATTRIBUTIONS = saved
 
 
