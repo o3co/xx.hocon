@@ -1083,7 +1083,7 @@ Lightbend errors (`UnresolvedSubstitution`) for all 52 renamings; rule 1 gives `
 
 **Alternatives considered.** Rule 1 only where Lightbend itself is name-dependent changes 340 strict outcomes with no stable change, but it needs Lightbend as an oracle, so it cannot be written as a rule. Its closest model-only form (rule 1 only where some top-level key order makes the interim rule give the same answer) needs resolving under every key order and keeps few of the gains (strict stable +3 −18; #161 24 of 564 reaching Lightbend, against 331 for rule 1).
 
-**Approved by the user at this scope on 2026-11-29** (#67 window): rule 1 stays as written, and these documents will load once step (b) implements it.
+**Approved by the user at this scope on 2026-11-29** (#67 window): rule 1 stays as written, and these documents load (resolution-model §6.3).
 
 #### Status
 

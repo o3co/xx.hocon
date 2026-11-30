@@ -45,9 +45,20 @@ NO_J3 = [    # §11 J3: a path mapping (a merged leaf, §3.5) also makes a marke
     ('        mk = (S.mark, view.slot_key)                 # §6.1: path mappings never make a marker fresh\n',
      '        mk = (S.mark, view.key)\n'),
 ]
+NO_R1 = [    # E23 rule 1: Lightbend's innermost-reference rule; the innermost frame catches every re-entry, and a
+             # required one is an error (ConfigReference.java:96-105)
+    ('                if not S.optional or (not self_reentry and s.rule0_answered(S, view)):\n'
+     '                    if ((e.kind == \'marker\' and e.marker == mk) or (e.kind == \'empty\' and id(S) in e.empty.owned)\n'
+     '                            or s.depth == 1):\n'
+     '                        raise HardError(\'UnresolvedSubstitution: %r was part of a cycle\' % (e.closing,))\n'
+     '                    e.hops += 1\n'
+     '                    raise\n',
+     '                if not S.optional: raise HardError(\'UnresolvedSubstitution: %r was part of a cycle\' % (S,))\n'),
+]
+
 VARIANTS = {
     'noJ10': NO_J10, 'noJ1': NO_J1, 'noJ5': NO_J5, 'noR2': NO_R2, 'noR0': NO_R0, 'noJ3': NO_J3,
-    'noR2R0': NO_R2 + NO_R0,
+    'noR2R0': NO_R2 + NO_R0, 'noR1': NO_R1,
 }
 
 

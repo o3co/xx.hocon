@@ -135,7 +135,8 @@ REPINS = [
     '263 outcomes (ts249 128, j10-document-list 39, i2-restricted-overlay 28, i7-carries 16, i6-overlay-keys 15, '
     'i5-patch 12, i9-self-fold 10, i3-look-back 9, i10-deep-path 3, i1-lazy-merge 2, i4-memo-journal 1); no strict '
     'outcome moves. Judged against Lightbend with its 52 renamings: stable +79 -2 (i7-carries_00367, '
-    'i10-deep-path_00273, stated), name-dependent +31 -6.',    '2026-11-30 (window step (b): E23 rule 1 replaces the interim innermost-reference rule, resolution-model §6.3): a '
+    'i10-deep-path_00273, stated), name-dependent +31 -6.',
+    '2026-11-30 (window step (b): E23 rule 1 replaces the interim innermost-reference rule, resolution-model §6.3): a '
     're-entry goes out through the cycle\'s frames from the closing one, and the first optional one that is not a '
     'self-reference answered by rule 0 is missing (a self re-entry is caught by its own optional frame); a cycle with '
     'no such optional is a CycleError. 491 strict and 440 allowUnresolved outcomes (ts249 309 / 290, i4-memo-journal '

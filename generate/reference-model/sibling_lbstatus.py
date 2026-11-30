@@ -15,7 +15,8 @@ timeouts aside, and *unstable* (name-dependent) otherwise.
 - `explained:<rule>`: the model differs from Lightbend's outcome for the document as written, and the
   model with that rule switched off (ATTRIBUTIONS, sibling_variants.py) gives Lightbend's outcome: only
   such a rerun attributes a difference to a rule, the first that does in ATTRIBUTIONS' order (J10, J1,
-  J5, E23-r2, E23-r0, J3, E23-r2+r0); a named SKIPPED_ATTRIBUTIONS pair is not run and does not explain;
+  J5, E23-r2, E23-r0, J3, E23-r2+r0, E23-r1); a named SKIPPED_ATTRIBUTIONS pair is not run and does
+  not explain;
 - `lb-unstable:in-set`: Lightbend is unstable, the model's outcome is one of its answers, and no rule
   attribution applies. Consistent with Lightbend; it claims nothing about which rule (E23 or other)
   picks the answer (#163);
@@ -185,6 +186,7 @@ ATTRIBUTIONS = [
     ('explained:E23-r0', 'noR0'),       # E23 rule 0: cycle markers ignore the view
     ('explained:J3', 'noJ3'),           # §11 J3: a path mapping also makes a marker fresh
     ('explained:E23-r2+r0', 'noR2R0'),  # E23 rules 2 and 0 together
+    ('explained:E23-r1', 'noR1'),       # E23 rule 1: the innermost frame catches every re-entry (Lightbend's rule)
 ]
 ORDER = (['agrees', 'agrees-except-category:#153'] + [l for l, _ in ATTRIBUTIONS]
          + ['lb-unstable:in-set', 'no-oracle:lb-crash', 'no-oracle:lb-timeout', 'no-oracle:lb-name-dependent'])
@@ -377,7 +379,7 @@ def check_skips(docs, status_file=None):
     Why that guard is exactly right: label() returns at the first variant, in ATTRIBUTIONS order, whose rerun
     reproduces Lightbend. A label `explained:` by an earlier rule returns before the skipped variant runs. A
     label `explained:` by a later rule needs the skipped variant not to explain, which the skip gives. Every
-    other label (agrees, pending, no-oracle, lb-unstable, unexplained) needs no variant to explain, and the
+    other label (agrees, no-oracle, lb-unstable, unexplained) needs no variant to explain, and the
     skip again gives that. So only `explained:<the skipped variant's rule>` can change when the pair is
     skipped, and the guard rejects exactly that."""
     names, cite = {n for n, _ in docs}, {v: c for c, v in ATTRIBUTIONS}
