@@ -13,7 +13,8 @@ the script only checks that the model gives that outcome (see read_scenario for 
 A group listed in LIGHTBEND_CHECKED_GROUPS is checked the other way round: its cases are Lightbend's
 (GenerateExpected lists them), and the model must give each case's Lightbend-generated expected file.
 Nothing is written for them. This is how a rule the model lacks is caught (§1.3 rule 0 was missing
-while no case checked it).
+while no case checked it). The Lightbend deferred-resolution scenarios (no lightbendSkip) are checked the
+same way, against their expect blocks, except the ones in LIGHTBEND_UNRUN_SCENARIOS.
 
 With --check, each deferred-resolution scenario's YAML `expect.json` must also equal its Lightbend-generated
 `-expected.json` (check_scenario_json; the model is not involved).
@@ -33,7 +34,31 @@ KINDS = {'e23-order', 'e23-view-reentry', 'e23-memo', 'o3co-J1', 'o3co-J2', 'o3c
 MARKER = 'Exception class: o3co reference model (generate/reference-model, not Lightbend)'
 # Lightbend-aligned groups checked against their Lightbend-generated expected files (nothing written).
 # Every .conf in the group must be listed in GenerateExpected.java and have an `-expected.json` or `.error`.
-LIGHTBEND_CHECKED_GROUPS = ('numeric-obj-array',)
+LIGHTBEND_CHECKED_GROUPS = (
+    'numeric-obj-array', 'byte-single-letter', 'concat-errors', 'empty-file', 'leading-zero-value', 'resolve-memo',
+    'self-ref-lookback', 'stack-override', 'subst-optional-element', 'unquoted-parens', 'whitespace-predicate',
+    'include-env-fallback', 'include-optional-prior', 'optional-cycle-repeat', 'resolution-model', 'subst-removed-target',
+)
+# The Lightbend-generated deferred-resolution scenarios (no lightbendSkip) the model does not run, each with why.
+# Every other one is checked against its expect block (check_scenario, lightbend=True); a scenario that the
+# model cannot run and is not listed here fails, and so does one listed here that it can run.
+LIGHTBEND_UNRUN_SCENARIOS = {
+    'dr01-basic-fallback': 'two sources, withFallback (§8 is not modelled); one is fromMap',
+    'dr02-frommap-only-fallback': 'two sources, withFallback (§8); one is fromMap',
+    'dr03-multi-layer-fallback': 'three sources, withFallback (§8); fromMap',
+    'dr04-self-ref-optional-with-fallback': 'two sources, withFallback (§8)',
+    'dr05-required-self-ref-with-fallback-prior': 'two sources, withFallback (§8)',
+    'dr10-non-object-override': 'three sources, withFallback (§8)',
+    'dr11a-resolve-with-source-keys-absent': 'two sources, resolveWith (§8)',
+    'dr15-include-deferred': 'two sources, withFallback (§8); one is fromMap',
+    'dr16-frommap-nested-coercion': 'a fromMap source (the model parses HOCON text only)',
+    'dr18-cross-layer-cycle': 'two sources, withFallback (§8)',
+    'dr21-transitive-cross-layer': 'three sources, withFallback (§8)',
+    'dr23-hidden-across-layers': 'two sources, withFallback (§8)',
+    'dr29-empty-config-edges': 'two sources, withFallback (§8); one is fromMap',
+    'dr30-object-merge-barrier': 'two sources, withFallback (§8)',
+    'dr31-nested-key-order-receiver-first': 'two sources, withFallback (§8)',
+}
 # The model's error text for each Lightbend exception class a checked group's `.error` may name.
 LB_ERROR_PREFIX = {
     'com.typesafe.config.ConfigException$WrongType': 'WrongType:',
@@ -142,45 +167,68 @@ def expect_fields(path, exp):
     return fields
 
 
-def read_scenario(path):
+class Unmodelled(Exception):
+    """A scenario whose sources or build the model does not run (several sources, `fromMap`, other ops)."""
+
+
+def read_scenario(path, lightbend=False):
     """The one shape of deferred-resolution scenario YAML the model runs; anything else is refused:
 
-        lightbendSkip: true
+        lightbendSkip: true          (lightbend=True: absent, a Lightbend-checked scenario, see LIGHTBEND_UNRUN_SCENARIOS)
         sources:
           <id>:
             parseString: |
               <HOCON>
-            parseOptions:            (optional; only resolveSubstitutions: false)
-              resolveSubstitutions: false
+            parseOptions:            (optional; resolveSubstitutions: false, and originDescription, which only
+              resolveSubstitutions: false              names the source in messages)
         build:
           - { op: take, source: <id>, as: <name other than result> }
           - { op: resolve, this: <name>, allowUnresolved: <bool>, useSystemEnvironment: false[, as: result] }
         expect:
           outcome: error             with errorCategory and errorAt: 1 (the resolve step; the source must parse)
-          outcome: success           with json: |- (a resolved result), and isResolved: true if given
+          outcome: success           with json: |- (a resolved result), isResolved: true if given, and getters
           outcome: success           with isResolved: false (allowUnresolved: true only), and at most a
                                      getter list of { path: "<dotted path>", expectError: NotResolved },
-                                     { path: ..., expectError: TypeError } or { path: ..., expectInt: <integer> },
-                                     read as the runner's string-getter probe reads them (getter() below)
+                                     { path: ..., expectError: TypeError }, { path: ..., expectInt: <integer> }
+                                     or { path: ..., expectString: "<text>" }, read as the runner's
+                                     string-getter probe reads them (getter() below)
 
-    Each section is read only from its own top-level block, and the HOCON text is opaque.
-    Returns (document text, allowUnresolved, outcome, category, expected JSON or the getter paths).
-    The outcome is 'error', 'success' or 'kept' (success with isResolved: false)."""
+    With lightbend=True also: errorContains, which is not checked (error messages are out of scope,
+    docs/resolution-model.md §0); no errorAt, which lets the error come from parsing or from the resolve;
+    a resolved success without json (its tree is then the scenario's Lightbend-generated -expected.json);
+    and the typed getters expectDouble, expectArray and `probe: int` / `probe: double`
+    (docs/fixture-conventions.md "Typed number getters"). Those, and every other getter on a path they read,
+    are not checked: typed getters are out of scope (§0). The JSON and the error category still are. Every
+    other getter is compared with getter(), which reads the value the model holds there by its kind: a
+    number for expectInt, a string for expectString. DeferredResolutionRunner reads them with Lightbend's
+    getInt / getString, which also convert a string or a number; getter() is stricter, so a difference can
+    only fail the check, never pass it.
+
+    Each section is read only from its own top-level block, and the HOCON text is opaque. Sources or a
+    build the model does not run raise Unmodelled; any other shape outside the subset fails.
+    Returns a dict: doc, au (allowUnresolved), outcome ('error', 'success' or 'kept', a success with
+    isResolved: false), category (error), json (success; None if absent), getters [(path, 'kind: value')],
+    unchecked (the paths read by typed getters) and parse_error_ok (no errorAt)."""
     sections = scenario_sections(path)
-    if [x for x in sections.get('lightbendSkip', []) if x.strip()] != ['true']:
+    skip = [x for x in sections.get('lightbendSkip', []) if x.strip()]
+    if lightbend and skip:
+        fail('%s: a Lightbend-checked scenario must not be lightbendSkip' % path)
+    if not lightbend and skip != ['true']:
         fail('%s: a scenario with an .expectation.md must be lightbendSkip: true (otherwise its expected file comes from Lightbend)' % path)
     allowed = {'description', 'xref', 'lightbendSkip', 'sources', 'build', 'expect'}
     if set(sections) - allowed: fail('%s: sections %s are outside the modelled subset' % (path, sorted(set(sections) - allowed)))
     src = sections.get('sources', [''])[1:]
     ids = [l.strip()[:-1] for l in src if re.match(r'^  [A-Za-z0-9_]+:$', l)]
-    if len(ids) != 1: fail('%s: the model runs exactly one source, not %s' % (path, ids))
+    if len(ids) != 1: raise Unmodelled('the model runs exactly one source, not %s' % ids)
     keys = [(i, l.strip()) for i, l in enumerate(src) if re.match(r'^    [A-Za-z]+:', l)]
     if [k.split(':')[0] for _, k in keys] not in (['parseString'], ['parseString', 'parseOptions']):
-        fail('%s: the source must be parseString (with parseOptions at most)' % path)
+        raise Unmodelled('the source must be parseString (with parseOptions at most), not %s' % [k.split(':')[0] for _, k in keys])
     if keys[0][1] not in ('parseString: |', 'parseString: |-'): fail('%s: parseString must be a | block' % path)
     doc = '\n'.join(block_scalar(src, keys[0][0], 4)).strip('\n') + '\n'
-    if len(keys) == 2 and [l.strip() for l in block_scalar(src, keys[1][0], 4) if l.strip()] != ['resolveSubstitutions: false']:
-        fail('%s: parseOptions other than resolveSubstitutions: false are outside the modelled subset' % path)
+    opts = [l.strip() for l in block_scalar(src, keys[1][0], 4) if l.strip()] if len(keys) == 2 else []
+    # originDescription only names the source in error messages and origins: no value depends on it
+    if len(keys) == 2 and [o for o in opts if not re.fullmatch(r'originDescription: "[^"]*"', o)] != ['resolveSubstitutions: false']:
+        fail('%s: parseOptions other than resolveSubstitutions: false and originDescription are outside the modelled subset' % path)
     steps = []
     for l in sections.get('build', [''])[1:]:
         if not l.strip(): continue
@@ -193,7 +241,7 @@ def read_scenario(path):
             step[kv.group(1)] = kv.group(2)
         steps.append(step)
     if len(steps) != 2 or steps[0].get('op') != 'take' or steps[1].get('op') != 'resolve':
-        fail('%s: the model runs only the build `take` then `resolve`' % path)
+        raise Unmodelled('the model runs only the build `take` then `resolve`, not %s' % [st.get('op') for st in steps])
     take, res = steps
     if set(take) != {'op', 'source', 'as'} or take['source'] != ids[0] or take['as'] == 'result':
         fail('%s: `take` must take the source %r into an artifact other than `result`' % (path, ids[0]))
@@ -208,41 +256,62 @@ def read_scenario(path):
     exp = sections.get('expect', [''])[1:]
     fields = expect_fields(path, exp)
     outcome = fields.get('outcome', (0, None))[1]
+    r = {'doc': doc, 'au': au, 'outcome': outcome, 'category': None, 'json': None, 'getters': [], 'unchecked': [],
+         'parse_error_ok': False}
     if outcome == 'error':
-        if set(fields) - {'outcome', 'errorCategory', 'errorAt'}:
-            fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - {'outcome', 'errorCategory', 'errorAt'})))
-        if fields.get('errorAt', (0, None))[1] != '1':
-            fail('%s: errorAt must be 1 (the resolve step)' % path)
+        known = {'outcome', 'errorCategory', 'errorAt'} | ({'errorContains'} if lightbend else set())
+        if set(fields) - known:
+            fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - known)))
+        at = fields.get('errorAt', (0, None))[1]
+        if lightbend and at is None: r['parse_error_ok'] = True       # parseString or the resolve may raise it
+        elif at != '1': fail('%s: errorAt must be 1 (the resolve step)' % path)
         cat = fields.get('errorCategory', (0, None))[1]
         if cat not in ('NotResolved', 'ResolveError', 'TypeError', 'CycleError'):
             fail('%s: errorCategory %r is outside the modelled subset' % (path, cat))
-        return doc, au, 'error', cat
+        r['category'] = cat
+        return r
+    def getters(kinds):
+        out = []
+        if 'getter' not in fields: return out
+        i, head = fields['getter']
+        if head: fail('%s: expect.getter must be a block list' % path)
+        item_ind = None
+        for l in exp[i + 1:]:
+            if not l.strip() or l.strip().startswith('#'): continue        # YAML comments do not end the list
+            n = len(l) - len(l.lstrip(' '))
+            if n <= 2: break
+            if item_ind is None: item_ind = n
+            if n != item_ind: fail('%s: getter items are not aligned (%d and %d spaces)' % (path, item_ind, n))
+            g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_.]+)",\s+(probe: (?:int|double),\s+)?(expectError: (?:NotResolved|TypeError)'
+                             r'|expectInt:\s+-?[0-9]+|expectString:\s+"[^"\\]*"|expectDouble:\s+-?[0-9.]+|expectArray:\s+\[[^\]]*\]) \}', l.strip())
+            k = g and ('probe' if g.group(2) else g.group(3).split(':')[0])
+            if not g or k not in kinds:
+                fail('%s: getter %r is outside the modelled subset (%s)' % (path, l.strip(), ', '.join(kinds)))
+            v = g.group(3).split(':', 1)[1].strip()
+            out.append((g.group(1), 'probe' if k == 'probe' else '%s: %s' % (k, json.loads(v) if k == 'expectString' else v)))
+        if not out: fail('%s: expect.getter is empty' % path)
+        return out
+    plain = ('expectError', 'expectInt', 'expectString')
     if outcome == 'success' and fields.get('isResolved', (0, None))[1] == 'false':
         if not au: fail('%s: isResolved: false needs allowUnresolved: true' % path)
         if set(fields) - {'outcome', 'isResolved', 'getter'}:
             fail('%s: expect fields %s cannot be checked by the model' % (path, sorted(set(fields) - {'outcome', 'isResolved', 'getter'})))
-        paths = []
-        if 'getter' in fields:
-            i, head = fields['getter']
-            if head: fail('%s: expect.getter must be a block list' % path)
-            item_ind = None
-            for l in exp[i + 1:]:
-                if not l.strip() or l.strip().startswith('#'): continue        # YAML comments do not end the list
-                n = len(l) - len(l.lstrip(' '))
-                if n <= 2: break
-                if item_ind is None: item_ind = n
-                if n != item_ind: fail('%s: getter items are not aligned (%d and %d spaces)' % (path, item_ind, n))
-                g = re.fullmatch(r'- \{ path: "([A-Za-z0-9_.]+)", (expectError: (?:NotResolved|TypeError)|expectInt: -?[0-9]+) \}', l.strip())
-                if not g: fail('%s: getter %r is outside the modelled subset (expectError NotResolved or TypeError, or expectInt)' % (path, l.strip()))
-                paths.append((g.group(1), g.group(2)))
-            if not paths: fail('%s: expect.getter is empty' % path)
-        return doc, au, 'kept', paths
+        r['outcome'], r['getters'] = 'kept', getters(plain)
+        return r
     if outcome == 'success':
-        if set(fields) - {'outcome', 'json', 'isResolved'} or fields.get('isResolved', (0, 'true'))[1] != 'true':
-            fail('%s: a success scenario must be a resolved json (no getters, isResolved: true if given)' % path)
-        i, head = fields.get('json', (0, None))
-        if head not in ('|', '|-'): fail('%s: expect.json must be a | block' % path)
-        return doc, au, 'success', json.loads('\n'.join(block_scalar(exp, i, 2)))
+        if set(fields) - {'outcome', 'json', 'isResolved', 'getter'} or fields.get('isResolved', (0, 'true'))[1] != 'true':
+            fail('%s: a success scenario must be a resolved json with getters (isResolved: true if given)' % path)
+        if 'json' in fields:
+            i, head = fields['json']
+            if head not in ('|', '|-'): fail('%s: expect.json must be a | block' % path)
+            r['json'] = json.loads('\n'.join(block_scalar(exp, i, 2)))
+        elif not lightbend: fail('%s: expect.json is missing' % path)
+        gs = getters(plain + (('expectDouble', 'expectArray', 'probe') if lightbend else ()))
+        typed = {p for p, g in gs if g.split(':')[0] in ('expectDouble', 'expectArray', 'probe')}
+        r['getters'] = [(p, g) for p, g in gs if p not in typed]
+        r['unchecked'] = sorted(typed)
+        if r['json'] is None and not r['getters'] and not lightbend: fail('%s: nothing to check' % path)
+        return r
     fail('%s: outcome %r' % (path, outcome))
 
 
@@ -284,44 +353,62 @@ def getter(out, segs):
     return 'expectInt: %s' % x.v if x.kind == 'num' else 'expectString: %s' % x.v
 
 
-def check_scenario(path, rel):
-    doc, au, outcome, want = read_scenario(path)
+def check_scenario(path, rel, lightbend=False):
+    """The model must give the scenario's expectation (read_scenario). Returns False for a Lightbend
+    scenario whose sources or build the model does not run (Unmodelled), True when it was checked."""
+    try: sc = read_scenario(path, lightbend)
+    except Unmodelled as e:
+        if lightbend: return False
+        fail('%s: %s' % (rel, e))
+    doc, au, outcome = sc['doc'], sc['au'], sc['outcome']
     # The source must parse: an error then comes from the resolve step (errorAt 1), not from parseString.
+    # Without errorAt (Lightbend scenarios only), a type error while parsing is that error too.
     model.PHASE[0] = 'parse'; model.NOTES.clear(); del model.KEEP[:]
     try: root = model.parse_file(path, doc)
-    except (SyntaxError, model.HardError) as e:
+    except model.HardError as e:
+        if sc['parse_error_ok'] and category_matches(sc['category'], str(e)):
+            if model.NOTES: fail('%s: %s' % (rel, '; '.join(sorted(model.NOTES))))
+            print('OK (reference model, checked%s): %s -> the expectation in the scenario YAML (raised while parsing)'
+                  % (' against Lightbend' if lightbend else '', rel))
+            return True
         fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
-    if outcome == 'kept':
-        # The resolve must succeed and leave something unresolved (isResolved false), and each
-        # getter's root field must contain an unresolved value: a getter on it raises NotResolved
-        # (E12 decision 12: a path whose value, or any parent, contains one).
-        sys.setrecursionlimit(20000)                  # as run_file does
-        model.PHASE[0] = 'resolve'
-        R = model.Resolver(root, {}, True)
-        R.notes |= model.NOTES
-        try: out = R.resolve_obj(root, model.View(), None)
-        except model.HardError as e: fail('%s: the scenario expects success (isResolved: false), the model gives ERR %s' % (rel, e))
-        except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
-        if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
+    except SyntaxError as e:
+        fail('%s: the source does not parse in the model (%s); the resolve step would never run' % (rel, e))
+    sys.setrecursionlimit(20000)                      # as run_file does
+    model.PHASE[0] = 'resolve'
+    R = model.Resolver(root, {}, au)
+    R.notes |= model.NOTES
+    try: out, err = R.resolve_obj(root, model.View(), None), None
+    except model.HardError as e: out, err = None, str(e)
+    except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
+    if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))
+    if outcome == 'error':
+        if err is None or not category_matches(sc['category'], err):
+            fail('%s: the scenario expects error %s, the model gives %s' % (rel, sc['category'], 'ERR ' + err if err else 'a value'))
+    elif err is not None:
+        fail('%s: the scenario expects success, the model gives ERR %s' % (rel, err))
+    elif outcome == 'kept':
+        # The resolve must succeed and leave something unresolved (isResolved false); each getter is read
+        # as the runner's string-getter probe reads it (E12 decision 12 for an unresolved value).
         if all(model.field_resolved(f) for f in out.fields.values()):     # stops at the first unresolved field
             fail('%s: the scenario expects isResolved: false, the model resolves everything' % rel)
-        for p, expect in want:                                             # only the paths the getters name
-            got = getter(out, p.split('.'))
-            if got != expect:
-                fail('%s: the getter on %r expects %s, the model gives %s' % (rel, p, expect, got))
-        print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
-        return
-    result, notes = model.run_file(path, {}, au, text=doc)        # in memory: nothing is written
-    if notes: fail('%s: %s' % (rel, '; '.join(sorted(notes))))
-    if isinstance(result, str) and result.startswith(('ERR parse', 'ERR internal')):
-        fail('%s: the model cannot evaluate this case (%s); it is outside the modelled subset' % (rel, result))
-    if outcome == 'error':
-        ok = isinstance(result, str) and category_matches(want, result[len('ERR '):])
     else:
-        ok = not isinstance(result, str) and strict_json(result, rel) == json.dumps(want, sort_keys=True)
-    if not ok:
-        fail('%s: the scenario expects %s %s, the model gives %s' % (rel, outcome, want, result))
-    print('OK (reference model, checked): %s -> the expectation in the scenario YAML' % rel)
+        try: value = model.to_json(out)
+        except model.HardError as e: fail('%s: the scenario expects a resolved success, the model gives ERR %s' % (rel, e))
+        want = sc['json']
+        lb_json = os.path.join(EXPECTED, 'deferred-resolution', os.path.basename(path)[:-len('.yaml')] + '-expected.json')
+        if want is None and lightbend and os.path.exists(lb_json):     # the tree Lightbend wrote (check_scenario_json)
+            want = json.load(open(lb_json, encoding='utf-8'))
+        if want is not None and strict_json(value, rel) != json.dumps(want, sort_keys=True):
+            fail('%s: the scenario expects %s, the model gives %s' % (rel, json.dumps(want, sort_keys=True), strict_json(value, rel)))
+    for p, expect in sc['getters']:                                        # only the paths the getters name
+        got = getter(out, p.split('.'))
+        if got != expect:
+            fail('%s: the getter on %r expects %s, the model gives %s' % (rel, p, expect, got))
+    note = ' (the typed getters on %s are not checked, §0)' % ', '.join(repr(p) for p in sc['unchecked']) if sc['unchecked'] else ''
+    print('OK (reference model, checked%s): %s -> the expectation in the scenario YAML%s'
+          % (' against Lightbend' if lightbend else '', rel, note))
+    return True
 
 
 def check_lightbend_group(group, lightbend_listed):
@@ -329,12 +416,27 @@ def check_lightbend_group(group, lightbend_listed):
     the same JSON, or an error of the class its `.error` names. Any other layout of the group's files fails:
     a .conf without exactly one expected file, an expected file without its .conf. A case with an
     .expectation.md is the model's own (an o3co decision Lightbend does not share, such as E2-E4): main()
-    writes and checks it, and it is skipped here. Returns the number of cases checked."""
+    writes and checks it, and it is skipped here. A file that is only an include target is not a case either:
+    it is skipped when GenerateExpected does not list it, it has no expected file, and a case of the group
+    includes it (directly or through another target); any other unlisted .conf fails. Returns the number of
+    cases checked."""
     d = os.path.join(TESTDATA, group)
     if not os.path.isdir(d): fail('LIGHTBEND_CHECKED_GROUPS: %s is not a group under testdata/hocon/' % group)
-    confs = sorted(f[:-len('.conf')] for f in os.listdir(d) if f.endswith('.conf')
-                   and not os.path.exists(os.path.join(d, f[:-len('.conf')] + '.expectation.md')))
+    every = sorted(f[:-len('.conf')] for f in os.listdir(d) if f.endswith('.conf'))
+    cases = [c for c in every if '%s/%s.conf' % (group, c) in lightbend_listed or os.path.exists(os.path.join(d, c + '.expectation.md'))]
+    targets, todo = set(), list(cases)
+    while todo:                                       # the include targets reached from the cases
+        text = open(os.path.join(d, todo.pop() + '.conf'), encoding='utf-8').read()
+        # a commented-out include includes nothing; a # or // inside quotes can only drop an include, and its
+        # target then fails as an unlisted .conf, never hides
+        text = re.sub(r'(#|//).*', '', text)
+        for t in re.findall(r'\binclude\s+"([^"/]+)\.conf"', text):
+            if t in every and t not in cases and t not in targets: targets.add(t); todo.append(t)
     exp_dir = os.path.join(EXPECTED, group)
+    for t in sorted(targets):
+        if any(os.path.exists(os.path.join(exp_dir, t + x)) for x in ('-expected.json', '.error')):
+            fail('%s/%s.conf: an include target with an expected file (list it in GenerateExpected.java, or remove the file)' % (group, t))
+    confs = [c for c in every if c not in targets and not os.path.exists(os.path.join(d, c + '.expectation.md'))]
     for f in sorted(os.listdir(exp_dir)) if os.path.isdir(exp_dir) else []:
         m = re.match(r'^(.*?)(-expected\.json|\.error)$', f)
         if m and not os.path.exists(os.path.join(d, m.group(1) + '.conf')): fail('%s/%s: an expected file without its .conf' % (group, f))
@@ -429,6 +531,26 @@ def check_scenario_json():
     return compared, skipped
 
 
+def check_lightbend_scenarios():
+    """Every deferred-resolution scenario without lightbendSkip (its expect block holds Lightbend's result) that
+    the model runs must give that result; the ones it does not run are LIGHTBEND_UNRUN_SCENARIOS, exactly.
+    Returns the number checked."""
+    d = os.path.join(TESTDATA, 'deferred-resolution')
+    names = sorted(f[:-len('.yaml')] for f in os.listdir(d) if f.endswith('.yaml'))
+    lb = [n for n in names if not re.search(r'^lightbendSkip:\s*true\s*$', open(os.path.join(d, n + '.yaml'), encoding='utf-8').read(), re.M)]
+    for n in sorted(set(LIGHTBEND_UNRUN_SCENARIOS) - set(lb)):
+        fail('LIGHTBEND_UNRUN_SCENARIOS: %s is not a Lightbend deferred-resolution scenario' % n)
+    n_checked = 0
+    for n in lb:
+        rel = 'deferred-resolution/%s.yaml' % n
+        ran = check_scenario(os.path.join(d, n + '.yaml'), rel, lightbend=True)
+        if ran and n in LIGHTBEND_UNRUN_SCENARIOS: fail('%s: the model runs it; remove it from LIGHTBEND_UNRUN_SCENARIOS' % rel)
+        if not ran and n not in LIGHTBEND_UNRUN_SCENARIOS:
+            fail('%s: the model does not run its sources or build; add it to LIGHTBEND_UNRUN_SCENARIOS with the reason' % rel)
+        n_checked += ran
+    return n_checked
+
+
 def main():
     check = '--check' in sys.argv[1:]
     lightbend_listed = set(re.findall(r'"([^"]+\.conf)"', open(GENERATE_EXPECTED, encoding='utf-8').read()))
@@ -508,10 +630,11 @@ def main():
     # Only with --check: the Lightbend files come from `make generate`, which write mode must not depend on.
     lightbend_checked = sum(check_lightbend_group(g, lightbend_listed) for g in LIGHTBEND_CHECKED_GROUPS) if check else 0
     json_checked, json_yaml_only = check_scenario_json() if check else (0, 0)
+    lightbend_scenarios = check_lightbend_scenarios() if check else 0
     print('Done. %d expectation(s); %d written%s; %d scenario(s) checked; %d Lightbend case(s) checked; '
-          '%d scenario json(s) equal to Lightbend (%d lightbendSkip with the YAML json only).'
+          '%d scenario json(s) equal to Lightbend (%d lightbendSkip with the YAML json only); %d Lightbend scenario(s) checked.'
           % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios, lightbend_checked,
-             json_checked, json_yaml_only))
+             json_checked, json_yaml_only, lightbend_scenarios))
 
 
 if __name__ == '__main__':
