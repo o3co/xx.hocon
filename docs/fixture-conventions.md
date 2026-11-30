@@ -630,6 +630,15 @@ Per-impl conformance tests:
    - A getter assertion sets exactly one `expect…` key. Write `expectDouble` with a decimal point (`1.0`, not `1` or `1e3`: YAML 1.1 reads `1e3` as a string). `make generate` compares each getter expectation with Lightbend's result and reports a difference as `UNEXPECTED` (a `<name>-expected.UNEXPECTED` file, and `make generate` exits non-zero), so the YAML values are Lightbend's.
    - `outcome: error`: the build step at index `errorAt` (or any step if `errorAt` omitted) must raise an error mapped to `errorCategory`. `errorContains` is substring-matched against the error message.
 
+**Order: fixture faults before step errors.** A runner checks the fixture itself before it acts on a step error:
+the tree consistency of the Lightbend `-expected.json` against the YAML `expect.json`, and the other fixture faults
+above (no tree for a resolved success scenario, a YAML `json` with `isResolved: false`, an unknown key). Only then
+does it act on an error raised by a build step: compare it with an expected error, or accept it as a known gap.
+Otherwise a known gap of the step-error kind could absorb a fixture whose two trees disagree, and the fault would
+never surface. *Today all four implementations check after a step error. This affects no fixture, since
+`generate_model.py`'s scenario json check (`make generate-model-check`) already fails any disagreement on the
+fixtures themselves; each implementation adopts the order at its next runner change.*
+
 ### Generator behaviour (DeferredResolutionRunner)
 
 `generate/src/main/java/DeferredResolutionRunner.java` runs each `.yaml` through
