@@ -1,8 +1,9 @@
-# sibling-set/: the reference model's sibling set, published for the implementations
+# model-corpora/sibling-set/: the reference model's sibling set, published for the implementations
 
 **Generated, never edited.** `generate/reference-model/publish_corpora.py` writes these files from the pinned
 seeds of generate/reference-model/sibling_gate.py (docs/resolution-model.md §12); `make corpora-check` (also part of `make generate-model-check`) fails if any line differs
-from what it generates. The documents are the gate's own; the expected outcomes are the reference model's.
+from what it generates. It lives outside `testdata/hocon/` so that no existing `.conf` group runner reads it;
+an implementation fetches `testdata/model-corpora/` and runs it with a runner of its own. The documents are the gate's own; the expected outcomes are the reference model's.
 
 ## Files
 
@@ -12,7 +13,7 @@ from what it generates. The documents are the gate's own; the expected outcomes 
 ## Record
 
 ```
-{"name": ..., "family": ..., "document": "<HOCON text>", ["lbStatus": {...},] "strict": {...}, "allowUnresolved": {...}}
+{"name": ..., "family": ..., "document": "<HOCON text>", "lbStatus": {...}, "strict": {...}, "allowUnresolved": {...}}
 ```
 
 Keys keep the model's order: the order of a value's keys is an outcome (docs/resolution-model.md §8.3), so read
@@ -31,10 +32,18 @@ Resolve `document` as a single file with the system environment off, once in str
 - `getters` (allowUnresolved value): for each dotted path, what the string-getter probe gives
   (docs/fixture-conventions.md "Getter assertions"): `{"value": v}`, `{"error": "TypeError" | "NotResolved"}`
   or `{"missing": true}`.
-- `keptForm` (allowUnresolved value): the kept form, entry by entry (an object field that keeps several entries
-  is `{"$stack": [top first]}`; a kept substitution `{"$subst": "${a.b}"}`; a kept concatenation
-  `{"$concat": [...]}`; a key starting with `$` is written with one more `$`).
-- `keptWeight` (allowUnresolved value): its written-out weight (docs/resolution-model.md §10.3).
+- `keptForm` (allowUnresolved value): the kept form, entry by entry:
+  - an object field that keeps several entries is `{"$stack": [top first]}`;
+  - a merge stack kept as a value of its own (a list item, a concatenation piece, a field's one entry) is
+    `{"$merge": [top first]}`;
+  - a substitution kept unresolved is `{"$subst": "${a.b}"}`, a kept concatenation `{"$concat": [pieces]}`;
+  - a key that starts with `$` is written with one more `$`.
+- `keptWeight` (allowUnresolved value): its written-out weight (docs/resolution-model.md §10.3), which follows
+  from `keptForm`: a scalar 1 + ⌊UTF-8 bytes of its text / 16⌋; a list 1 + its items; an object 1 + its fields
+  (a field's `$stack` adds only its entries); `$merge` and `$concat` 1 + their entries or pieces; `$subst` 1.
+  One known exception, in the model: an object that a substitution returned (§5.5) is weighed as the object it
+  wraps, so where §5.5 replaced a child by a substitution, `keptWeight` counts the child's original entries
+  instead of the `$subst` that `keptForm` shows (35 published records). Compare `keptWeight` as published.
 
 The exact definitions are `plain()`, `canonical()` and `getter()` in generate/reference-model/sibling_gate.py.
 
