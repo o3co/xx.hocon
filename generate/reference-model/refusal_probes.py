@@ -15,6 +15,8 @@ Usage: python3 generate/reference-model/refusal_probes.py      (part of make gen
 import importlib.util, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURE = '@' + os.path.join(HERE, '..', '..', 'testdata', 'hocon') + os.sep   # a row that runs a file, not text
+DOC = os.path.join(HERE, 'refusal.conf')      # a text row is parsed as if it were this file (no such file exists)
 spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
 model = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(model)
@@ -43,6 +45,10 @@ REFUSES = [
     # an unterminated substitution (subst-tokenize st-err05) or triple-quoted string: each was a ValueError
     ('unterminated', 'x = ${foo\n', 'unterminated substitution'),       # st-err05
     ('unterminated', 'x = """foo\n', 'unterminated triple-quoted string'),   # was a ValueError from str.index
+    # include targets the model cannot parse, and a digit run past Python 3.11+'s int() limit (each was a crash)
+    ('include-cycle', FIXTURE + 'cycle.conf', 'include cycle'),           # was a RecursionError while parsing
+    ('include-dir', 'include ""\n', "include target '' is not a file"),  # the directory itself: IsADirectoryError
+    ('long-int', 'a = %s\n' % ('9' * 4301), "invalid float '%s' (E19)" % ('9' * 4301)),   # ValueError on 3.11+
     # refused before this script: ${X[]} and whitespace inside a key (S12.4)
     ('env-list', 'a = ${X[]}\n', '${X[]} list expansion is not modelled'),
     ('key-whitespace', 'a. b = 1\n', 'expected separator'),
@@ -65,18 +71,19 @@ READS = [
     ('empty-element', 'a."".b = 1\n', {'a': {'': {'b': 1}}}),           # pe07
     ('empty-element', 'x = 1\ny = ${?a."".b}\n', {'x': 1}),
     ('backtick', 'a = "x`y"\n', {'a': 'x`y'}),                          # uf04
+    ('long-int', 'a = %s1\n' % ('0' * 4301), {'a': 1}),                 # leading zeros are not significant digits
 ]
 
 
 def main():
     bad = 0
     for cls, doc, want in REFUSES + READS:
-        try: got, _ = model.run_file('refusal.conf', text=doc)
+        try: got, _ = model.run_file(doc[1:]) if doc.startswith('@') else model.run_file(DOC, text=doc)
         except Exception as e: got = 'CRASH %s: %s' % (type(e).__name__, e)   # a crash is never a refusal
         if isinstance(want, str): ok = isinstance(got, str) and got.startswith('ERR parse ' + want)
         else: ok = got == want
         bad += not ok
-        print('%-6s %-14s %-28s %s' % ('ok' if ok else 'WRONG', cls, json.dumps(doc)[:28], got if ok else '%s (want %s)' % (got, want)))
+        print('%-6s %-14s %-28s %s' % ('ok' if ok else 'WRONG', cls, json.dumps(os.path.basename(doc) if doc.startswith('@') else doc)[:28], str(got)[:150] if ok else '%s (want %s)' % (str(got)[:150], str(want)[:80])))
     if bad: sys.exit('refusal probes: %d of %d wrong' % (bad, len(REFUSES) + len(READS)))
     print('refusal probes: %d refused, %d read, all as expected' % (len(REFUSES), len(READS)))
 

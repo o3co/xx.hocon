@@ -386,8 +386,9 @@ def merge_obj(t, e):
 
 # ================================================================ parser (subset; §2.3 desugaring)
 class P:
-    def __init__(s, text, fname):
+    def __init__(s, text, fname, chain=()):
         s.t, s.i, s.fname, s.depth = text, 0, fname, 0
+        s.chain = chain                       # the files being parsed, outermost first (include cycles)
         s.deques = []                         # fields whose stack is a parse-time deque (freeze)
     def write(s, obj, k, top, path):
         """§2.2: stack(k) := fallback(top, stack(k)), in place: the parser owns every object and stack it
@@ -455,7 +456,11 @@ class P:
         full = os.path.join(os.path.dirname(s.fname), fn)
         if not os.path.exists(full):              # Lightbend ignores a missing non-required include
             NOTES.add('missing include target ' + fn); return
-        sub = parse_file(full)
+        # `include ""` names the including file's directory (Lightbend ignores it: not a file it can parse)
+        if not os.path.isfile(full): s.err('include target %r is not a file (not modelled)' % fn)
+        if os.path.realpath(full) in s.chain:     # Lightbend: a Parse error once includes nest 50 deep
+            s.err('include cycle: %s' % ' -> '.join([os.path.basename(f) for f in s.chain] + [fn]))
+        sub = parse_file(full, chain=s.chain)
         if s.depth > 0 and not resolved(sub): s.err('include with substitutions inside a list')
         if path: sub = relativize(sub, tuple(path))
         for k, f in sub.fields.items():
@@ -590,6 +595,7 @@ def finite(n):
     except OverflowError: return False
 
 NUM = re.compile(r'^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$')     # ASCII digits only
+INT_DIGITS = 4300                     # sys.int_info.default_max_str_digits on Python 3.11+
 
 # Lexing the model does not do (docs/resolution-model.md §0: the lexer is out of scope). Where its plain
 # reading of an unquoted token could differ from Lightbend's number lexing or reserved characters, it
@@ -624,7 +630,14 @@ def unquoted(t):
     if t == 'false': return Scalar('bool', False, t)
     if t == 'null': return Scalar('null', None, t)
     if NUM.match(t):
-        v = int(t) if re.fullmatch(r'-?[0-9]+', t) else float(t)        # 01 is 1 (leading-zero-value/)
+        # 01 is 1 (leading-zero-value/). An integer of more than INT_DIGITS significant digits is read as a
+        # float, which is infinite there and refused by E19 when it stands alone: int() would take Python
+        # 3.11+'s 4,300-digit limit for a crash (leading zeros count there), while 3.8-3.10 have none, so
+        # every version reads the same. int() only ever sees the significant digits.
+        if re.fullmatch(r'-?[0-9]+', t):
+            u = t.lstrip('-').lstrip('0') or '0'
+            v = (-int(u) if t[0] == '-' else int(u)) if len(u) <= INT_DIGITS else float(t)
+        else: v = float(t)
         return Scalar('num', v, t)
     return Scalar('str', t, t, False)
 
@@ -772,9 +785,12 @@ def relativize(v, prefix):             # §7.1 [LB relativized]
         return Obj({k: Field(k, [relativize(x, prefix) for x in f.stack], prefix + f.path) for k, f in v.fields.items()}, v.flag)
     return v
 
-def parse_file(fname, text=None):
-    """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`)."""
-    p = P(open(fname, encoding='utf-8', newline='').read() if text is None else text, fname)
+def parse_file(fname, text=None, chain=()):
+    """Parse a file, or `text` as if it were the file `fname` (includes resolve next to `fname`). `chain`: the
+    files whose includes lead here, so that an include cycle is a parse error, not a recursion."""
+    # a text document is not the file it is named after: only a file read from disk joins the chain
+    p = P(open(fname, encoding='utf-8', newline='').read() if text is None else text, fname,
+          chain + ((os.path.realpath(fname),) if text is None else ()))
     p.skip_ws(nl=True)
     if p.peek() == '{': p.i += 1; root = p.body((), '}')
     else: root = p.body((), '')
