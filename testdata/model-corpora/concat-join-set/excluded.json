@@ -1,0 +1,602 @@
+[
+ {
+  "name": "duplicate_0003",
+  "family": "duplicate",
+  "bytes": 265303
+ },
+ {
+  "name": "duplicate_0015",
+  "family": "duplicate",
+  "bytes": 265303
+ },
+ {
+  "name": "duplicate_0029",
+  "family": "duplicate",
+  "bytes": 16736
+ },
+ {
+  "name": "duplicate_0035",
+  "family": "duplicate",
+  "bytes": 18090
+ },
+ {
+  "name": "duplicate_0042",
+  "family": "duplicate",
+  "bytes": 58701
+ },
+ {
+  "name": "duplicate_0043",
+  "family": "duplicate",
+  "bytes": 18140
+ },
+ {
+  "name": "duplicate_0044",
+  "family": "duplicate",
+  "bytes": 2389048
+ },
+ {
+  "name": "duplicate_0053",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0057",
+  "family": "duplicate",
+  "bytes": 261835
+ },
+ {
+  "name": "duplicate_0069",
+  "family": "duplicate",
+  "bytes": 36610268
+ },
+ {
+  "name": "duplicate_0100",
+  "family": "duplicate",
+  "bytes": 265303
+ },
+ {
+  "name": "duplicate_0116",
+  "family": "duplicate",
+  "bytes": 2388973
+ },
+ {
+  "name": "duplicate_0148",
+  "family": "duplicate",
+  "bytes": 16736
+ },
+ {
+  "name": "duplicate_0174",
+  "family": "duplicate",
+  "bytes": 30393
+ },
+ {
+  "name": "duplicate_0186",
+  "family": "duplicate",
+  "bytes": 4191030
+ },
+ {
+  "name": "duplicate_0193",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0196",
+  "family": "duplicate",
+  "bytes": 4190955
+ },
+ {
+  "name": "duplicate_0209",
+  "family": "duplicate",
+  "bytes": 4190955
+ },
+ {
+  "name": "duplicate_0211",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0217",
+  "family": "duplicate",
+  "bytes": 4190955
+ },
+ {
+  "name": "duplicate_0218",
+  "family": "duplicate",
+  "bytes": 47643
+ },
+ {
+  "name": "duplicate_0219",
+  "family": "duplicate",
+  "bytes": 265303
+ },
+ {
+  "name": "duplicate_0221",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0222",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0243",
+  "family": "duplicate",
+  "bytes": 2388973
+ },
+ {
+  "name": "duplicate_0265",
+  "family": "duplicate",
+  "bytes": 58776
+ },
+ {
+  "name": "duplicate_0311",
+  "family": "duplicate",
+  "bytes": 2389048
+ },
+ {
+  "name": "duplicate_0319",
+  "family": "duplicate",
+  "bytes": 18070
+ },
+ {
+  "name": "duplicate_0320",
+  "family": "duplicate",
+  "bytes": 2389048
+ },
+ {
+  "name": "duplicate_0324",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0338",
+  "family": "duplicate",
+  "bytes": 265303
+ },
+ {
+  "name": "duplicate_0356",
+  "family": "duplicate",
+  "bytes": 18165
+ },
+ {
+  "name": "duplicate_0358",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0371",
+  "family": "duplicate",
+  "bytes": 2388973
+ },
+ {
+  "name": "duplicate_0384",
+  "family": "duplicate",
+  "bytes": 1463272
+ },
+ {
+  "name": "duplicate_0385",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0401",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0413",
+  "family": "duplicate",
+  "bytes": 18000
+ },
+ {
+  "name": "duplicate_0419",
+  "family": "duplicate",
+  "bytes": 2388973
+ },
+ {
+  "name": "duplicate_0427",
+  "family": "duplicate",
+  "bytes": 47802
+ },
+ {
+  "name": "duplicate_0430",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0443",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0446",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0454",
+  "family": "duplicate",
+  "bytes": 18145
+ },
+ {
+  "name": "duplicate_0464",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0502",
+  "family": "duplicate",
+  "bytes": 167877
+ },
+ {
+  "name": "duplicate_0511",
+  "family": "duplicate",
+  "bytes": 4190955
+ },
+ {
+  "name": "duplicate_0514",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0519",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0520",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0536",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0542",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0560",
+  "family": "duplicate",
+  "bytes": 4191030
+ },
+ {
+  "name": "duplicate_0586",
+  "family": "duplicate",
+  "bytes": 18090
+ },
+ {
+  "name": "duplicate_0587",
+  "family": "duplicate",
+  "bytes": 167877
+ },
+ {
+  "name": "duplicate_0618",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0641",
+  "family": "duplicate",
+  "bytes": 2389048
+ },
+ {
+  "name": "duplicate_0645",
+  "family": "duplicate",
+  "bytes": 18070
+ },
+ {
+  "name": "duplicate_0683",
+  "family": "duplicate",
+  "bytes": 4190955
+ },
+ {
+  "name": "duplicate_0703",
+  "family": "duplicate",
+  "bytes": 1463197
+ },
+ {
+  "name": "duplicate_0715",
+  "family": "duplicate",
+  "bytes": 18000
+ },
+ {
+  "name": "duplicate_0724",
+  "family": "duplicate",
+  "bytes": 4191030
+ },
+ {
+  "name": "duplicate_0741",
+  "family": "duplicate",
+  "bytes": 265303
+ },
+ {
+  "name": "duplicate_0743",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0779",
+  "family": "duplicate",
+  "bytes": 18090
+ },
+ {
+  "name": "duplicate_0788",
+  "family": "duplicate",
+  "bytes": 16736
+ },
+ {
+  "name": "duplicate_0789",
+  "family": "duplicate",
+  "bytes": 6042781
+ },
+ {
+  "name": "duplicate_0790",
+  "family": "duplicate",
+  "bytes": 261835
+ },
+ {
+  "name": "duplicate_0793",
+  "family": "duplicate",
+  "bytes": 4191030
+ },
+ {
+  "name": "duplicate_0816",
+  "family": "duplicate",
+  "bytes": 18070
+ },
+ {
+  "name": "duplicate_0822",
+  "family": "duplicate",
+  "bytes": 18070
+ },
+ {
+  "name": "duplicate_0825",
+  "family": "duplicate",
+  "bytes": 2388973
+ },
+ {
+  "name": "duplicate_0831",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0848",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0853",
+  "family": "duplicate",
+  "bytes": 18145
+ },
+ {
+  "name": "duplicate_0860",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0873",
+  "family": "duplicate",
+  "bytes": 265378
+ },
+ {
+  "name": "duplicate_0904",
+  "family": "duplicate",
+  "bytes": 18075
+ },
+ {
+  "name": "duplicate_0916",
+  "family": "duplicate",
+  "bytes": 18070
+ },
+ {
+  "name": "duplicate_0931",
+  "family": "duplicate",
+  "bytes": 29818
+ },
+ {
+  "name": "duplicate_0933",
+  "family": "duplicate",
+  "bytes": 30285
+ },
+ {
+  "name": "duplicate_0951",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0964",
+  "family": "duplicate",
+  "bytes": 18145
+ },
+ {
+  "name": "duplicate_0980",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "duplicate_0984",
+  "family": "duplicate",
+  "bytes": 29743
+ },
+ {
+  "name": "armed_0146",
+  "family": "armed",
+  "bytes": 53325
+ },
+ {
+  "name": "armed_0158",
+  "family": "armed",
+  "bytes": 20327
+ },
+ {
+  "name": "armed_0188",
+  "family": "armed",
+  "bytes": 16743
+ },
+ {
+  "name": "armed_0203",
+  "family": "armed",
+  "bytes": 18157
+ },
+ {
+  "name": "armed_0204",
+  "family": "armed",
+  "bytes": 18452
+ },
+ {
+  "name": "armed_0205",
+  "family": "armed",
+  "bytes": 49417
+ },
+ {
+  "name": "armed_0214",
+  "family": "armed",
+  "bytes": 25701
+ },
+ {
+  "name": "armed_0217",
+  "family": "armed",
+  "bytes": 33217
+ },
+ {
+  "name": "armed_0230",
+  "family": "armed",
+  "bytes": 18467
+ },
+ {
+  "name": "armed_0245",
+  "family": "armed",
+  "bytes": 18932
+ },
+ {
+  "name": "armed_0301",
+  "family": "armed",
+  "bytes": 19013
+ },
+ {
+  "name": "armed_0367",
+  "family": "armed",
+  "bytes": 19810
+ },
+ {
+  "name": "armed_0454",
+  "family": "armed",
+  "bytes": 18965
+ },
+ {
+  "name": "armed_0474",
+  "family": "armed",
+  "bytes": 19751
+ },
+ {
+  "name": "armed_0497",
+  "family": "armed",
+  "bytes": 19882
+ },
+ {
+  "name": "armed_0511",
+  "family": "armed",
+  "bytes": 19316
+ },
+ {
+  "name": "armed_0516",
+  "family": "armed",
+  "bytes": 18857
+ },
+ {
+  "name": "armed_0548",
+  "family": "armed",
+  "bytes": 24831
+ },
+ {
+  "name": "armed_0590",
+  "family": "armed",
+  "bytes": 32352
+ },
+ {
+  "name": "armed_0613",
+  "family": "armed",
+  "bytes": 18551
+ },
+ {
+  "name": "armed_0683",
+  "family": "armed",
+  "bytes": 19163
+ },
+ {
+  "name": "armed_0706",
+  "family": "armed",
+  "bytes": 22431
+ },
+ {
+  "name": "armed_0733",
+  "family": "armed",
+  "bytes": 24942
+ },
+ {
+  "name": "armed_0740",
+  "family": "armed",
+  "bytes": 31766
+ },
+ {
+  "name": "armed_0757",
+  "family": "armed",
+  "bytes": 18719
+ },
+ {
+  "name": "armed_0780",
+  "family": "armed",
+  "bytes": 19013
+ },
+ {
+  "name": "armed_0832",
+  "family": "armed",
+  "bytes": 30512
+ },
+ {
+  "name": "armed_0843",
+  "family": "armed",
+  "bytes": 16916
+ },
+ {
+  "name": "armed_0851",
+  "family": "armed",
+  "bytes": 34517
+ },
+ {
+  "name": "armed_0872",
+  "family": "armed",
+  "bytes": 18322
+ },
+ {
+  "name": "armed_0931",
+  "family": "armed",
+  "bytes": 24942
+ },
+ {
+  "name": "armed_0973",
+  "family": "armed",
+  "bytes": 18742
+ },
+ {
+  "name": "armed_0975",
+  "family": "armed",
+  "bytes": 34517
+ },
+ {
+  "name": "armed_0982",
+  "family": "armed",
+  "bytes": 19823
+ },
+ {
+  "name": "armed_0992",
+  "family": "armed",
+  "bytes": 31847
+ }
+]

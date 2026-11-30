@@ -331,15 +331,16 @@ def getter(out, segs):
 def canonical(v):
     """The kept form in a documented encoding (--dump `keptForm`): a scalar is itself; a list is its items;
     an object maps each key to its value, or to {"$stack": [entries, top first]} when the field keeps several
-    entries; a substitution kept unresolved is {"$subst": "${a.b}"}; a kept concatenation is
-    {"$concat": [pieces]}. A key that itself starts with "$" is written with one more "$" ("$stack" as
+    entries; a merge stack kept as a value of its own (a list item, a piece, a field's one entry) is
+    {"$merge": [entries, top first]}; a substitution kept unresolved is {"$subst": "${a.b}"}; a kept
+    concatenation is {"$concat": [pieces]}. A key that itself starts with "$" is written with one more "$" ("$stack" as
     "$$stack"), so it never reads as a marker. It is what §8.2 keeps and §10.3 weighs."""
     if isinstance(v, model.Scalar): return v.v
     if isinstance(v, model.Lst): return [canonical(i) for i in v.items]
     if isinstance(v, model.Obj):
         return {('$' + k if k.startswith('$') else k): canonical(f.stack[0]) if len(f.stack) == 1
                 else {'$stack': [canonical(x) for x in f.stack]} for k, f in v.fields.items()}
-    if isinstance(v, model.Partial): return {'$stack': [canonical(x) for x in v.stack]}
+    if isinstance(v, model.Partial): return {'$merge': [canonical(x) for x in v.stack]}
     if isinstance(v, model.Subst): return {'$subst': repr(v)}
     if isinstance(v, model.Unres):
         return canonical(v.src) if not v.pieces else {'$concat': [canonical(p) for p in v.pieces]}

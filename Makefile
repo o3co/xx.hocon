@@ -1,4 +1,4 @@
-.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate concat-join-gate limit-probes-quick refusal-probes sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
+.PHONY: generate generate-harvested generate-model generate-model-check sibling-gate concat-join-gate corpora-check limit-probes-quick refusal-probes sibling-lightbend sibling-lbstatus-check clean differential differential-corpus differential-adapters differential-fuzz
 
 generate:
 	cd generate && ./gradlew run
@@ -12,7 +12,7 @@ generate-harvested:
 generate-model:
 	python3 generate/reference-model/generate_model.py
 
-generate-model-check: sibling-gate concat-join-gate limit-probes-quick refusal-probes
+generate-model-check: sibling-gate concat-join-gate corpora-check limit-probes-quick refusal-probes
 	python3 generate/reference-model/generate_model.py --check
 
 # The sibling gate (docs/resolution-model.md §12): 11,075 generated documents in 13 families (ts#249's
@@ -30,6 +30,13 @@ sibling-gate:
 # change (9e4eac9, one nested overlay per join).
 concat-join-gate:
 	python3 generate/reference-model/concat_join_gate.py
+
+# The sibling set and the concatenation-join set published under testdata/model-corpora/sibling-set/ and
+# testdata/model-corpora/concat-join-set/ (docs/fixture-conventions.md "Model corpora"): fails if any published line or
+# exclusion list differs from what generate/reference-model/publish_corpora.py generates (streamed, peak RSS about 210 MB).
+# Regenerate with `python3 generate/reference-model/publish_corpora.py`.
+corpora-check:
+	python3 generate/reference-model/publish_corpora.py --check
 
 # lbStatus of the sibling documents against Lightbend 1.4.10 (needs a JVM; not part of generate-model-check;
 # `make sibling-lbstatus-check`, on request only, checks the committed labels against the committed Lightbend outcomes).
