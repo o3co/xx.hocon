@@ -1,4 +1,5 @@
 Exception class: com.typesafe.config.ConfigException$Parse
+Category: ParseError
 Message: ../testdata/harvested/pushcorn-hocon-parser/unicode-3.error/test.conf: 1: Expecting a value but got wrong token: '03"
 ' (Malformed hex digits after \u escape in string: '03"
 ') (if you intended '03"

@@ -1,2 +1,4 @@
 Exception class: com.typesafe.config.ConfigException$BugOrBroken
+Category: TypeError
+Category source: o3co reference model; Lightbend's category: none (Lightbend crashes (BugOrBroken) on `+=` onto a non-list (`vh = 3`); the model rejects it as a WrongType (see object-7/test.divergence.md))
 Message: tried to replace ConfigDelayedMerge(3,${?options.a.b.c.vh}[{"name":"dashboard"}]) which is not in [SimpleConfigObject({"vh":3,"vh":${?options.a.b.c.vh}[{"name":"dashboard"}]}), ConfigNull(null)]

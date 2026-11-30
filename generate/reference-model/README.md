@@ -97,8 +97,9 @@ The model does not wrap a §5.5 substituted object again when a substitution ret
 What the generator writes:
 
 - **Error results:** a `.error` sidecar whose `Exception class:` line names the reference model
-  instead of a Lightbend class. Conformance runners only check that the case errors
-  (see [`docs/fixture-conventions.md`](../../docs/fixture-conventions.md)).
+  instead of a Lightbend class, and whose `Category:` is the category of the model's error. Conformance
+  runners check that the case fails with that category
+  (see [`docs/fixture-conventions.md`](../../docs/fixture-conventions.md) "Sidecar format").
 
 ## Keeping it honest
 

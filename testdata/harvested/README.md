@@ -29,7 +29,9 @@ expected/harvested/<source>/         generated expected outputs (do not edit)
   disabled) and auto-classifies:
   - resolves cleanly → `expected/harvested/<source>/<name>-expected.json`
   - throws → `expected/harvested/<source>/<name>.error` sidecar
-    (`Exception class:` / `Message:`, same format as the spec corpus)
+    (`Exception class:` / `Category:` / `Message:`, same format as the spec corpus;
+    where Lightbend crashes, the category is the reference model's, see
+    `docs/fixture-conventions.md` "Sidecar format")
 - **Roots vs companions.** Every `*.conf` in a source directory is a fixture
   root unless listed in that directory's `companions.txt` (include targets,
   cycle-chain members). Non-`.conf` files are never roots.

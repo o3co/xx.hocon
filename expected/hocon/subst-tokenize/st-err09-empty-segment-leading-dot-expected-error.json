@@ -1,5 +1,6 @@
 {
   "error": true,
   "type": "BadPath",
+  "category": "ParseError",
   "message": "../testdata/hocon/subst-tokenize/st-err09-empty-segment-leading-dot.conf: 1: path has a leading, trailing, or two adjacent period '.' (use quoted \"\" empty string if you want an empty element)"
 }

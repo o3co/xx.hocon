@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$WrongType
+Category: TypeError
 Message: ../testdata/hocon/concat-errors/ce01-array-plus-object.conf: 1: Cannot concatenate object or list with a non-object-or-list, SimpleConfigList([1]) and SimpleConfigObject({"b":2}) are not compatible

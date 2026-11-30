@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Category: ResolveError
 Message: ../testdata/hocon/subst-removed-target/rq14-inner.conf: 1: Could not resolve substitution to a value: ${common.x.y}

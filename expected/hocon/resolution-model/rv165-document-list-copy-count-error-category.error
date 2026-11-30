@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Category: ResolveError
 Message: ../testdata/hocon/resolution-model/rv165-document-list-copy-count-error-category.conf: 4: Could not resolve substitution to a value: ${m}

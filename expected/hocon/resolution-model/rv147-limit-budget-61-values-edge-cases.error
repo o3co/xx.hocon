@@ -1,2 +1,3 @@
 Exception class: o3co reference model (generate/reference-model, not Lightbend)
+Category: ResolutionLimit
 Message: ResolutionLimit: resolution limit exceeded after a cycle break: more than 610000 weight units built (C[${s}, ${s}])

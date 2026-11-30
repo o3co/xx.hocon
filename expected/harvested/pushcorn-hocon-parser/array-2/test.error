@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$UnresolvedSubstitution
+Category: ResolveError
 Message: ../testdata/harvested/pushcorn-hocon-parser/array-2/test.conf: 6: Could not resolve substitution to a value: ${b.0}

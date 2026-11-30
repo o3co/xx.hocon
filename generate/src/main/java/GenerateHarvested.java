@@ -30,6 +30,7 @@ public class GenerateHarvested {
 
         int jsonCount = 0;
         int errorCount = 0;
+        List<String> failures = new ArrayList<>();
         int companionCount = 0;
 
         List<Path> sourceDirs;
@@ -102,8 +103,14 @@ public class GenerateHarvested {
                             + "changed behaviour and the divergence doc is stale.");
                     }
                 } else {
-                    String sidecar = "Exception class: " + caught.getClass().getName() + "\n"
-                                   + "Message: " + caught.getMessage() + "\n";
+                    String sidecar;
+                    try {
+                        sidecar = ErrorCategory.sidecar("harvested/" + source + "/" + name, caught);
+                    } catch (IllegalStateException bad) {
+                        System.err.println("  FAILED: " + bad.getMessage());
+                        failures.add(source + "/" + name);
+                        continue;
+                    }
                     Path outPath = outDir.resolve(stem + ".error");
                     Files.createDirectories(outPath.getParent());
                     Files.writeString(outPath, sidecar);
@@ -116,6 +123,10 @@ public class GenerateHarvested {
         System.out.println();
         System.out.printf("Done. Success fixtures: %d, error fixtures: %d, companions: %d%n",
             jsonCount, errorCount, companionCount);
+        if (!failures.isEmpty()) {
+            System.err.println("FAILED: " + String.join(", ", failures));
+            System.exit(1);
+        }
     }
 
     /**

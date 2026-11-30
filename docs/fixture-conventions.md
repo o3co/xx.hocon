@@ -51,9 +51,13 @@ Format:
 {
   "error": true,
   "type": "<SimpleClassName>",
+  "category": "<error category>",
   "message": "<exception message>"
 }
 ```
+
+`category` is the error category of the `.error` sidecar's `Category` line below, from the same mapping, and
+runners assert it the same way.
 
 Used by legacy fixture groups (`cycle.conf`, `test13-reference-bad-substitutions.conf`,
 `subst-tokenize/st-err*.conf`). New groups should use the `.error` sidecar
@@ -208,6 +212,8 @@ expected/hocon/<group>/<name>.error
 
 ```text
 Exception class: <fully-qualified Java exception class name>
+Category: <error category>
+Category source: <only where the category is the reference model's, see below>
 Message: <exception message verbatim>
 ```
 
@@ -215,19 +221,59 @@ Example (`ce01-array-plus-object.error`):
 
 ```text
 Exception class: com.typesafe.config.ConfigException$WrongType
+Category: TypeError
 Message: ../testdata/hocon/concat-errors/ce01-array-plus-object.conf: 1: Cannot concatenate object or list with a non-object-or-list, SimpleConfigList([1]) and SimpleConfigObject({"b":2}) are not compatible
 ```
 
 > **Note**: the `../testdata/...` prefix in `Message` is an artifact of the generator's working directory (`generate/` is the gradle cwd; `testdataDir = Path.of("../testdata/hocon")` is relative to that). Conformance tests MUST NOT depend on this prefix — per §Semantics below, message content is not asserted at all.
 
+**`Category`** is one of the error categories of [resolution-model.md §0](resolution-model.md#0-how-to-read-this-document),
+spelled as the deferred-resolution scenarios spell `errorCategory`: `CycleError`, `ResolveError`, `TypeError`
+(Lightbend's WrongType), `NotResolved`, `ResolutionLimit` (§10.3) or `ParseError`. Every `.error` sidecar has
+one, in the corpus and in the harvested corpus. The generators take it from Lightbend's exception through
+`generate/src/main/java/ErrorCategory.java`, the one Lightbend-to-category mapping in xx.hocon:
+
+| Category | Lightbend 1.4.10 exception |
+| --- | --- |
+| `ParseError` | `ConfigException.Parse`, `BadPath`, `IO`: failures while loading, a missing required include and an include cycle among them |
+| `CycleError` | `ConfigException.UnresolvedSubstitution` whose message (after the origin) says `was part of a cycle` |
+| `ResolveError` | any other `ConfigException.UnresolvedSubstitution` |
+| `NotResolved` | `ConfigException.NotResolved` |
+| `TypeError` | `ConfigException.WrongType` |
+
+Any other exception has no category, and nothing falls back to one. A model-written `.error`
+([Resolution-model fixtures](#resolution-model-fixtures)) takes the category of the model's error.
+
+**`Category source`** is present only where the category is the reference model's instead of Lightbend's.
+The model is the contract (resolution-model §0), and there are two such cases: Lightbend's exception has no
+category (it crashes with `BugOrBroken`), or Lightbend gives the other of a pair it does not reliably tell
+apart (a cycle, an unresolved substitution, NotResolved: lbStatus `agrees-except-category`). The line says
+which category Lightbend gives and why:
+
+```text
+Category source: o3co reference model; Lightbend's category: ResolveError (agrees-except-category: …)
+```
+
+These cases are listed, each with its reason, in `ErrorCategory.MODEL_CATEGORIES`. `make generate` and
+`make generate-harvested` refuse an entry whose category is Lightbend's own and a fixture with no category, and
+`make generate-model-check` fails unless the model gives each listed category and the sidecars with a
+`Category source` line are exactly the list. Today there are three: `resolution-model/rv095-rv-xd1`
+(CycleError, Lightbend ResolveError) and the harvested `pushcorn-hocon-parser/object-6.error/test` and
+`object-7/test` (TypeError, Lightbend crashes).
+
 #### Semantics for conformance test runners
 
 - **Existence** of `<name>.error` is the signal: the fixture is expected to
   fail.
-- Conformance tests MUST assert that parse/resolve raises any `HoconError` (or
-  per-impl equivalent). No exact message matching is required or expected.
-- The sidecar content is for traceability (human reference to Lightbend's
-  actual error), not for cross-impl assertion.
+- Conformance tests MUST assert that parse/resolve raises an error of the sidecar's **`Category`**. Each
+  implementation maps its own errors to the categories in one place, shared by all of its runners, and
+  compares the category exactly. An error that maps to no category matches none. A sidecar without a
+  `Category` line, or with an unknown one, is a fault of the fixture, not a gap of the implementation.
+- A real difference is a typed known gap of that implementation (the category wanted and the one given),
+  never a category collapsed into another or an accepted list of fixtures.
+- The message is not asserted. The `Exception class` and `Message` lines are for traceability.
+- *Each implementation adopts the category assertion in its companion PR to xx.hocon#153. Until then its
+  runners assert only that an error is raised.*
 
 #### Generator behaviour
 
@@ -720,14 +766,16 @@ that outcome.
 - `make generate-model-check` fails if any model-written file is out of date, or if a model-written `.error`
   is left over from a case that no longer has a sidecar.
 - Its error expectations use the ordinary `.error` sidecar. The `Exception class:` line is
-  `o3co reference model (generate/reference-model, not Lightbend)`. Runners treat it like any `.error`
-  file: the case must error, and the message is not asserted.
+  `o3co reference model (generate/reference-model, not Lightbend)`, and `Category:` is the category of the
+  model's error. Runners treat it like any `.error` file: the case must fail with that category, and the
+  message is not asserted.
 
 ### Runner contract
 
 - **lightbend** and **E23 / o3co** cases are asserted like every other `.conf` fixture: `-expected.json`
-  equality, or any error for `.error`. An `o3co-limit` `.error` case should also be asserted, in the
-  implementation's own tests, to fail with its resolution-limit error (resolution-model §10.3), not with another one.
+  equality, or an error of the sidecar's `Category` for `.error`. An `o3co-limit` `.error` case has
+  `Category: ResolutionLimit`: it must fail with the implementation's resolution-limit error (resolution-model
+  §10.3), not with another one.
 - `*-inner.conf` files are include targets, not cases.
 - The group is in `HERMETIC_NO_ENV_GROUPS`. Cases that need an environment variable set (the own-path env
   fallback of resolution-model §4.4, J5) are per-impl tests.

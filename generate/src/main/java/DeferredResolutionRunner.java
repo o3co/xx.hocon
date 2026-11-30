@@ -22,12 +22,8 @@ import java.io.*;
  *
  * Scenario YAML schema is defined in testdata/hocon/deferred-resolution/README.md.
  *
- * Error category mapping (cross-impl canonical categories):
- *   ParseError   ← ConfigException.Parse
- *   ResolveError ← ConfigException.UnresolvedSubstitution (no cycle in message)
- *   CycleError   ← ConfigException.UnresolvedSubstitution (message contains "cycle"/"circular")
- *   NotResolved  ← ConfigException.NotResolved
- *   TypeError    ← ConfigException.WrongType
+ * Error categories come from {@link ErrorCategory}, the one Lightbend → category mapping. An exception
+ * with no category is written as {@code Unmapped(<SimpleClassName>)}, which equals no fixture category.
  */
 public class DeferredResolutionRunner {
 
@@ -460,7 +456,7 @@ public class DeferredResolutionRunner {
 
     private static Result buildErrorResult(Exception ex, int errorStepIndex, Integer expectedErrorAt,
                                            Map<String, Object> expect, Path yamlFile) {
-        String category = mapExceptionToCategory(ex);
+        String category = ErrorCategory.label(ex);
         String expectedCategory = (String) expect.get("errorCategory");
 
         // Lightbend = ground truth. Mismatches are fixture-authoring errors (not WARN — hard-fail).
@@ -558,7 +554,7 @@ public class DeferredResolutionRunner {
             try {
                 result = String.valueOf(cfg.getInt(path));
             } catch (ConfigException e) {
-                result = "ERROR: " + mapExceptionToCategory(e);
+                result = "ERROR: " + ErrorCategory.label(e);
             }
         } else if (g.containsKey("expectDouble")) {
             label = path + " [getDouble]";
@@ -567,14 +563,14 @@ public class DeferredResolutionRunner {
             try {
                 result = String.valueOf(cfg.getDouble(path));
             } catch (ConfigException e) {
-                result = "ERROR: " + mapExceptionToCategory(e);
+                result = "ERROR: " + ErrorCategory.label(e);
             }
         } else if (g.containsKey("expectString")) {
             expected = String.valueOf(g.get("expectString"));
             try {
                 result = cfg.getString(path);
             } catch (ConfigException e) {
-                result = "ERROR: " + mapExceptionToCategory(e);
+                result = "ERROR: " + ErrorCategory.label(e);
             }
         } else if (g.containsKey("expectArray")) {
             expected = GSON.toJson(sortJsonElement(GSON.toJsonTree(g.get("expectArray"))));
@@ -586,7 +582,7 @@ public class DeferredResolutionRunner {
                 }
                 result = GSON.toJson(arr);
             } catch (ConfigException e) {
-                result = "ERROR: " + mapExceptionToCategory(e);
+                result = "ERROR: " + ErrorCategory.label(e);
             }
         } else if (g.containsKey("expectObject")) {
             expected = GSON.toJson(sortJsonElement(GSON.toJsonTree(g.get("expectObject"))));
@@ -594,7 +590,7 @@ public class DeferredResolutionRunner {
                 Config sub = cfg.getConfig(path);
                 result = GSON.toJson(sortJsonElement(configValueToJson(sub.root())));
             } catch (ConfigException e) {
-                result = "ERROR: " + mapExceptionToCategory(e);
+                result = "ERROR: " + ErrorCategory.label(e);
             }
         } else {
             String expectedErrCat = (String) g.get("expectError");
@@ -614,7 +610,7 @@ public class DeferredResolutionRunner {
                 }
                 result = "UNEXPECTED_SUCCESS";
             } catch (ConfigException e) {
-                result = "ERROR: " + mapExceptionToCategory(e);
+                result = "ERROR: " + ErrorCategory.label(e);
             }
         }
 
@@ -734,32 +730,6 @@ public class DeferredResolutionRunner {
         }
         // resolveSubstitutions is NOT a Lightbend ConfigParseOptions field — handled at call site
         return base;
-    }
-
-    static String mapExceptionToCategory(Exception ex) {
-        // Order matters: ConfigException.UnresolvedSubstitution extends ConfigException.Parse,
-        // and ConfigException.NotResolved may also extend Parse in some Lightbend versions.
-        // Check the most-specific types first.
-        if (ex instanceof ConfigException.UnresolvedSubstitution) {
-            String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase() : "";
-            if (msg.contains("cycle") || msg.contains("circular")) {
-                return "CycleError";
-            }
-            return "ResolveError";
-        } else if (ex instanceof ConfigException.NotResolved) {
-            return "NotResolved";
-        } else if (ex instanceof ConfigException.WrongType) {
-            return "TypeError";
-        } else if (ex instanceof ConfigException.Parse) {
-            return "ParseError";
-        } else {
-            // Fallback: check message for cycle hint even on other exception types
-            String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase() : "";
-            if (msg.contains("cycle") || msg.contains("circular")) {
-                return "CycleError";
-            }
-            return "ResolveError";
-        }
     }
 
     /** Returns the first non-empty line of a (possibly multiline) exception message. */

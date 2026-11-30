@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$Parse
+Category: ParseError
 Message: ../testdata/hocon/unquoted-forbidden/uf06-equals-in-value.conf: 1: Expecting end of input or a comma, got '=' (if you intended '=' to be part of a key or string value, try enclosing the key or value in double quotes, or you may be able to rename the file .properties rather than .conf)

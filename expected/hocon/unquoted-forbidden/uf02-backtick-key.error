@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$Parse
+Category: ParseError
 Message: ../testdata/hocon/unquoted-forbidden/uf02-backtick-key.conf: 1: expecting a close parentheses ')' here, not: '`' (Reserved character '`' is not allowed outside quotes)

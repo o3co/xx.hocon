@@ -59,12 +59,12 @@ LIGHTBEND_UNRUN_SCENARIOS = {
     'dr30-object-merge-barrier': 'two sources, withFallback (§8)',
     'dr31-nested-key-order-receiver-first': 'two sources, withFallback (§8)',
 }
-# The model's error text for each Lightbend exception class a checked group's `.error` may name.
-LB_ERROR_PREFIX = {
-    'com.typesafe.config.ConfigException$WrongType': 'WrongType:',
-    'com.typesafe.config.ConfigException$NotResolved': 'NotResolved:',
-    'com.typesafe.config.ConfigException$UnresolvedSubstitution': 'UnresolvedSubstitution:',
-}
+# The error categories of resolution-model §0, as the .error sidecars name them (`Category: <name>`).
+CATEGORIES = ('CycleError', 'ResolveError', 'TypeError', 'NotResolved', 'ResolutionLimit', 'ParseError')
+# The `Category source:` line of a sidecar whose category is the model's (ErrorCategory.sidecar): Lightbend's own
+# category (or none) and the entry's reason.
+MODEL_SOURCE = re.compile(r"^Category source: o3co reference model; Lightbend's category: (\w+) \((.+)\)$")
+ERROR_CATEGORY = os.path.join(ROOT, 'generate', 'src', 'main', 'java', 'ErrorCategory.java')
 
 spec = importlib.util.spec_from_file_location('resolution_model', os.path.join(HERE, 'resolution_model.py'))
 model = importlib.util.module_from_spec(spec)
@@ -111,6 +111,79 @@ def category_matches(category, message):
     if category == 'ResolveError':
         return message.startswith('UnresolvedSubstitution:') and 'part of a cycle' not in message
     return False
+
+
+def model_category(message):
+    """The §0 category of a model error message (the text after `ERR `), or None when it is none of them."""
+    for c in ('NotResolved', 'TypeError', 'CycleError', 'ResolveError'):
+        if category_matches(c, message): return c
+    if message.startswith('ResolutionLimit:'): return 'ResolutionLimit'
+    return None
+
+
+def read_error_sidecar(path):
+    """A .error sidecar (docs/fixture-conventions.md "Sidecar format") as (class, category, category source or
+    None). Fails unless its lines are `Exception class:`, `Category:` naming a §0 category, optionally
+    `Category source:`, then `Message:`."""
+    lines = open(path, encoding='utf-8').read().split('\n')
+    rel = os.path.relpath(path, ROOT)
+    if len(lines) < 3 or not lines[0].startswith('Exception class: '):
+        fail('%s: the first line is not "Exception class: "' % rel)
+    if not lines[1].startswith('Category: ') or lines[1][len('Category: '):] not in CATEGORIES:
+        fail('%s: the second line is not "Category: <one of %s>" (run make generate)' % (rel, ', '.join(CATEGORIES)))
+    source = lines[2] if lines[2].startswith('Category source: ') else None
+    if source is not None:
+        m = MODEL_SOURCE.match(source)
+        if not m or m.group(1) not in CATEGORIES + ('none',):
+            fail('%s: not a model category source line: %r' % (rel, source))
+        if m.group(1) == lines[1][len('Category: '):]:
+            fail('%s: the model\'s category is Lightbend\'s own (%s); remove its ErrorCategory.MODEL_CATEGORIES entry'
+                 % (rel, m.group(1)))
+    if not lines[3 if source else 2].startswith('Message: '):
+        fail('%s: no "Message: " line after the category' % rel)
+    return lines[0][len('Exception class: '):], lines[1][len('Category: '):], source
+
+
+def model_category_entries():
+    """ErrorCategory.MODEL_CATEGORIES as {fixture path under testdata/: category}."""
+    text = open(ERROR_CATEGORY, encoding='utf-8').read()
+    names = dict(re.findall(r'static final String (\w+) = "(\w+)";', text))
+    return {k: names[c] for k, c in re.findall(r'"((?:hocon|harvested)/[^"]+\.conf)", new ModelCategory\((\w+),', text)}
+
+
+def check_error_sidecars():
+    """Every expected error under expected/ names the §0 category runners assert: each `.error` sidecar (the
+    deferred-resolution `-expected.error` has its own format) and each legacy `-expected-error.json`. The
+    sidecars whose category is the reference model's are exactly the ErrorCategory.MODEL_CATEGORIES entries,
+    with the entry's category, which must be the model's for the case and not Lightbend's own (read_error_sidecar).
+    Returns (sidecars checked, model categories checked)."""
+    root, n, by_model = os.path.join(ROOT, 'expected'), 0, 0
+    entries, seen = model_category_entries(), {}
+    for dirpath, _, files in os.walk(root):
+        for f in sorted(files):
+            path = os.path.join(dirpath, f)
+            rel = os.path.relpath(path, ROOT)
+            if f.endswith('-expected-error.json'):
+                cat = json.load(open(path, encoding='utf-8')).get('category')
+                if cat not in CATEGORIES: fail('%s: "category" %r is not one of %s (run make generate)' % (rel, cat, ', '.join(CATEGORIES)))
+                n += 1
+            elif f.endswith('.error') and not f.endswith('-expected.error'):
+                _, cat, source = read_error_sidecar(path)
+                n += 1
+                if source is None: continue
+                fixture = os.path.relpath(path, root).replace(os.sep, '/')[:-len('.error')] + '.conf'
+                seen[fixture] = cat
+                conf = os.path.join(ROOT, 'testdata', fixture)
+                if not os.path.exists(conf): fail('%s: the category is the model\'s, but %s does not exist' % (rel, conf))
+                result, notes = model.run_file(conf)
+                got = model_category(result[len('ERR '):]) if isinstance(result, str) else None
+                if notes or got != cat:
+                    fail('%s: the sidecar gives the model\'s category %s, the model gives %s' % (rel, cat, result if got is None else got))
+                by_model += 1
+    if seen != entries:
+        fail('the sidecars with the model\'s category %s are not ErrorCategory.MODEL_CATEGORIES %s (run make generate '
+             'and make generate-harvested)' % (sorted(seen.items()), sorted(entries.items())))
+    return n, by_model
 
 
 def scenario_sections(path):
@@ -449,12 +522,10 @@ def check_lightbend_group(group, lightbend_listed):
             got = result if isinstance(result, str) else strict_json(result, rel)
             if got != want: fail('%s: Lightbend gives %s, the model gives %s' % (rel, want, got))
         else:
-            first = open(err_path, encoding='utf-8').readline().strip()
-            if not first.startswith('Exception class: '): fail('%s: %s does not start with "Exception class: "' % (rel, err_path))
-            cls = first[len('Exception class: '):]
-            if cls not in LB_ERROR_PREFIX: fail('%s: Lightbend error class %r has no model category' % (rel, cls))
-            if not (isinstance(result, str) and result.startswith('ERR ' + LB_ERROR_PREFIX[cls])):
-                fail('%s: Lightbend gives %s, the model gives %s' % (rel, cls, result))
+            cls, cat, _ = read_error_sidecar(err_path)
+            got = model_category(result[len('ERR '):]) if isinstance(result, str) else None
+            if got != cat:
+                fail('%s: Lightbend gives %s (%s), the model gives %s' % (rel, cat, cls, result if got is None else got))
         print('OK (reference model, checked against Lightbend): %s' % rel)
         n += 1
     return n
@@ -598,7 +669,10 @@ def main():
             text = value
         else:
             path, other = err_path, json_path
-            text = MARKER + '\nMessage: ' + value[len('ERR '):] + '\n'
+            message = value[len('ERR '):]
+            cat = model_category(message)
+            if cat is None: fail('%s/%s: the model\'s error %r has no category (resolution-model §0)' % (group, name, message))
+            text = MARKER + '\nCategory: ' + cat + '\nMessage: ' + message + '\n'
         owned.add(os.path.normpath(path))
         old = open(path, encoding='utf-8').read() if os.path.exists(path) else None
         if old != text or os.path.exists(other):
@@ -625,10 +699,12 @@ def main():
     lightbend_checked = sum(check_lightbend_group(g, lightbend_listed) for g in LIGHTBEND_CHECKED_GROUPS) if check else 0
     json_checked, json_yaml_only = check_scenario_json() if check else (0, 0)
     lightbend_scenarios = check_lightbend_scenarios() if check else 0
+    sidecars, sidecars_by_model = check_error_sidecars() if check else (0, 0)
     print('Done. %d expectation(s); %d written%s; %d scenario(s) checked; %d Lightbend case(s) checked; '
-          '%d scenario json(s) equal to Lightbend (%d lightbendSkip with the YAML json only); %d Lightbend scenario(s) checked.'
+          '%d scenario json(s) equal to Lightbend (%d lightbendSkip with the YAML json only); %d Lightbend scenario(s) checked; '
+          '%d expected error(s) with a category (%d of them the model\'s, checked).'
           % (len(planned), 0 if check else len(changed), ' (check)' if check else '', scenarios, lightbend_checked,
-             json_checked, json_yaml_only, lightbend_scenarios))
+             json_checked, json_yaml_only, lightbend_scenarios, sidecars, sidecars_by_model))
 
 
 if __name__ == '__main__':

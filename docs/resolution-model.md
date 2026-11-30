@@ -22,7 +22,7 @@ Every rule carries one tag:
 - **[E17]**, **[E12]**: other o3co conventions.
 - **[o3co]**: a decision made in this document where Lightbend gives no deterministic answer. Each one is listed in §11.
 
-"Must" is normative. Anything this document does not cover keeps the implementation's current behaviour. The lexer and token rules, typed getters, rendering, each implementation's error classes and error messages are out of scope, except the one error of §10.3, whose mapping and message §10.3 specifies. In scope are *which* inputs error and the **category** of the error reported, which is the first in §3.1 visit order when several fields fail. The categories are those of the deferred-resolution fixtures (CycleError, ResolveError, TypeError, which is Lightbend's WrongType, and NotResolved), §10.3's ResolutionLimit, and a parse error; each implementation maps its own classes onto them (§12).
+"Must" is normative. Anything this document does not cover keeps the implementation's current behaviour. The lexer and token rules, typed getters, rendering, each implementation's error classes and error messages are out of scope, except the one error of §10.3, whose mapping and message §10.3 specifies. In scope are *which* inputs error and the **category** of the error reported, which is the first in §3.1 visit order when several fields fail. The categories are those of the deferred-resolution fixtures (CycleError, ResolveError, TypeError, which is Lightbend's WrongType, and NotResolved), §10.3's ResolutionLimit, and a parse error; each implementation maps its own classes onto them (§12). The parse-error category covers load-time failures, including a missing required include.
 
 ## 1. Values
 

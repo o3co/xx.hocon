@@ -1,2 +1,3 @@
 Exception class: com.typesafe.config.ConfigException$Parse
+Category: ParseError
 Message: ../testdata/hocon/include-reservation/ir12-include-newline-arg.conf: 2: expecting include parameter to be quoted filename, file(), classpath(), or url(). No spaces are allowed before the open paren. Not expecting: 'foo.conf'

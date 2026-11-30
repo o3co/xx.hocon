@@ -1,2 +1,3 @@
 Exception class: o3co reference model (generate/reference-model, not Lightbend)
+Category: ResolveError
 Message: UnresolvedSubstitution: ${common.x.y} (resolved to nothing)
