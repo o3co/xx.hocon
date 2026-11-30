@@ -23,9 +23,9 @@ generate-model-check: sibling-gate concat-join-gate sibling-lbstatus-check limit
 sibling-gate:
 	python3 generate/reference-model/sibling_gate.py
 
-# §10.2 item 1: a concatenation's object joins build one overlay, folded join by join. 7,000 generated documents
-# in 7 families (precedence, look-backs, restrictions, kept forms, rule 0, a duplicate join, joins charged while
-# §10.3 is armed), each in both modes; every outcome (value, kept form, error text, §10.3 lookups and weight)
+# §10.2 item 1: a concatenation's object joins build one overlay, folded join by join. 8,000 generated documents
+# in 8 families (precedence, look-backs, restrictions, kept forms, rule 0, a duplicate join, joins charged while
+# §10.3 is armed, a flagged copy), each in both modes; every outcome (value, kept form, error text, §10.3 lookups and weight)
 # must equal the one pinned in generate/reference-model/concat-join-gate.json, pinned from the model before the
 # change (9e4eac9, one nested overlay per join).
 concat-join-gate:

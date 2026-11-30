@@ -450,7 +450,10 @@ def fallback(top, existing):
     return [t] + existing                                               # F7
 
 def flagged(t):
-    return Overlay(list(t.layers), True) if isinstance(t, Overlay) else Obj(t.fields, True)
+    if not isinstance(t, Overlay): return Obj(t.fields, True)
+    o = Overlay(list(t.layers), True)
+    o.chain = t.chain           # a concatenation's overlay keeps its join-by-join fold (§10.2 item 1)
+    return o
 
 def fold_into(st, nxt):
     """fallback(st, nxt) for a private list st: F3/F4 extend it in place (§10.2)."""
@@ -827,7 +830,7 @@ def numeric_object_to_list(o):
     return Lst(items)
 
 def join(builder, right, owned=None):  # §1.3 [LB ConfigConcatenation.join]
-    """`owned`: the ids of the overlays this concatenation built. While resolving, an object joined onto
+    """`owned`: the overlays this concatenation built (id -> overlay, so an id is never reused). While resolving, an object joined onto
     one of them is pushed on top of it in place, so the object joins of one concatenation build one overlay,
     as a walk's do (§10.2 item 1); fallback()'s F5 would nest one overlay per join."""
     left = builder[-1]
@@ -839,9 +842,9 @@ def join(builder, right, owned=None):  # §1.3 [LB ConfigConcatenation.join]
             else: right = conv
     if isinstance(left, Obj) and isinstance(right, Obj):
         if owned is not None and PHASE[0] == 'resolve' and not ignores(right):     # F5, as fallback() gives it
-            if isinstance(left, Overlay) and id(left) in owned: left.push_top(right)
+            if isinstance(left, Overlay) and owned.get(id(left)) is left: left.push_top(right)
             else:
-                ov = builder[-1] = Overlay(deque([right, left])); ov.chain = True; owned.add(id(ov))
+                ov = builder[-1] = Overlay(deque([right, left])); ov.chain = True; owned[id(ov)] = ov
             return
         st = fallback([right], [left])
         if len(st) != 1: raise HardError('internal: unresolved object concatenation')
@@ -855,7 +858,7 @@ def join(builder, right, owned=None):  # §1.3 [LB ConfigConcatenation.join]
     builder[-1] = Scalar('str', s1 + s2, None, True)
 
 def consolidate(pieces):
-    out, owned = [], set()
+    out, owned = [], {}
     for p in pieces:
         for q in (p.pieces if isinstance(p, Concat) else [p]):
             if not out: out.append(q)
@@ -1161,7 +1164,7 @@ class Resolver:
           the object to a list, and an unresolved merge has no keys to convert [LB ConfigConcatenation.join ->
           DefaultTransformer.java:83-93 keySet() -> ConfigDelayedMergeObject.java:195-202]."""
         run, prev, pending = [], None, False          # pending: prev is a pending merge (classified once)
-        owned = set()                                 # one overlay per run of object joins (§10.2 item 1)
+        owned = {}                                    # one overlay per run of object joins (§10.2 item 1)
         for x in out:
             if isinstance(x, (Unres, Partial)):
                 xp = pending_object(x)

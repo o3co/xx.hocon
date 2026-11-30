@@ -12,7 +12,9 @@ Families, each built to exercise one property the fold must keep (fixed seeds, g
 - `rule0`: §1.3 rule 0 conversions next to the joined objects;
 - `duplicate`: the same object joined twice (item 9's skip, judged per join: a flat fold differs here);
 - `armed`: rings of optional substitutions written twice whose values join objects, so the joins are
-  charged while §10.3's limits are armed.
+  charged while §10.3's limits are armed;
+- `flagged`: the joined result over a scalar, a list or a string (F6 copies a resolved object as flagged),
+  with the duplicate-join rings and readers into it.
 
 The outcome of a document in a mode is a digest of: the value with its key order, flags and every entry of
 every kept stack (or the full error text), and §10.3's lookups and weight. Usage:
@@ -63,6 +65,17 @@ def documents():
             if '${?a%d}' not in body: body = '${?a%d} ' + body
             lines = ['a%d = %s' % (j, body.replace('%d', str((j + 1) % n))) for j in range(n)]
             yield '%s_%04d' % (fam, i), '\n'.join(lines * 2) + '\n' + ('pad = [1, 1]\n' if rng.random() < 0.5 else '')
+    pieces = ['{k%d = 1}', '${?a%d}', '{y = ${?a%d}}', '{z = {w = %d}}']
+    for i in range(COUNT):
+        n = rng.randint(2, 4)
+        body = ' '.join(rng.choice(pieces) for _ in range(rng.randint(2, 5))) + ' ${?a%d}'
+        lines = ['a%d = %s' % (j, body.replace('%d', str((j + 1) % n))) for j in range(n)]
+        under = rng.choice(['5', '[1]', '"s"', '{}', 'true'])
+        b = ['b = ' + under, 'b = ' + body.replace('%d', '1')]
+        readers = rng.sample(['r1 = ${?b.y.k0}', 'r2 = ${?b.k1}', 'r3 = ${?b.y}', 'r4 = ${?b.z.w}'], rng.randint(0, 2))
+        doc = lines + b + readers
+        if rng.random() < 0.5: doc = doc[::-1] if rng.random() < 0.5 else readers + lines + b
+        yield 'flagged_%04d' % i, '\n'.join(doc) + '\n'
 
 
 def form(v):
@@ -93,9 +106,10 @@ def outcome(text, au):
 def main():
     got = {name: [outcome(doc, False), outcome(doc, True)] for name, doc in documents()}
     if '--write' in sys.argv[1:]:
-        json.dump(got, open(PINNED, 'w'), indent=0, sort_keys=True); open(PINNED, 'a').write('\n')
+        with open(PINNED, 'w') as f:
+            json.dump(got, f, indent=0, sort_keys=True); f.write('\n')
         print('concat-join gate: %d documents pinned' % len(got)); return
-    pinned = json.load(open(PINNED))
+    with open(PINNED) as f: pinned = json.load(f)
     if set(pinned) != set(got): sys.exit('concat-join gate: the document set changed (a generator change?)')
     bad = [(n, m) for n in sorted(got) for m in (0, 1) if got[n][m] != pinned[n][m]]
     for n, m in bad[:20]: print('concat-join gate: %s (%s) moved' % (n, 'allowUnresolved' if m else 'strict'), file=sys.stderr)
