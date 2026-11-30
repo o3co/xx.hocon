@@ -1020,7 +1020,7 @@ class Resolver:
     def weigh(s, v):
         """§10.3: the written-out weight of a resolved value, a shared part counted each time it appears;
         cached per instance and saturated just above B, so each instance is weighed once."""
-        while isinstance(v, Substituted): v = v.base   # §5.5 only clears flags: same weight, shared base
+        while isinstance(v, Substituted): v = v.base   # §10.3: a §5.5 result met directly weighs as its base
         k = id(v)
         if k in s.wcache: return s.wcache[k][0]
         w = own_weight(v)
