@@ -135,7 +135,17 @@ REPINS = [
     '263 outcomes (ts249 128, j10-document-list 39, i2-restricted-overlay 28, i7-carries 16, i6-overlay-keys 15, '
     'i5-patch 12, i9-self-fold 10, i3-look-back 9, i10-deep-path 3, i1-lazy-merge 2, i4-memo-journal 1); no strict '
     'outcome moves. Judged against Lightbend with its 52 renamings: stable +79 -2 (i7-carries_00367, '
-    'i10-deep-path_00273, stated), name-dependent +31 -6.',
+    'i10-deep-path_00273, stated), name-dependent +31 -6.',    '2026-11-30 (window step (b): E23 rule 1 replaces the interim innermost-reference rule, resolution-model §6.3): a '
+    're-entry goes out through the cycle\'s frames from the closing one, and the first optional one that is not a '
+    'self-reference answered by rule 0 is missing (a self re-entry is caught by its own optional frame); a cycle with '
+    'no such optional is a CycleError. 491 strict and 440 allowUnresolved outcomes (ts249 309 / 290, i4-memo-journal '
+    '36 / 35, i1-lazy-merge 27 / 27, i6-overlay-keys 25 / 16, i5-patch 23 / 16, i2-restricted-overlay 23 / 22, '
+    'i10-deep-path 22 / 21, j10-document-list 18 / 6, i7-carries 7 / 6, i9-self-fold 1 / 1). Strict: 381 CycleErrors '
+    'become values, 108 errors change category (CycleError -> ResolveError 87, -> TypeError 18, ResolveError -> '
+    'CycleError 3), 1 value becomes a CycleError, 1 value changes; allowUnresolved: 418 CycleErrors become values, '
+    '17 become TypeErrors, 4 values become CycleErrors, 1 value changes. Judged against Lightbend with its 52 '
+    'renamings: of the 381 strict values, 136 are where every Lightbend answer is an error (the scope E23 records, '
+    'approved 2026-11-29), 233 are one of Lightbend\'s answers and 12 neither (allowUnresolved: 418 = 132 + 274 + 12).',
 ]
 
 # Why each family's pin is what it is: the pinned (current) model against the round-2 model (7e50a01) and
