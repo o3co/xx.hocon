@@ -36,12 +36,24 @@ make go
 python3 driver.py
 ```
 
+The driver reads fixtures from this checkout. To measure against the corpus at
+another commit (the published snapshot uses the commit the o3co releases pin),
+export that commit's fixtures and point `XX_ROOT` at them:
+
+```bash
+mkdir /tmp/xx-corpus
+git -C .. archive <commit> expected testdata | tar -x -C /tmp/xx-corpus
+XX_ROOT=/tmp/xx-corpus python3 driver.py
+```
+
 ## Adapter contract
 
 An adapter is any executable that:
 
 1. takes one argument, the path to a `.conf` file;
-2. parses and fully resolves it, then prints the resulting config as JSON to
+2. loads it through the library's file-loading entry point where the library
+   has one (so `include` resolves relative to the file), parses and fully
+   resolves it, then prints the resulting config as JSON to
    stdout;
 3. exits non-zero with a message on stderr if parsing/resolution fails.
 

@@ -19,9 +19,9 @@ ts:
 rust:
 	cd rust-adapters && cargo build --release
 
+# o3co/py.hocon imports as `hocon` (same as the third-party dist) -> own venv
 py:
 	cd py-adapters && $(PYTHON) -m venv venv && ./venv/bin/pip install -q -r requirements.txt
-	# o3co/py.hocon imports as `hocon` (same as the third-party dist) -> own venv
 	cd py-adapters && $(PYTHON) -m venv venv-o3co && ./venv-o3co/bin/pip install -q -r requirements-o3co.txt
 
 ruby:

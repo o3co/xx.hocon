@@ -14,63 +14,71 @@ reference implementation). Two corpora are reported:
 - **Spec corpus (173)** — the o3co cross-impl fixtures under `testdata/hocon/<group>/`.
 - **Lightbend suite (16)** — the upstream Lightbend fixtures that carry a `-expected.json`.
 
-Measured **2026-10-16**, with all four o3co libraries at **v1.14.0**. Versions
-are pinned per row; re-run when a listed library releases a new version. Two
-third-party libraries released since the previous run (2026-07-15) and are
-measured at their new versions: gurkankaymak/hocon (1.2.23 → 1.4.0) and
-hocon-rs (0.1.3 → 0.2.0); every other third-party pin is unchanged because no
-newer release exists. The spec corpus grew from 134 to 173 fixtures since that
-run (the six empty-file fixtures, now folded in — see [Method](#method) — plus
-fixtures added since July), so the counts are not directly comparable with the
-July snapshot. Libraries are
-listed alphabetically within each language.
+Measured **2026-12-19**, with o3co ts.hocon at **v1.14.5** and go.hocon,
+rs.hocon and py.hocon at **v1.14.4**, against the fixture corpus at commit
+**`38d02ca`** (2026-10-17). That is the corpus commit all four of those o3co
+releases pin for their own conformance tests, so every library is measured
+against the fixtures the o3co releases were cut for. Results against the
+current `main` corpus are in [Results on the main corpus](#results-on-the-main-corpus).
+
+Versions are pinned per row; re-run when a listed library releases a new
+version. Since the previous run (2026-10-16, o3co v1.14.0, the same 173-fixture
+spec corpus) two third-party libraries released and are measured at their new
+versions: gurkankaymak/hocon (1.4.0 → 1.5.0) and @pushcorn/hocon-parser
+(1.3.1 → 1.3.3); every other third-party pin is unchanged because no newer
+release exists. The @o3co/ts.hocon and hocon-rs adapters now load the fixture
+by file path (see [Method](#method)), which changes their counts independently
+of any release. Libraries are listed alphabetically within each language.
 
 ## Go
 
-Snapshot of 2026-10-16.
+Snapshot of 2026-12-19.
 
 | Library | Version | Spec corpus (173) | Lightbend suite (16) |
 |---|---|---:|---:|
 | [go-akka/configuration](https://github.com/go-akka/configuration) | 2020-06-06 | 72 (41.6%) | 3/16 |
-| [gurkankaymak/hocon](https://github.com/gurkankaymak/hocon) | 1.4.0 | 90 (52.0%) | 8/16 |
-| [o3co/go.hocon](https://github.com/o3co/go.hocon) | 1.14.0 | 173 (100.0%) | 14/16 |
+| [gurkankaymak/hocon](https://github.com/gurkankaymak/hocon) | 1.5.0 | 123–124 (71.1–71.7%) | 12/16 |
+| [o3co/go.hocon](https://github.com/o3co/go.hocon) | 1.14.4 | 173 (100.0%) | 14/16 |
+
+gurkankaymak/hocon 1.5.0 is not deterministic: it resolves an object's keys in
+Go's randomized map order, so on the same input it sometimes reports a
+substitution cycle. On this corpus that happens for
+`self-ref-lookback/sr12-nested-external-ref-no-prior` (4 of 20 repeated runs),
+so its count is given as a range.
 
 ## TypeScript
 
-Snapshot of 2026-10-16.
+Snapshot of 2026-12-19.
 
 | Library | Version | Spec corpus (173) | Lightbend suite (16) |
 |---|---|---:|---:|
-| [@o3co/ts.hocon](https://github.com/o3co/ts.hocon) | 1.14.0 | 168 (97.1%) | 12/16 |
-| [@pushcorn/hocon-parser](https://www.npmjs.com/package/@pushcorn/hocon-parser) | 1.3.1 | 146 (84.4%) | 13/16 |
+| [@o3co/ts.hocon](https://github.com/o3co/ts.hocon) | 1.14.5 | 173 (100.0%) | 14/16 |
+| [@pushcorn/hocon-parser](https://www.npmjs.com/package/@pushcorn/hocon-parser) | 1.3.3 | 146 (84.4%) | 13/16 |
 | [hocon-parser](https://www.npmjs.com/package/hocon-parser) | 1.0.1 | 81 (46.8%) | 6/16 |
-
-On the Lightbend suite, @pushcorn/hocon-parser (13/16) scores above
-@o3co/ts.hocon (12/16).
 
 ## Rust
 
-Snapshot of 2026-10-16.
+Snapshot of 2026-12-19.
 
 | Library | Version | Spec corpus (173) | Lightbend suite (16) |
 |---|---|---:|---:|
 | [hocon (mockersf)](https://github.com/mockersf/hocon.rs) | 0.9.0 | 125 (72.3%) | 13/16 |
-| [hocon-parser (o3co/rs.hocon)](https://github.com/o3co/rs.hocon) | 1.14.0 | 173 (100.0%) | 14/16 |
-| [hocon-rs (mikai233)](https://github.com/mikai233/hocon-rs) | 0.2.0 | 114 (65.9%) | 10/16 |
+| [hocon-parser (o3co/rs.hocon)](https://github.com/o3co/rs.hocon) | 1.14.4 | 173 (100.0%) | 14/16 |
+| [hocon-rs (mikai233)](https://github.com/mikai233/hocon-rs) | 0.2.0 | 116 (67.1%) | 10/16 |
 
 ## Python
 
-Snapshot of 2026-10-16.
+Snapshot of 2026-12-19.
 
 | Library | Version | Spec corpus (173) | Lightbend suite (16) |
 |---|---|---:|---:|
 | [hocon](https://pypi.org/project/hocon/) | 0.3.0 | 128 (74.0%) | 8/16 |
-| [hocon-parser (o3co/py.hocon)](https://pypi.org/project/hocon-parser/) | 1.14.0 | 173 (100.0%) | 14/16 |
+| [hocon-parser (o3co/py.hocon)](https://pypi.org/project/hocon-parser/) | 1.14.4 | 173 (100.0%) | 14/16 |
 | [pyhocon](https://github.com/chimpler/pyhocon) | 0.3.63 | 129 (74.6%) | 8/16 |
 
 ## Ruby
 
-Snapshot of 2026-10-16.
+Snapshot of 2026-12-19.
 
 | Library | Version | Spec corpus (173) | Lightbend suite (16) |
 |---|---|---:|---:|
@@ -81,24 +89,64 @@ Snapshot of 2026-10-16.
 
 ## o3co fixture failures
 
-Fixtures an o3co library does not pass in this run:
+All four o3co libraries pass every spec-corpus fixture. Each fails only
+`test01` and `test03` in the Lightbend suite (the JVM system-property
+fixtures; see [Method](#method)).
 
-- **go.hocon, rs.hocon, py.hocon** — only `test01` and `test03` (the JVM
-  system-property fixtures; see [Method](#method)).
-- **ts.hocon** — `test01` and `test03`, plus seven `include` fixtures:
-  `file-include`, `test10` (Lightbend suite) and
-  `env-var-list/ev11-include-context`,
-  `env-var-list/ev12c-include-config-defined-wins`,
-  `include-env-fallback/iev01-env-unset-preserves-prior-default`,
-  `include-reservation/ir05-include-statement`,
-  `include-reservation/ir09-include-file-form` (spec corpus).
+## Results on the main corpus
+
+The same libraries, run on 2026-12-19 against the corpus on `main` at commit
+`e2c022c`. That corpus has 367 driven spec-corpus fixtures; the Lightbend-suite
+results are identical to the tables above.
+
+| Library | Version | Spec corpus (367) |
+|---|---|---:|
+| go-akka/configuration | 2020-06-06 | 81 (22.1%) |
+| gurkankaymak/hocon | 1.5.0 | 275–277 (74.9–75.5%) |
+| o3co/go.hocon | 1.14.4 | 275 (74.9%) |
+| @o3co/ts.hocon | 1.14.5 | 298 (81.2%) |
+| @pushcorn/hocon-parser | 1.3.3 | 296 (80.7%) |
+| hocon-parser (npm) | 1.0.1 | 109 (29.7%) |
+| hocon (mockersf) | 0.9.0 | 206 (56.1%) |
+| hocon-parser (o3co/rs.hocon) | 1.14.4 | 292 (79.6%) |
+| hocon-rs (mikai233) | 0.2.0 | 201 (54.8%) |
+| hocon (PyPI) | 0.3.0 | 222 (60.5%) |
+| hocon-parser (o3co/py.hocon) | 1.14.4 | 298 (81.2%) |
+| pyhocon | 0.3.63 | 223 (60.8%) |
+| hocon (puppetlabs) | 1.4.0 | 293 (79.8%) |
+
+The o3co libraries fail only fixtures that are newer than the releases
+measured: groups added after `38d02ca`, mostly for resolver behaviour that no
+o3co release implements yet, and one fixture whose expected output changed
+when the expected-value generator moved from Lightbend 1.4.9 to 1.4.10.
+
+| Fixtures failed | go.hocon | ts.hocon | rs.hocon | py.hocon |
+|---|---:|---:|---:|---:|
+| `resolution-model/` | 79 | 47 | 45 | 47 |
+| `include-optional-prior/` | 2 | 11 | 11 | 11 |
+| `subst-removed-target/` | 5 | 7 | 7 | 7 |
+| `stack-override/` | 3 | 2 | 2 | 2 |
+| `resolve-memo/` | 2 | 1 | 1 | 1 |
+| `whitespace-predicate/` | 0 | 0 | 8 | 0 |
+| `unquoted-starts/us63-negative-leading-dot` (1.4.10 output) | 1 | 1 | 1 | 1 |
+| **Total** | **92** | **69** | **75** | **69** |
+
+On this corpus gurkankaymak/hocon's nondeterminism also shows on
+`resolution-model/rv031-pye-11` (1 of 20 repeated runs), in addition to
+`self-ref-lookback/sr12-nested-external-ref-no-prior`.
 
 ## Method
 
 One adapter per library — a CLI that reads a `.conf` path and prints the
 resolved config as JSON to stdout — is driven over every fixture as an isolated
-subprocess, and the output is compared to the fixture's expected JSON. The same
-normalization is applied to every library:
+subprocess, and the output is compared to the fixture's expected JSON.
+
+Each adapter loads the fixture through the library's file-loading entry point
+where the library has one, so `include` statements resolve relative to the
+fixture's directory. Only hocon-parser (npm), which offers no file-loading
+entry point, is given the file's text.
+
+The same normalization is applied to every library:
 
 - Object key order is ignored; arrays are order-sensitive.
 - Numbers compare by value (`1` equals `1.0`); a JSON `string` is not equal to a
@@ -110,25 +158,24 @@ normalization is applied to every library:
 
 Corpus scope:
 
-- **Empty-file group (6 fixtures)** — `empty-file/ef01`–`ef06` are part of the
-  spec corpus from this run on. They were held out of the 2026-07-15 run
-  because the o3co releases measured then (v1.8.0) rejected an empty or
-  comment-only file, an S3.1 violation; Lightbend's `{}` is the correct spec
-  reading (see [E10](extra-spec-conventions.md#e10)), and all four o3co
-  libraries were fixed on 2026-07-23 (ts.hocon#153 / rs.hocon#146 /
-  go.hocon#155 / py.hocon#11). All four pass the group at v1.14.0.
 - **`.conf` inputs only** — the corpora contain every fixture whose input is a
-  `.conf` with a `-expected.json`. The 30 expected outputs whose input is a
+  `.conf` with a `-expected.json`. Expected outputs whose input is a
   `.properties` file (`properties-syntax/`, `properties-conflict/`) or an
   API-level `.yaml` scenario (`deferred-resolution/`) do not fit the
-  one-`.conf`-in, JSON-out adapter contract and are not driven.
+  one-`.conf`-in, JSON-out adapter contract and are not driven: 30 at
+  `38d02ca`, 42 on `main` at `e2c022c`.
+- **Lightbend-generated expected output only** — a fixture with a
+  `<name>.expectation.md` has its expected file written by the o3co reference
+  model rather than by Lightbend (see
+  [Resolution-model fixtures](fixture-conventions.md#resolution-model-fixtures)),
+  so it is not driven. There are none at `38d02ca`; 8 on `main` at `e2c022c`.
 - **JVM system-property fixtures** — `test01` and `test03` in the Lightbend
   suite reference `${?java.version}` / `${?user.home}`, which resolve only
   inside a JVM. They stay in the Lightbend-suite count, which is why that
   column tops out at 14/16 for a non-JVM parser.
 
-Run environment for this snapshot: Go 1.26.4, Rust 1.95.0, Node.js 26.0.0,
-Python 3.11.15, Ruby 2.6.10 (macOS, arm64). o3co/py.hocon has the same import
+Run environment for this snapshot: Go 1.27.1, Rust 1.94.1, Node.js 26.12.0,
+Python 3.12.14, Ruby 2.6.10 (macOS, arm64). o3co/py.hocon has the same import
 name (`hocon`) as the third-party `hocon` distribution, so the harness installs
 it into its own virtualenv.
 

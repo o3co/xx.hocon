@@ -9,11 +9,7 @@ fn main() {
         eprintln!("usage: mikai <conf-file>");
         exit(2);
     }
-    let src = match std::fs::read_to_string(&args[1]) {
-        Ok(s) => s,
-        Err(e) => { eprintln!("ERROR: {e}"); exit(1); }
-    };
-    match Config::parse_str::<serde_json::Value>(&src, None) {
+    match Config::parse_file::<serde_json::Value>(&args[1], None) {
         Ok(v) => println!("{}", serde_json::to_string(&v).unwrap()),
         Err(e) => { eprintln!("ERROR: {e:?}"); exit(1); }
     }

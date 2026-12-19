@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Cross-language HOCON conformance driver.
-Runs each library adapter over the xx.hocon success fixtures (Lightbend-generated
-expected JSON), normalizes output, and scores PASS / MISMATCH / ERROR / CRASH.
+Runs each library adapter over the xx.hocon success fixtures whose expected JSON
+is Lightbend-generated, normalizes output, and scores PASS / MISMATCH / ERROR /
+CRASH / TIMEOUT / BADJSON. A fixture with a `<name>.expectation.md` is skipped: its
+expected file is written by the o3co reference model, not by Lightbend.
 Splits results into two fairness layers: Lightbend upstream mirror vs o3co custom.
 """
 import json, os, subprocess, sys, collections
@@ -30,18 +32,18 @@ def ruby_ad():
     return lambda p: (["ruby", os.path.join(HB, "ruby-adapters", "adapter.rb"), p], HB, env)
 
 LIBS = [
-    ("go",     "o3co/go.hocon",            "1.14.0",  go_bin("o3co")),
-    ("go",     "gurkankaymak/hocon",       "1.4.0",   go_bin("gurkan")),
+    ("go",     "o3co/go.hocon",            "1.14.4",  go_bin("o3co")),
+    ("go",     "gurkankaymak/hocon",       "1.5.0",   go_bin("gurkan")),
     ("go",     "go-akka/configuration",    "20200606","goakka" ) ,
-    ("ts",     "@o3co/ts.hocon",           "1.14.0",  ts_ad("o3co")),
+    ("ts",     "@o3co/ts.hocon",           "1.14.5",  ts_ad("o3co")),
     ("ts",     "hocon-parser",             "1.0.1",   ts_ad("hocon-parser")),
-    ("ts",     "@pushcorn/hocon-parser",   "1.3.1",   ts_ad("pushcorn")),
-    ("rust",   "hocon-parser (o3co/rs.hocon)", "1.14.0",  rust_bin("o3co")),
+    ("ts",     "@pushcorn/hocon-parser",   "1.3.3",   ts_ad("pushcorn")),
+    ("rust",   "hocon-parser (o3co/rs.hocon)", "1.14.4",  rust_bin("o3co")),
     ("rust",   "hocon (mockersf)",         "0.9.0",   rust_bin("mockersf")),
     ("rust",   "hocon-rs (mikai233)",      "0.2.0",   rust_bin("mikai")),
     ("python", "pyhocon",                  "0.3.63",  py_ad("pyhocon")),
     ("python", "hocon",                    "0.3.0",   py_ad("hocon")),
-    ("python", "hocon-parser (o3co/py.hocon)", "1.14.0",  py_ad("o3co", "venv-o3co")),
+    ("python", "hocon-parser (o3co/py.hocon)", "1.14.4",  py_ad("o3co", "venv-o3co")),
     ("ruby",   "hocon (puppetlabs)",       "1.4.0",   ruby_ad()),
 ]
 # fix goakka tuple (needs builder)
@@ -83,6 +85,8 @@ def run():
             conf = os.path.join(CONF, base + ".conf")
             if not os.path.exists(conf):
                 continue
+            if os.path.exists(os.path.join(CONF, base + ".expectation.md")):
+                continue
             try:
                 exp = json.load(open(os.path.join(EXP, rel)))
             except Exception:
@@ -107,7 +111,8 @@ def run():
                         k, v = line.split("=", 1); base_env[k] = v
                 env = base_env
             try:
-                r = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, timeout=30, text=True)
+                r = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, timeout=30,
+                                   text=True, encoding="utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 cnt[layer]["TIMEOUT"] += 1; detail.append((base, "TIMEOUT")); continue
             crash = (r.returncode < 0) or ("panic:" in r.stderr.lower()) \
