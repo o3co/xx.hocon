@@ -19,16 +19,11 @@ rs.hocon and py.hocon at **v1.14.4**, against the fixture corpus at commit
 **`38d02ca`** (2026-10-17). That is the corpus commit all four of those o3co
 releases pin for their own conformance tests, so every library is measured
 against the fixtures the o3co releases were cut for. Results against the
-current `main` corpus are in [Results on the main corpus](#results-on-the-main-corpus).
+`main` corpus at commit `e2c022c` are in
+[Results on the main corpus](#results-on-the-main-corpus).
 
 Versions are pinned per row; re-run when a listed library releases a new
-version. Since the previous run (2026-10-16, o3co v1.14.0, the same 173-fixture
-spec corpus) two third-party libraries released and are measured at their new
-versions: gurkankaymak/hocon (1.4.0 → 1.5.0) and @pushcorn/hocon-parser
-(1.3.1 → 1.3.3); every other third-party pin is unchanged because no newer
-release exists. The @o3co/ts.hocon and hocon-rs adapters now load the fixture
-by file path (see [Method](#method)), which changes their counts independently
-of any release. Libraries are listed alphabetically within each language.
+version. Libraries are listed alphabetically within each language.
 
 ## Go
 
@@ -43,8 +38,8 @@ Snapshot of 2026-12-19.
 gurkankaymak/hocon 1.5.0 is not deterministic: it resolves an object's keys in
 Go's randomized map order, so on the same input it sometimes reports a
 substitution cycle. On this corpus that happens for
-`self-ref-lookback/sr12-nested-external-ref-no-prior` (4 of 20 repeated runs),
-so its count is given as a range.
+`self-ref-lookback/sr12-nested-external-ref-no-prior` (4 of 20 runs of that
+fixture alone), so its count is given as a range.
 
 ## TypeScript
 
@@ -89,8 +84,8 @@ Snapshot of 2026-12-19.
 
 ## o3co fixture failures
 
-All four o3co libraries pass every spec-corpus fixture. Each fails only
-`test01` and `test03` in the Lightbend suite (the JVM system-property
+On the pinned corpus (`38d02ca`), all four o3co libraries pass every
+spec-corpus fixture. Each fails only `test01` and `test03` in the Lightbend suite (the JVM system-property
 fixtures; see [Method](#method)).
 
 ## Results on the main corpus
@@ -132,7 +127,7 @@ when the expected-value generator moved from Lightbend 1.4.9 to 1.4.10.
 | **Total** | **92** | **69** | **75** | **69** |
 
 On this corpus gurkankaymak/hocon's nondeterminism also shows on
-`resolution-model/rv031-pye-11` (1 of 20 repeated runs), in addition to
+`resolution-model/rv031-pye-11` (1 of 20 runs of that fixture alone), in addition to
 `self-ref-lookback/sr12-nested-external-ref-no-prior`.
 
 ## Method
@@ -158,8 +153,8 @@ The same normalization is applied to every library:
 
 Corpus scope:
 
-- **`.conf` inputs only** — the corpora contain every fixture whose input is a
-  `.conf` with a `-expected.json`. Expected outputs whose input is a
+- **`.conf` inputs only** — subject to the next exclusion, the corpora contain
+  every fixture whose input is a `.conf` with a `-expected.json`. Expected outputs whose input is a
   `.properties` file (`properties-syntax/`, `properties-conflict/`) or an
   API-level `.yaml` scenario (`deferred-resolution/`) do not fit the
   one-`.conf`-in, JSON-out adapter contract and are not driven: 30 at
@@ -169,9 +164,9 @@ Corpus scope:
   model rather than by Lightbend (see
   [Resolution-model fixtures](fixture-conventions.md#resolution-model-fixtures)),
   so it is not driven. There are none at `38d02ca`; 8 on `main` at `e2c022c`.
-- **JVM system-property fixtures** — `test01` and `test03` in the Lightbend
-  suite reference `${?java.version}` / `${?user.home}`, which resolve only
-  inside a JVM. They stay in the Lightbend-suite count, which is why that
+- **JVM system-property fixtures** — `test01` in the Lightbend suite
+  references `${?java.version}` / `${?user.home}`, which resolve only inside a
+  JVM, and `test03` includes `test01`. They stay in the Lightbend-suite count, which is why that
   column tops out at 14/16 for a non-JVM parser.
 
 Run environment for this snapshot: Go 1.27.1, Rust 1.94.1, Node.js 26.12.0,

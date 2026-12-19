@@ -41,9 +41,9 @@ another commit (the published snapshot uses the commit the o3co releases pin),
 export that commit's fixtures and point `XX_ROOT` at them:
 
 ```bash
-mkdir /tmp/xx-corpus
-git -C .. archive <commit> expected testdata | tar -x -C /tmp/xx-corpus
-XX_ROOT=/tmp/xx-corpus python3 driver.py
+corpus=$(mktemp -d)
+git -C .. archive <commit> expected testdata | tar -x -C "$corpus"
+XX_ROOT="$corpus" python3 driver.py
 ```
 
 ## Adapter contract

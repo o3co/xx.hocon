@@ -88,7 +88,7 @@ def run():
             if os.path.exists(os.path.join(CONF, base + ".expectation.md")):
                 continue
             try:
-                exp = json.load(open(os.path.join(EXP, rel)))
+                exp = json.load(open(os.path.join(EXP, rel), encoding="utf-8"))
             except Exception:
                 continue
             fixtures.append((base, conf, exp))
@@ -105,7 +105,7 @@ def run():
             envfile = conf[:-5] + ".env"
             if os.path.exists(envfile):
                 base_env = dict(env) if env else dict(os.environ)
-                for line in open(envfile):
+                for line in open(envfile, encoding="utf-8"):
                     line = line.strip()
                     if line and "=" in line and not line.startswith("#"):
                         k, v = line.split("=", 1); base_env[k] = v
@@ -134,7 +134,8 @@ def run():
         up, o3 = cnt["up"], cnt["o3co"]
         upt = sum(up.values()); o3t = sum(o3.values())
         print(f"{name:30s} {ver:9s} up:{up['PASS']}/{upt} o3co:{o3['PASS']}/{o3t} "
-              f"[E:{up['ERROR']+o3['ERROR']} X:{up['CRASH']+o3['CRASH']} M:{up['MISMATCH']+o3['MISMATCH']}]")
+              f"[E:{up['ERROR']+o3['ERROR']} X:{up['CRASH']+o3['CRASH']} M:{up['MISMATCH']+o3['MISMATCH']} "
+              f"T:{up['TIMEOUT']+o3['TIMEOUT']} B:{up['BADJSON']+o3['BADJSON']}]")
     # write raw
     # per library: [lang, version, {layer: {outcome: count}}, [[fixture, outcome], ...non-PASS]]
     json.dump({n:(l,v,{k:dict(c) for k,c in cc.items()},d) for n,(l,v,cc,d) in results.items()},
