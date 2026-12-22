@@ -150,6 +150,13 @@ public class GenerateExpected {
         "quoted-control/qc10-del-c1-ok.conf",
         "quoted-control/qc11-triple-quoted-controls-ok.conf",
         "quoted-control/qc12-unquoted-controls-ok.conf",
+        // A backslash-u surrogate pair in a quoted string is one character (xx.hocon#134), in value,
+        // key and substitution-path position, adjacent pairs, and lowercase hex.
+        "unicode-escape/ue01-surrogate-pair-value.conf",
+        "unicode-escape/ue02-surrogate-pair-key.conf",
+        "unicode-escape/ue03-surrogate-pair-subst-path.conf",
+        "unicode-escape/ue04-surrogate-pairs-adjacent.conf",
+        "unicode-escape/ue05-surrogate-pair-lowercase.conf",
         // Whitespace predicate (xx.hocon#168): Lightbend's ConfigImplUtil.isWhitespace is exactly 29 code
         // points (docs/resolution-model.md §1.3). U+0085 (NEL) is not one of them: it is unquoted text
         // wherever it appears (E1), so a run ending in NEL keeps it (wp03-wp10). wp11-wp16 pin the other
