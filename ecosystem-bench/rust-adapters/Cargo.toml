@@ -5,8 +5,8 @@ edition = "2021"
 
 [dependencies]
 o3co-hocon = { package = "hocon-parser", version = "1.14.4", features = ["serde"] }
-# Without default features: url-support pulls reqwest 0.11 and rustls 0.21, and no
-# fixture uses include url(...), so the results are the same without them.
+# Without default features: the adapter uses none of them, and url-support would pull
+# reqwest 0.11 and rustls 0.21. No fixture uses include url(...).
 mockersf-hocon = { package = "hocon", version = "0.9.0", default-features = false }
 serde_json = "1"
 mikai-hocon = { version = "0.2.0", package = "hocon-rs" }
