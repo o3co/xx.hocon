@@ -139,7 +139,8 @@ subprocess, and the output is compared to the fixture's expected JSON.
 Each adapter loads the fixture through the library's file-loading entry point
 where the library has one, so `include` statements resolve relative to the
 fixture's directory. Only hocon-parser (npm), which offers no file-loading
-entry point, is given the file's text.
+entry point, is given the file's text. hocon (mockersf) is built without its default
+features, so it cannot load `include url(...)`; no fixture uses that form.
 
 The same normalization is applied to every library:
 
