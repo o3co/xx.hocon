@@ -271,6 +271,11 @@ public class GenerateExpected {
         "include-reservation/ir09-include-file-form.conf",
         "include-reservation/ir11-quoted-include-dotted.conf",
         "include-reservation/ir14-substitution-include-path.conf",
+        // Where an include ends (o3co/xx.hocon#129): what may follow it. The rejected
+        // forms are in SIDECAR_ERROR_CONFS. ie00-inner.conf is include-only.
+        "include-end/ie11-comma-then-field.conf",
+        "include-end/ie12-close-brace-then-field.conf",
+        "include-end/ie13-comment-then-field.conf",
         // S13a.13 self-ref look-back fixtures (cluster 3f). Per-impl bug (ts/rs/go produce
         // "foofoo" for `a = ${?a}foo` with no prior `a`; spec/Lightbend produce "foo").
         // All 10 positive fixtures are Lightbend-spec-conformant. sr05 (required no prior)
@@ -924,6 +929,18 @@ public class GenerateExpected {
         "include-reservation/ir10-include-plus-equals.conf",
         "include-reservation/ir12-include-newline-arg.conf",
         "include-reservation/ir13-include-object-body.conf",
+        // Where an include ends (o3co/xx.hocon#129): each `(` is closed, no `)` is left
+        // over, and a newline, `,`, `}` or the end of the document follows.
+        "include-end/ie01-required-unclosed.conf",
+        "include-end/ie02-required-unclosed-next-line.conf",
+        "include-end/ie03-file-unclosed.conf",
+        "include-end/ie04-required-file-one-close.conf",
+        "include-end/ie05-required-extra-close.conf",
+        "include-end/ie06-field-same-line.conf",
+        "include-end/ie07-field-same-line-no-space.conf",
+        "include-end/ie08-field-same-line-in-braces.conf",
+        "include-end/ie09-two-includes-same-line.conf",
+        "include-end/ie10-required-field-same-line.conf",
         // S13a.13 sr05: `a = ${a}foo` with no prior `a` — required self-ref to undefined
         // value. Lightbend throws UnresolvedSubstitution. Strict-spec impl behaviour is
         // identical: required substitution to no-prior is an error regardless of
