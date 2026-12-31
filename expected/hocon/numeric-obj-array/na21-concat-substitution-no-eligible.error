@@ -1,0 +1,3 @@
+Exception class: com.typesafe.config.ConfigException$WrongType
+Category: TypeError
+Message: ../testdata/hocon/numeric-obj-array/na21-concat-substitution-no-eligible.conf: 4: Cannot concatenate object or list with a non-object-or-list, SimpleConfigList(["x"]) and SimpleConfigObject({"foo":${v}}) are not compatible
