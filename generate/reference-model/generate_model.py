@@ -58,6 +58,9 @@ LIGHTBEND_UNRUN_SCENARIOS = {
     'dr29-empty-config-edges': 'two sources, withFallback (§8); one is fromMap',
     'dr30-object-merge-barrier': 'two sources, withFallback (§8)',
     'dr31-nested-key-order-receiver-first': 'two sources, withFallback (§8)',
+    'dr33-resolved-config-keeps-ignores-fallbacks': 'two sources, withFallback (§8)',
+    'dr34-resolved-config-keeps-unquoted-whitespace': 'two sources, withFallback (§8)',
+    'dr35-resolved-config-keeps-ignores-fallbacks-after-substitution': 'two sources, withFallback (§8)',
 }
 # The error categories of resolution-model §0, as the .error sidecars name them (`Category: <name>`).
 CATEGORIES = ('CycleError', 'ResolveError', 'TypeError', 'NotResolved', 'ResolutionLimit', 'ParseError')
