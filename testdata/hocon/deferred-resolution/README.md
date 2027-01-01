@@ -183,6 +183,9 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr30 | `dr30-object-merge-barrier.yaml` | success | Receiver-non-object blocks fallback-object |
 | dr31 | `dr31-nested-key-order-receiver-first.yaml` | success | Nested key order after withFallback: receiver's keys first (resolution-model §8.3); Lightbend agrees for these names |
 | dr32 | `dr32-nested-key-order-receiver-first-renamed.yaml` | success | dr31 with the names swapped; `lightbendSkip` (Lightbend orders by key hash) |
+| dr33 | `dr33-resolved-config-keeps-ignores-fallbacks.yaml` | success | Receiver `a = null` / `a = {x = 1}` resolved first, then `withFallback(a { helper = 0 })` → `{a: {x: 1}}`: a resolved Config keeps ignoresFallbacks (resolution-model §8.3) |
+| dr34 | `dr34-resolved-config-keeps-unquoted-whitespace.yaml` | success | Fallback `x = ${?p} ${?q}` resolved first (unquoted `" "`), then merged under `a = [1]${x}` → `{a: [1], x: " "}`: a resolved Config keeps quotedness (resolution-model §8.3) |
+| dr35 | `dr35-resolved-config-keeps-ignores-fallbacks-after-substitution.yaml` | success | dr33 with `a = {x = ${y}}`, so the first resolve evaluates a substitution → `{a: {x: 1}, y: 1}` |
 | dr36 | `dr36-kept-stack-lookup-reader-first.yaml` | error | allowUnresolved: `${?c.x}` through a kept merge stack (`a = ${U}` / `a = {x = ${?unset}}` / `c = ${a}`), reader first → NotResolved (resolution-model §8.2, J7; #146) |
 | dr37 | `dr37-kept-stack-lookup-reader-last.yaml` | error | dr36 with the reader last → NotResolved |
 | dr38 | `dr38-kept-stack-lookup-key-absent-reader-first.yaml` | error | The kept stack's object lacks `x` (`a = {y = 1}`), reader first → NotResolved |
@@ -196,7 +199,7 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr46 | `dr46-kept-stack-lookup-nested-copy-reader-first.yaml` | error | dr44 with the reader first → NotResolved (Lightbend agrees with these key names) |
 | dr47 | `dr47-kept-stack-lookup-list-reader-last.yaml` | error | `x = ${s}`, `s = [${r}]`, reader last: a memoized list does not answer the second descent → NotResolved; `lightbendSkip`, `o3co-J7` `.expectation.md` |
 | dr48 | `dr48-kept-stack-lookup-list-reader-first.yaml` | error | dr47 with the reader first → NotResolved (Lightbend agrees with these key names) |
-| dr49 | `dr49-unresolved-object-next-to-list-is-type-error.yaml` | error | `allowUnresolved`: `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a TypeError, not a kept concatenation (S10 × E12; resolution-model §8.2). dr33–dr35 are reserved by #145 |
+| dr49 | `dr49-unresolved-object-next-to-list-is-type-error.yaml` | error | `allowUnresolved`: `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is a TypeError, not a kept concatenation (S10 × E12; resolution-model §8.2). |
 | dr50 | `dr50-kept-cycle-order-stack-first.yaml` | success | `allowUnresolved`: `b = {y = ${a.y}} ${U}` / `b.y = 1` / `a = ${U} ${?b.x}` (py.hocon#79), stack first: the cycle breaks at `${?b.x}` and the document loads with `a` and `b` kept (resolution-model §11 J9); `lightbendSkip` (Lightbend: "part of a cycle" for these key names), `e23-order` `.expectation.md` |
 | dr51 | `dr51-kept-cycle-order-reader-first.yaml` | error | dr50 with the reader first → NotResolved (J9); `lightbendSkip`, `e23-order` `.expectation.md` |
 | dr52 | `dr52-kept-cycle-order-reader-first-renamed.yaml` | error | dr51 with b → q, a → c → NotResolved, as dr51 (key-name independence; Lightbend agrees with these names) |
