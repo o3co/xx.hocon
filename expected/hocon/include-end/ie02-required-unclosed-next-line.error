@@ -1,0 +1,3 @@
+Exception class: com.typesafe.config.ConfigException$Parse
+Category: ParseError
+Message: ../testdata/hocon/include-end/ie02-required-unclosed-next-line.conf: 2: expecting a close parentheses ')' here, not: 'b'
