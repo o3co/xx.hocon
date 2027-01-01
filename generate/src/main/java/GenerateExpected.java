@@ -334,6 +334,9 @@ public class GenerateExpected {
         // tq05: a triple-quoted string as a path element inside `${...}` (xx.hocon#204). tq06 is
         // the SIDECAR_ERROR_CONFS case.
         "triple-quoted/tq05-substitution-path.conf",
+        // tq07, tq08: a triple-quoted string as a key and as an include path (xx.hocon#207).
+        "triple-quoted/tq07-key.conf",
+        "triple-quoted/tq08-include-path.conf",
         // S13.12 (HOCON.md L635) — an undefined optional substitution in
         // array ELEMENT position is not added. Discriminates the ts/py/rs
         // null-fill bug found 2026-08-18 (they yielded [1, null, 3]); the
