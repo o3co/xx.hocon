@@ -331,6 +331,9 @@ public class GenerateExpected {
         // family as the ts/py/rs leading-newline strip, discovered on the
         // opposite side of the fence by the E18 emitter review).
         "triple-quoted/tq04-crlf-preserved.conf",
+        // tq05: a triple-quoted string as a path element inside `${...}` (xx.hocon#204). tq06 is
+        // the SIDECAR_ERROR_CONFS case.
+        "triple-quoted/tq05-substitution-path.conf",
         // S13.12 (HOCON.md L635) — an undefined optional substitution in
         // array ELEMENT position is not added. Discriminates the ts/py/rs
         // null-fill bug found 2026-08-18 (they yielded [1, null, 3]); the
@@ -631,6 +634,8 @@ public class GenerateExpected {
         // could pass kh01-kh07 (which all use `-` not-followed-by-digit) while still applying
         // value-side number-lex to the `-1bar` segment.
         "key-hyphen-position/kh08-space-concat-hyphen-digit-tail.conf",
+        // kh09: the same inside `${...}` (xx.hocon#204).
+        "key-hyphen-position/kh09-substitution-hyphen-start.conf",
         // Path-expression whitespace preservation (xx.hocon issue #42 comment, v1.5.3).
         // Lightbend preserves literal whitespace adjacent to dots in path expressions —
         // the segment between two dots (or between a dot and the key/value separator) is
@@ -784,6 +789,9 @@ public class GenerateExpected {
         "unquoted-forbidden/uf14-comment-start-after-space-in-substitution.conf",
         "unquoted-forbidden/uf15-comment-start-in-required-substitution.conf",
         "unquoted-forbidden/uf16-comment-start-as-substitution-path.conf",
+        // `"""` inside `${...}` opens a triple-quoted string, which one `"` does not close
+        // (xx.hocon#204).
+        "triple-quoted/tq06-substitution-path-unterminated.conf",
         // S1.2.4 raw C0 control (U+0000-U+001F) inside a double-quoted (non-triple) string
         // (xx.hocon#130). The four impls rejected only LF (subst-tokenize/st-err07);
         // tab, CR, U+0001, U+001F and NUL were accepted in every position. Lightbend
