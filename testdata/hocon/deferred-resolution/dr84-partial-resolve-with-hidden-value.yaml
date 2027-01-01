@@ -1,0 +1,56 @@
+# dr84 — a replaced value hides what is before it, resolved at once or in parts
+#
+# `${s}` is a number, which hides the object of `${o}`, so the `${?a.k}` of
+# `a.k += 2` reads the source (`[7]`), not `o.k`. Leaving `${m}` unresolved does
+# not change that.
+#
+# Lightbend 1.4.10 has no answer: ConfigException.BugOrBroken ("replace in
+# parent not possible"). The rule is o3co's (resolution-model §8.4).
+
+description: "A source value hides an earlier one before anything looks back to it."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+lightbendSkip: true
+
+sources:
+  receiver:
+    parseString: |
+      a = ${o}
+      a = ${s}
+      a.k += 2
+      z = ${m}
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      o.k = [1]
+      s = 3
+      a.k = [7]
+
+  fb:
+    parseString: |
+      m = 1
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: true, useSystemEnvironment: false, as: r1 }
+  - { op: withFallback, this: r1, other: fb, as: r2 }
+  - { op: resolve, this: r2, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": {
+        "k": [
+          7,
+          2
+        ]
+      },
+      "m": 1,
+      "z": 1
+    }

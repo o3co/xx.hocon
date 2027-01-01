@@ -1,0 +1,3 @@
+Exception class: com.typesafe.config.ConfigException$BadPath
+Category: ParseError
+Message: ../testdata/hocon/path-expr-whitespace/pw12-substitution-trailing-dot-then-space.conf: 2: path has a leading, trailing, or two adjacent period '.' (use quoted "" empty string if you want an empty element)

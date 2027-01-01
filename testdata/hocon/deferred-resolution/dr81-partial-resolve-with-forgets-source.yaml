@@ -1,0 +1,36 @@
+# dr81 — the result of a partial ResolveWith does not remember the source
+#
+# `${m}` is left unresolved. The fallback defines it as `${b}`, and only the
+# source of the first step has `b`: it is not read again.
+
+description: "A later resolve does not look anything up in the source of an earlier ResolveWith."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      x = ${m}
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      b = 2
+
+  fb:
+    parseString: |
+      m = ${b}
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: true, useSystemEnvironment: false, as: r1 }
+  - { op: withFallback, this: r1, other: fb, as: r2 }
+  - { op: resolve, this: r2, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: error
+  errorAt: 4
+  errorCategory: ResolveError

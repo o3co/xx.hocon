@@ -1,0 +1,38 @@
+# dr79 — a field left with several assignments takes no key of the source
+#
+# `x` is an object under an optional substitution that nothing defines. The
+# source's `x.b` is not part of the result (xx.hocon#151).
+#
+# Lightbend 1.4.10 has no answer: ConfigException.BugOrBroken ("replace in
+# parent not possible"). The rule is o3co's (resolution-model §8.4).
+
+description: "`x = {a = 1}`, then `x = ${?missing}`: the source's `x.b` is not kept."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+lightbendSkip: true
+
+sources:
+  receiver:
+    parseString: |
+      x = {a = 1}
+      x = ${?__HOCON_DR_ABSENT__}
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      x = {b = 2}
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "x": {
+        "a": 1
+      }
+    }

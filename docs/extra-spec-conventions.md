@@ -413,13 +413,11 @@ The following decisions are normative for all four impls:
 
 8. **Cross-layer cycle detection**: substitution cycles that emerge only after `WithFallback` (e.g., receiver `a=${b}`, fallback `b=${a}`) MUST be detected at resolve time. The algorithm is impl-internal; the conformance requirement is the outcome. Rationale: single-source cycles are already covered by S13a.6-9; this clarifies that cycle detection extends to merged trees.
 
-9. **`ResolveWith(source)` is distinct from `WithFallback(source).Resolve()`**: substitutions in the receiver are looked up in `source`, but `source`'s keys are NOT merged into the result. Conformance: MUST in go.hocon (where issue #99 was filed); MAY in ts.hocon / rs.hocon v1 (follow-on PR acceptable). Rationale: Lightbend parity; the two operations have distinct use cases (template-with-lookup vs. composition).
+9. **`ResolveWith(source)` is distinct from `WithFallback(source).Resolve()`**: substitutions in the receiver are looked up in `source` **only** (then the environment), and `source`'s keys are NOT merged into the result. Conformance: MUST in go.hocon (where issue #99 was filed); MAY in ts.hocon / rs.hocon v1 (follow-on PR acceptable). Rationale: Lightbend parity; the two operations have distinct use cases (template-with-lookup vs. composition).
 
-   **Unspecified in the #67 window: the key shape on a deferred receiver** ([#151](https://github.com/o3co/xx.hocon/issues/151)).
-   - The case: a receiver key whose stack keeps an unresolved entry below an object (`x = {a = 1}` / `x = ${?missing}`), resolved with a source holding `x = {b = 2}`. Whether the result keeps `x.b` is not specified.
-   - Today py's `tree_key_shape` and ts keep it, and older ts did not.
-   - Lightbend 1.4.10 gives no oracle. Its `resolveWith` throws `BugOrBroken` ("replace in parent not possible") on every deferred-receiver variant probed: the lines swapped, an overlapping source, renamed keys in both orders, nested (`p.x`), `${?x}` instead of `${?missing}`, and a required `${missing}`. Without deferral (`x = {a = 1}`) it gives `{"x":{"a":1}}`.
-   - There is no fixture, and the parity gate does not cover this case. No o3co rule is set; #151 defines one once an oracle exists or a user needs it.
+   - The receiver's own values are not read, as in Lightbend: `x = ${a}` / `a = 1` with a source `a = 2` gives `x = 2`. A caller who wants them passes them as the source: `receiver.ResolveWith(receiver.WithFallback(source).Resolve())`.
+   - A look-back (`a = [1]` / `a += 2`) still reads the receiver's earlier value. Lightbend throws `BugOrBroken` there and on every other field left with several assignments ([#151](https://github.com/o3co/xx.hocon/issues/151)); o3co resolves such a field as in any document, without the source's keys.
+   - The rules are in [resolution-model §8.4](resolution-model.md). Until 1.15.0 the implementations looked in the receiver first ([#202](https://github.com/o3co/xx.hocon/issues/202)).
 
 10. **`ResolveWith` precondition** (intentional Lightbend divergence): the `source` argument MUST be resolved (or substitution-free). If unresolved, `ResolveWith` MUST raise `NotResolved` BEFORE attempting to resolve the receiver. Lightbend does NOT precondition-check (it surfaces the source's resolution failure as `ConfigException.UnresolvedSubstitution`); E12 deliberately strengthens this to surface the *caller's mistake* clearly. Rationale: passing an unresolved source is virtually always a programmer error; an early-precondition error is more actionable than a downstream resolution failure.
 
@@ -516,6 +514,7 @@ The following are out of scope for E12 v1 and are NOT to be inferred from the co
 | **Hyphen-start in any path segment** | Accept verbatim. `foo -bar = 1` → `{"foo -bar":1}`; `a.b -bar = 1` → `{"a":{"b -bar":1}}`; `foo.-bar = 1` → `{"foo":{"-bar":1}}`; `-foo bar = 1` → `{"-foo bar":1}`. S8.6's "begin with `-` requires digit" rule does NOT fire on key path elements. |
 | **Trailing hyphen-only segment** | Accept verbatim. `foo - = 1` → `{"foo -":1}`. |
 | **Whitespace adjacent to dot** | Preserve literally as part of the adjacent segment(s). `a b. c = 1` → `{"a b":{" c":1}}` (leading space on `" c"` preserved); `a . b = 1` → `{"a ":{" b":1}}` (both segments preserve their adjacent whitespace); `a .b = 1` → `{"a ":{"b":1}}`; `a b . c = 1` → `{"a b ":{" c":1}}`. |
+| **Whitespace inside `${…}`** ([#199](https://github.com/o3co/xx.hocon/issues/199)) | The same rule, so that a key and a reference written the same way meet: `${a. b}` is `a." b"`, `${a . b}` is `"a "." b"`, `${a. .b}` is `a." ".b`. Only what follows the `${` (or `${?`) and what precedes the `}` is dropped: `${ a.b }` is `a.b`, and `${a. }` is an error. In the implementations from 1.15.0; before, they dropped it and read `a.b`. |
 | **Leading / trailing / double dot in path** | Reject (`BadPath`). `.foo = 1`, `foo. = 1`, `a b. = 1` all error — whitespace adjacency does NOT relax the empty-segment rule. |
 | **Plus-sign in key position** | (Unchanged from prior behavior) reject — `+foo = 1` is rejected by the `+= operator` reservation, distinct from this E-item's scope. |
 
@@ -534,7 +533,7 @@ The following are out of scope for E12 v1 and are NOT to be inferred from the co
 
 - **Value-position S8.6** (the canonical `a = -foo` etc. lexer rule) is unchanged — still governed by E8.
 - **`+` reservation** in key position (e.g. `+foo = 1`) is unchanged — still rejected, distinct from this E-item's scope.
-- **Substitution-body path expressions** (e.g. `${-foo}`, `${a b}`) are unchanged — out of E8 scope per its narrative; same applies to E13.
+- **A `-` in a substitution-body path expression** (e.g. `${-foo}`) is unchanged — out of E8 scope per its narrative; same applies to E13. Whitespace there is in scope (below).
 
 | Impl | Status | Test | Notes |
 | --- | --- | --- | --- |
@@ -560,6 +559,12 @@ The following are out of scope for E12 v1 and are NOT to be inferred from the co
 - `path-expr-whitespace/pw05-multi-whitespace-both-sides.conf` — `a b . c = 1` → `{"a b ":{" c":1}}`
 - `path-expr-whitespace/pw06-trailing-dot-before-separator.conf` — `a b. = 1` → BadPath (`.error` sidecar; boundary guard — loosening does not relax trailing-dot rule)
 - `path-expr-whitespace/pw07-tab-after-dot.conf` — `a b.\tc = 1` → `{"a b":{"\tc":1}}` (HOCON_WS tab variant — preservation rule applies uniformly to space and tab)
+- `path-expr-whitespace/pw08-substitution-space-next-to-dot.conf` — the same inside `${…}`, next to quoted elements too
+- `path-expr-whitespace/pw09-substitution-outer-space-dropped.conf` — whitespace after the `${` and before the `}` is not part of the path
+- `path-expr-whitespace/pw10-substitution-whitespace-only-element.conf` — `${a. .b}` has the element `" "`
+- `path-expr-whitespace/pw11-substitution-space-finds-nothing.conf` — `${?a .b}` does not find `a.b`
+- `path-expr-whitespace/pw12-substitution-trailing-dot-then-space.conf` — `${?a. }` → BadPath (`.error` sidecar)
+- `path-expr-whitespace/pw13-substitution-required-space-unresolved.conf` — `${a .b}` with only `a.b` → UnresolvedSubstitution (`.error` sidecar)
 
 **Tracking issue**: [#42](https://github.com/o3co/xx.hocon/issues/42). **Companion to E8** (value-position).
 
@@ -1211,3 +1216,9 @@ Not implemented in any implementation yet. The algorithm the four implementation
 2026-11-30 — E23 rule 1 states its exception: a self re-entry, an optional substitution that meets only itself, is missing even when rule 0 answered it (it can happen only through a field merged while resolving). Rule 1's scope note gives the numbers re-measured on the reference model with rule 1 (resolution-model §6.3, window step (b)): 381 strict errors become values, 136 of them where every Lightbend answer is an error.
 
 2027-01-01 — E12 decision 5 and [resolution-model §8.3](resolution-model.md) state that a resolved Config merged again (`withFallback`, `resolveWith`, `getConfig(…).withFallback`) keeps its objects' ignoresFallbacks and its strings' quotedness, as Lightbend 1.4.10 does. An object that a substitution copies out of it still has the flag cleared (§5.5). Fixtures, generated by Lightbend 1.4.10: `deferred-resolution/dr33` (`a = null` / `a = {x = 1}` resolved first, then merged over `a { helper = 0 }` → `{a: {x: 1}}`), `dr35` (the same with `x = ${y}`, so the first resolve evaluates a substitution → `{a: {x: 1}, y: 1}`) and `dr34` (a fallback `x = ${?p} ${?q}` resolved first to the unquoted `" "`, then merged under `a = [1]${x}` → `{a: [1], x: " "}`). All four implementations pass the three.
+
+2027-01-01 — Three differences from Lightbend 1.4.10 that all four implementations shared are settled for Lightbend, all BREAKING and in 1.15.0. Fixtures, generated by Lightbend 1.4.10 unless noted:
+
+- E12 decision 9 and [resolution-model §8.4](resolution-model.md): `resolveWith` looks substitutions up in the source only ([#202](https://github.com/o3co/xx.hocon/issues/202)). §8.4 also says what it does where Lightbend throws `BugOrBroken`, which #151 had left open. `deferred-resolution/dr73`–`dr81` (`dr78` and `dr79` are o3co's).
+- E13: whitespace next to a dot is part of the path inside `${…}` too ([#199](https://github.com/o3co/xx.hocon/issues/199)). `path-expr-whitespace/pw08`–`pw13`.
+- `//` inside `${…}` is a parse error, as `#` is: it starts a comment, which a path expression cannot hold ([#200](https://github.com/o3co/xx.hocon/issues/200)). `unquoted-forbidden/uf13`–`uf17`.

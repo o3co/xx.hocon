@@ -146,6 +146,8 @@ public class GenerateExpected {
         "unquoted-forbidden/uf04-backtick-quoted-ok.conf",
         // S8.1 guard for uf05-uf11: `:` / `=` inside a quoted string, or quoted and concatenated, is content.
         "unquoted-forbidden/uf12-colon-equals-quoted-ok.conf",
+        // Guard for uf13-uf16: a quoted `//`, or a single `/`, is part of a substitution's path.
+        "unquoted-forbidden/uf17-slashes-in-substitution-ok.conf",
         // S1.2.4 guards for the quoted-control group (xx.hocon#130): escaped controls,
         // DEL / C1 (outside the C0 range JSON forbids), triple-quoted (S9.1, kept
         // verbatim) and unquoted (S8.8) controls are all legal.
@@ -646,6 +648,13 @@ public class GenerateExpected {
         "path-expr-whitespace/pw04-space-concat-both-segments.conf",
         "path-expr-whitespace/pw05-multi-whitespace-both-sides.conf",
         "path-expr-whitespace/pw07-tab-after-dot.conf",
+        // The same inside `${...}` (xx.hocon#199): whitespace next to a dot is part of the element,
+        // what follows the `${` and precedes the `}` is not (pw09), and whitespace alone between two
+        // dots is an element (pw10). pw12 and pw13 are the SIDECAR_ERROR_CONFS cases.
+        "path-expr-whitespace/pw08-substitution-space-next-to-dot.conf",
+        "path-expr-whitespace/pw09-substitution-outer-space-dropped.conf",
+        "path-expr-whitespace/pw10-substitution-whitespace-only-element.conf",
+        "path-expr-whitespace/pw11-substitution-space-finds-nothing.conf",
         // include-env-fallback fixtures (go.hocon#128 cross-impl). Pin the
         // include-child `${?ENV}` env-with-default pattern: when the env var
         // is unset, the prior duplicate-key assignment must remain — the
@@ -769,6 +778,12 @@ public class GenerateExpected {
         "unquoted-forbidden/uf09-colon-in-list-item.conf",
         "unquoted-forbidden/uf10-equals-in-nested-value.conf",
         "unquoted-forbidden/uf11-colon-after-substitution.conf",
+        // `//` inside `${...}` (xx.hocon#200): a comment start, which a path expression cannot
+        // hold, also with an optional substitution. uf17 is the SUCCESS_CONFS guard.
+        "unquoted-forbidden/uf13-comment-start-in-optional-substitution.conf",
+        "unquoted-forbidden/uf14-comment-start-after-space-in-substitution.conf",
+        "unquoted-forbidden/uf15-comment-start-in-required-substitution.conf",
+        "unquoted-forbidden/uf16-comment-start-as-substitution-path.conf",
         // S1.2.4 raw C0 control (U+0000-U+001F) inside a double-quoted (non-triple) string
         // (xx.hocon#130). The four impls rejected only LF (subst-tokenize/st-err07);
         // tab, CR, U+0001, U+001F and NUL were accepted in every position. Lightbend
@@ -956,6 +971,10 @@ public class GenerateExpected {
         // Pins that whitespace adjacency does not relax the trailing-dot rule even after
         // we loosen key parsing in companion fixtures pw01-pw05 (xx.hocon issue #42, v1.5.3).
         "path-expr-whitespace/pw06-trailing-dot-before-separator.conf",
+        // pw12: the same inside `${...}`, where the space before the `}` is no element.
+        // pw13: `${a .b}` does not find `a.b` (xx.hocon#199).
+        "path-expr-whitespace/pw12-substitution-trailing-dot-then-space.conf",
+        "path-expr-whitespace/pw13-substitution-required-space-unresolved.conf",
         // S3.5 array-root fixtures: an array-root document is VALID HOCON at the
         // document level (HOCON.md L989-991: "both JSON and HOCON allow arrays as
         // root values"), but the object-rooted Config API rejects it with a TYPE

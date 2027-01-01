@@ -1,0 +1,40 @@
+# dr83 — nothing inside a list is looked back to, however deep
+#
+# `b` is assigned twice in an object inside the list, and the path `a.b` looks
+# like the field's. An item of a list has no path, so `${?a.b}` is not a
+# look-back: the source is read.
+#
+# Lightbend 1.4.10 has no answer: ConfigException.BugOrBroken ("replace in
+# parent not possible"). The rule is o3co's (resolution-model §8.4).
+
+description: "`a = [{b = 1, b = ${?a.b}}]`: the `${?a.b}` is the source's."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+lightbendSkip: true
+
+sources:
+  receiver:
+    parseString: |
+      a = [{ b = 1, b = ${?a.b} }]
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a.b = 2
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": [
+        {
+          "b": 2
+        }
+      ]
+    }

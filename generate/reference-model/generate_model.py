@@ -61,6 +61,14 @@ LIGHTBEND_UNRUN_SCENARIOS = {
     'dr33-resolved-config-keeps-ignores-fallbacks': 'two sources, withFallback (§8)',
     'dr34-resolved-config-keeps-unquoted-whitespace': 'two sources, withFallback (§8)',
     'dr35-resolved-config-keeps-ignores-fallbacks-after-substitution': 'two sources, withFallback (§8)',
+    'dr73-resolve-with-reads-source-not-receiver': 'two sources, resolveWith (§8)',
+    'dr74-resolve-with-receiver-value-not-found': 'two sources, resolveWith (§8)',
+    'dr75-resolve-with-source-key-not-merged': 'two sources, resolveWith (§8)',
+    'dr76-resolve-with-self-reference-reads-source': 'two sources, resolveWith (§8)',
+    'dr77-resolve-with-reference-inside-list-reads-source': 'two sources, resolveWith (§8)',
+    'dr80-partial-resolve-with-values-in-place': 'three sources, resolveWith and withFallback (§8)',
+    'dr81-partial-resolve-with-forgets-source': 'three sources, resolveWith and withFallback (§8)',
+    'dr82-resolve-with-hidden-value-is-not-looked-back-to': 'two sources, resolveWith (§8)',
 }
 # The error categories of resolution-model §0, as the .error sidecars name them (`Category: <name>`).
 CATEGORIES = ('CycleError', 'ResolveError', 'TypeError', 'NotResolved', 'ResolutionLimit', 'ParseError')

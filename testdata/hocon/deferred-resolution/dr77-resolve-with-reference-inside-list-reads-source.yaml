@@ -1,0 +1,35 @@
+# dr77 — a reference to the field inside a list reads the source
+#
+# `${a}` is an item of the list assigned to `a`, not the value of `a` or a piece
+# of it, so it is no look-back here: the source is read, although the receiver
+# assigns `a` earlier.
+
+description: "`a = [1]`, then `a = [${a}]`: the inner `${a}` is the source's."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      a = [1]
+      a = [${a}]
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a = 5
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": [
+        5
+      ]
+    }
