@@ -232,6 +232,9 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr79 | `dr79-resolve-with-deferred-object-keeps-source-out.yaml` | success | `x = {a = 1}` / `x = ${?missing}`, source `x = {b = 2}` → `{x: {a: 1}}` (#151); `lightbendSkip` (BugOrBroken) |
 | dr80 | `dr80-partial-resolve-with-values-in-place.yaml` | success | After a partial ResolveWith, what was found or left out is not looked up in a later fallback |
 | dr81 | `dr81-partial-resolve-with-forgets-source.yaml` | error | A later resolve does not read the source of an earlier ResolveWith → ResolveError |
+| dr82 | `dr82-resolve-with-hidden-value-is-not-looked-back-to.yaml` | success | `a = {k = [1]}` / `a = [5]` / `a.k += 2`, source `a.k = [7]` → `{a: {k: [7, 2]}}` |
+| dr83 | `dr83-resolve-with-reference-deep-inside-list-reads-source.yaml` | success | `a = [{b = 1, b = ${?a.b}}]`, source `a.b = 2` → `[{b: 2}]`; `lightbendSkip` (BugOrBroken) |
+| dr84 | `dr84-partial-resolve-with-hidden-value.yaml` | success | `a = ${o}` / `a = ${s}` / `a.k += 2`, `s` a number, after a partial ResolveWith → `a.k` is the source's `[7]` and 2; `lightbendSkip` (BugOrBroken) |
 
 ## Per-impl override notes
 
@@ -242,7 +245,7 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 - **dr44** (the same through a nested copy, reader last): Lightbend gives `z = 5` for these key names; J7 looks the path up again from the root with no memoized result answering, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr47** (a memoized list, reader last): Lightbend omits `z` for these key names; J7 judges the raw list, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr50**, **dr51** (a cycle through a kept stack, each line order): Lightbend 1.4.10 is order-stable here but key-name-dependent. With these names it reports "${a.y} was part of a cycle" in both orders; with b → q, a → c it gives NotResolved q.x in both (dr52, Lightbend-generated). [resolution-model §11 J9](../../../docs/resolution-model.md) chooses key-name independence: document order decides where the cycle breaks (§3.1, E23 document order), so dr50 loads with `a` and `b` kept and dr51 is NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
-- **dr78**, **dr79** (ResolveWith on a field with several assignments): Lightbend 1.4.10 throws `BugOrBroken`; the rule is [resolution-model §8.4](../../../docs/resolution-model.md). Java generator skips. Per-impl tests run.
+- **dr78**, **dr79**, **dr83**, **dr84** (ResolveWith on a field with several assignments): Lightbend 1.4.10 throws `BugOrBroken`; the rule is [resolution-model §8.4](../../../docs/resolution-model.md). Java generator skips. Per-impl tests run.
 - **dr19** (idempotency): the assertion "`c.Resolve()` twice yields equivalent Config" is not expressible in scenario YAML (no "compare two builds" op in v1). Per-impl tests verify programmatically. The YAML for dr19 just records the spec assertion as `description`; `expect` is single-resolve outcome.
 - **dr12** (origin preservation): the assertion is that the error message contains source-position info (file:line:col). Lightbend formats positions differently from our impls. Generator emits `errorContains` with a Lightbend-format substring; per-impl tests check their format's analogue.
 

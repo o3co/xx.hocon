@@ -1,0 +1,1 @@
+lightbendSkip=true; description: `a = [{b = 1, b = ${?a.b}}]`: the `${?a.b}` is the source's.

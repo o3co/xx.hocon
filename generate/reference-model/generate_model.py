@@ -68,6 +68,7 @@ LIGHTBEND_UNRUN_SCENARIOS = {
     'dr77-resolve-with-reference-inside-list-reads-source': 'two sources, resolveWith (§8)',
     'dr80-partial-resolve-with-values-in-place': 'three sources, resolveWith and withFallback (§8)',
     'dr81-partial-resolve-with-forgets-source': 'three sources, resolveWith and withFallback (§8)',
+    'dr82-resolve-with-hidden-value-is-not-looked-back-to': 'two sources, resolveWith (§8)',
 }
 # The error categories of resolution-model §0, as the .error sidecars name them (`Category: <name>`).
 CATEGORIES = ('CycleError', 'ResolveError', 'TypeError', 'NotResolved', 'ResolutionLimit', 'ParseError')

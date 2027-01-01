@@ -1,0 +1,38 @@
+# dr82 — a list hides the object assigned before it
+#
+# The list `a = [5]` hides the object before it, so nothing defines `a.k` when
+# `a.k += 2` is reached, and its `${?a.k}` reads the source.
+
+description: "An object, then a list, then `a.k += 2`: the `${?a.k}` in it is the source's."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      a = {k = [1]}
+      a = [5]
+      a.k += 2
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a.k = [7]
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": {
+        "k": [
+          7,
+          2
+        ]
+      }
+    }
