@@ -272,8 +272,7 @@ These cases are listed, each with its reason, in `ErrorCategory.MODEL_CATEGORIES
 - A real difference is a typed known gap of that implementation (the category wanted and the one given),
   never a category collapsed into another or an accepted list of fixtures.
 - The message is not asserted. The `Exception class` and `Message` lines are for traceability.
-- *Each implementation adopts the category assertion in its companion PR to xx.hocon#153. Until then its
-  runners assert only that an error is raised.*
+- All four implementations' runners assert the category since v1.15.0 (xx.hocon#153).
 
 #### Generator behaviour
 
