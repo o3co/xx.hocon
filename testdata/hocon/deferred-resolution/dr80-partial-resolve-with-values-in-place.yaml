@@ -1,0 +1,48 @@
+# dr80 — after a partial ResolveWith the values found are in place
+#
+# `${a}` is found in the source and `${?o}` is not, so `x` is 1 and `y` is left
+# out, though the fallback has both `a` and `o`. Only `${m}`, left unresolved, is
+# looked up later.
+
+description: "What a partial ResolveWith found, or left out, is not looked up again in a later fallback."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      x = ${a}
+      y = ${?o}
+      z = ${m}
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a = 1
+
+  fb:
+    parseString: |
+      a = 9
+      o = 8
+      m = 2
+    parseOptions:
+      resolveSubstitutions: false
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: true, useSystemEnvironment: false, as: r1 }
+  - { op: withFallback, this: r1, other: fb, as: r2 }
+  - { op: resolve, this: r2, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": 9,
+      "m": 2,
+      "o": 8,
+      "x": 1,
+      "z": 2
+    }

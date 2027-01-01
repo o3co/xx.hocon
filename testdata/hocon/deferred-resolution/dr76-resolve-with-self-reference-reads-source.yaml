@@ -1,0 +1,34 @@
+# dr76 — a self-reference with nothing before it reads the source
+#
+# `a += 2` is `a = ${?a} [2]`. The receiver assigns nothing to `a` before it, so
+# `${?a}` is looked up in the source like any other substitution.
+
+description: "`a += 2` with no earlier `a` in the receiver appends to the source's."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      a += 2
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a = [7]
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": [
+        7,
+        2
+      ]
+    }

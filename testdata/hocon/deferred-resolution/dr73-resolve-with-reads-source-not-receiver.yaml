@@ -1,0 +1,33 @@
+# dr73 — ResolveWith looks a substitution up in the source, not in the receiver
+#
+# The receiver has its own `a = 1`; the source has `a = 2`. `${a}` is the
+# source's value, and the receiver's `a` stays as it is.
+
+description: "The receiver has its own `a`; `${a}` still reads the source."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      x = ${a}
+      a = 1
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a = 2
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": 1,
+      "x": 2
+    }

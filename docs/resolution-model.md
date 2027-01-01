@@ -472,7 +472,26 @@ An undefined (MISSING) optional:
 
 ### 8.4 `resolveWith(source)` [E12 decision 9]
 
-On a deferred receiver, whether the result keeps the source's keys (for example `x = {a = 1}` / `x = ${?missing}` resolved with a source holding `x = {b = 2}`) is **unspecified in the window**. Lightbend 1.4.10 throws BugOrBroken on every variant (E12 decision 9, [#151](https://github.com/o3co/xx.hocon/issues/151)). There is no fixture, and the parity gate does not cover it.
+`resolveWith` first replaces the receiver's substitutions, then resolves what comes out as a document of its own (§3.1). The source must be resolved (E12 decision 10), and is never part of the document, so none of its keys reaches the result.
+
+**Replacing.** Each `Subst` of the receiver is replaced by the first of these that exists:
+
+1. the source's value at its full path, then at its original path (§7.1, §7.2); a value copied out of the source carries no ignoresFallbacks flag (§5.5);
+2. the environment's value (§7.2 step 3);
+3. for an optional `Subst`, nothing: the entry, piece or list item is left out, as §7.3 leaves out what is missing. A key whose stack is then empty is not in the document;
+4. for a required one, an undefined `Subst`: resolving it is an UnresolvedSubstitution error, whatever the receiver holds at its path.
+
+The receiver's own value at the path is not read: `x = ${a}` / `a = 1` with a source `a = 2` is `{a: 1, x: 2}` (dr73), and with a source without `a` an error (dr74). [LB SimpleConfig.resolveWith, ResolveSource]
+
+**A look-back is not replaced** [o3co]. It is resolved with the document, by §4, and reads the receiver's own earlier assignments: `a = [1]` / `a += 2` is `[1, 2]` whatever the source holds (dr78). A `Subst` is a look-back when all three hold:
+
+- it is assigned to a field, alone or as a piece of a concatenation. Inside a list or an object it is not one: `a = [1]` / `a = [${a}]` reads the source (dr77, Lightbend);
+- its path is that field's, or one inside it;
+- an assignment before it in the receiver, not itself left out, may define that field: one to the field, or one to an object around it that is not a scalar or a list (`x = ${o}` / `x.k += 2`).
+
+Lightbend 1.4.10 has no answer where a look-back has something to read, nor for any other field left with several assignments: it throws BugOrBroken ("replace in parent not possible", [#151](https://github.com/o3co/xx.hocon/issues/151)). Such a field is resolved as in any document, so `x = {a = 1}` / `x = ${?missing}` with a source `x = {b = 2}` is `{x: {a: 1}}` (dr79). Where nothing comes before it, a self-reference reads the source, as Lightbend does: `a += 2` with a source `a = [7]` is `[7, 2]` (dr76).
+
+**Under `allowUnresolved`**, a required `Subst` of case 4 stays as written. The result is then the replaced document: what was found is in place, what was left out stays out, and a later `withFallback`, `resolve` or `resolveWith` looks up only what is left, without reading the first source again (dr80, dr81).
 
 ## 9. Whole-document result
 
@@ -646,7 +665,7 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
 - Not normative: an implementation computes the written-out weight once per value instance and caches it, and may stop counting as soon as the count passes what is left of B.
 - Each level of a nested result is charged in full, so a chain of `n` nested lookups inside one region costs about n²/2. The 2,000-level cyclic chain below charges 2,001,000 of its B = 40,020,000.
 
-**V, the number of document values.** V is counted once, after parsing and before resolving, on the object the resolve starts from (§3.1): the parsed document as §1.4 and §2 build it, including the content of included files where §2.2 puts it. After `withFallback` (§8.3), it is the combined root, counted after that merge, so a value the merge drops does not count. A resolve of a sub-config counts that sub-config. `resolveWith(source)` (E12) counts V(receiver) + V(source), each counted as its own root by the rules below.
+**V, the number of document values.** V is counted once, after parsing and before resolving, on the object the resolve starts from (§3.1): the parsed document as §1.4 and §2 build it, including the content of included files where §2.2 puts it. After `withFallback` (§8.3), it is the combined root, counted after that merge, so a value the merge drops does not count. A resolve of a sub-config counts that sub-config. `resolveWith(source)` counts the document §8.4 makes of the receiver; the source itself does not count.
 
 | value | counts |
 |---|---|
@@ -785,6 +804,7 @@ The fixtures that pin this document:
 - **`testdata/hocon/deferred-resolution/` dr49** pins the §8.2 kept-concatenation rule: an unresolved object next to a list is a WrongType error under `allowUnresolved` (Lightbend-generated).
 - **`testdata/hocon/deferred-resolution/` dr36–dr48** pin J7 and the NotResolved of §8.2, with the reader resolved first and last once each. dr36–dr41, dr45, dr46 and dr48 are Lightbend-generated. dr42 (`${r}`, the reader resolved last), dr43 (the same through `a = ${t}`), dr44 (through a nested copy `d = {c = ${a}}`) and dr47 (`x = ${s}`, `s = [${r}]`) are `lightbendSkip`, each with an `o3co-J7` `.expectation.md`; `make generate-model-check` checks that the reference model gives their outcome.
 - **`testdata/hocon/deferred-resolution/` dr50–dr52** pin J9: py.hocon#79's document in both line orders (dr50 loads with `a` and `b` kept, dr51 is NotResolved), each `lightbendSkip` with an `e23-order` `.expectation.md` checked by `make generate-model-check`, and dr51 with the keys renamed (dr52, Lightbend-generated: the same NotResolved).
+- **`testdata/hocon/deferred-resolution/` dr73–dr81** pin §8.4. They are Lightbend-generated, but for dr78 and dr79, where Lightbend throws BugOrBroken.
 - **`testdata/hocon/deferred-resolution/` dr53** is J10's shape under `allowUnresolved`, Lightbend-generated: what a scenario checks agrees with Lightbend, and the copy count J10 decides is pinned by the `limit_probes.py` weight above.
 - **`testdata/hocon/deferred-resolution/` dr54–dr56** pin the kept-stack rules of the C2 round under `allowUnresolved`, Lightbend-generated: dr54 a substitution whose target is a kept stack that carries ignored fallbacks stays itself, dr55 such a merge that does not carry them, with an object on top, next to a list is NotResolved (§8.2, one rule), and dr56 the W2 skip over a kept stack (§3.2); dr58–dr61 that the pending-merge rule's joins are checked left to right (§1.3: whitespace dropped, the first failing join reported, an object merged into the pending merge).
 - **`testdata/hocon/deferred-resolution/` dr57** pins §11 J5 under `allowUnresolved` (Lightbend-generated): rv095's alias that reaches EMPTY and finds nothing stays unresolved (§4.4, §8.2).

@@ -223,6 +223,15 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 | dr70 | `dr70-number-string-underscore-float.yaml` | success | `"1_0.0"`: TypeError for both getters (go.hocon#243, py.hocon#86) |
 | dr71 | `dr71-number-string-underscore-int.yaml` | success | `"1_000"`: TypeError for both getters |
 | dr72 | `dr72-number-string-fraction.yaml` | success | `"1.5"`: integer getter 1 (Lightbend truncates), double 1.5; the integer result is pending #171 |
+| dr73 | `dr73-resolve-with-reads-source-not-receiver.yaml` | success | ResolveWith: `x = ${a}` / `a = 1`, source `a = 2` → `{a: 1, x: 2}` (resolution-model §8.4, #202) |
+| dr74 | `dr74-resolve-with-receiver-value-not-found.yaml` | error | dr73 with no `a` in the source → ResolveError |
+| dr75 | `dr75-resolve-with-source-key-not-merged.yaml` | success | `a.x = ${?m}`, source `a.x = 2` → `{a: {}}` |
+| dr76 | `dr76-resolve-with-self-reference-reads-source.yaml` | success | `a += 2`, source `a = [7]` → `[7, 2]` |
+| dr77 | `dr77-resolve-with-reference-inside-list-reads-source.yaml` | success | `a = [1]` / `a = [${a}]`, source `a = 5` → `[5]` |
+| dr78 | `dr78-resolve-with-look-back-reads-receiver.yaml` | success | `a = [1]` / `a += 2`, source `a = [7]` → `[1, 2]`; `lightbendSkip` (BugOrBroken) |
+| dr79 | `dr79-resolve-with-deferred-object-keeps-source-out.yaml` | success | `x = {a = 1}` / `x = ${?missing}`, source `x = {b = 2}` → `{x: {a: 1}}` (#151); `lightbendSkip` (BugOrBroken) |
+| dr80 | `dr80-partial-resolve-with-values-in-place.yaml` | success | After a partial ResolveWith, what was found or left out is not looked up in a later fallback |
+| dr81 | `dr81-partial-resolve-with-forgets-source.yaml` | error | A later resolve does not read the source of an earlier ResolveWith → ResolveError |
 
 ## Per-impl override notes
 
@@ -233,6 +242,7 @@ See [design doc § "Fixture inventory"](../../../../.claude/superpowers/specs/20
 - **dr44** (the same through a nested copy, reader last): Lightbend gives `z = 5` for these key names; J7 looks the path up again from the root with no memoized result answering, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr47** (a memoized list, reader last): Lightbend omits `z` for these key names; J7 judges the raw list, so NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
 - **dr50**, **dr51** (a cycle through a kept stack, each line order): Lightbend 1.4.10 is order-stable here but key-name-dependent. With these names it reports "${a.y} was part of a cycle" in both orders; with b → q, a → c it gives NotResolved q.x in both (dr52, Lightbend-generated). [resolution-model §11 J9](../../../docs/resolution-model.md) chooses key-name independence: document order decides where the cycle breaks (§3.1, E23 document order), so dr50 loads with `a` and `b` kept and dr51 is NotResolved. Checked like dr42. Java generator skips. Per-impl tests run.
+- **dr78**, **dr79** (ResolveWith on a field with several assignments): Lightbend 1.4.10 throws `BugOrBroken`; the rule is [resolution-model §8.4](../../../docs/resolution-model.md). Java generator skips. Per-impl tests run.
 - **dr19** (idempotency): the assertion "`c.Resolve()` twice yields equivalent Config" is not expressible in scenario YAML (no "compare two builds" op in v1). Per-impl tests verify programmatically. The YAML for dr19 just records the spec assertion as `description`; `expect` is single-resolve outcome.
 - **dr12** (origin preservation): the assertion is that the error message contains source-position info (file:line:col). Lightbend formats positions differently from our impls. Generator emits `errorContains` with a Lightbend-format substring; per-impl tests check their format's analogue.
 

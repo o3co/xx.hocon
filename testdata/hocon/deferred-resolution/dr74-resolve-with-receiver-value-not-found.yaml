@@ -1,0 +1,28 @@
+# dr74 — a value only the receiver has is not found
+#
+# `${a}` is not in the source. The receiver's own `a = 1` does not answer it.
+
+description: "`${a}` is only in the receiver, so it is unresolved."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      x = ${a}
+      a = 1
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      b = 2
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: error
+  errorAt: 2
+  errorCategory: ResolveError

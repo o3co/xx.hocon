@@ -1,0 +1,39 @@
+# dr78 — a look-back reads the receiver's earlier value
+#
+# The receiver assigns `a = [1]` before `a += 2`, so the `${?a}` in it is a
+# look-back: it reads `[1]`, not the source's `[7]`.
+#
+# Lightbend 1.4.10 has no answer: ConfigException.BugOrBroken ("replace in
+# parent not possible"). The rule is o3co's (resolution-model §8.4).
+
+description: "`a = [1]`, then `a += 2`: the look-back reads the receiver's `[1]`."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+lightbendSkip: true
+
+sources:
+  receiver:
+    parseString: |
+      a = [1]
+      a += 2
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a = [7]
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": [
+        1,
+        2
+      ]
+    }

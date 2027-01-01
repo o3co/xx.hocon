@@ -1,0 +1,33 @@
+# dr75 — the source's value at a key of the receiver is not merged in
+#
+# `${?m}` is in neither. The source's own `a.x` and `v` are at the keys the
+# optional substitutions are assigned to, and do not take their place.
+
+description: "An optional that is not found is left out; the source's value at the same key does not replace it."
+xref: [E12-resolve-with, resolution-model-8.4, xx.hocon#202]
+
+sources:
+  receiver:
+    parseString: |
+      a.x = ${?m}
+      v = ${?m}
+    parseOptions:
+      resolveSubstitutions: false
+
+  src:
+    parseString: |
+      a.x = 2
+      v = 2
+
+build:
+  - { op: take, source: receiver, as: r0 }
+  - { op: take, source: src, as: s0 }
+  - { op: resolveWith, this: r0, source: s0, allowUnresolved: false, useSystemEnvironment: false, as: result }
+
+expect:
+  outcome: success
+  isResolved: true
+  json: |-
+    {
+      "a": {}
+    }
