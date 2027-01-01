@@ -18,8 +18,8 @@ verification wave (py#39) burned its 🤷 mass to **0** and surfaced two more
 shared bugs, fixed in lockstep too (S9.2 / S13.12 — ts#189 / rs#174 / py#39;
 fixtures tq01–tq03 / se01–se04 in xx#91). ts/rs/go show in-scope 100.0%;
 py's 97.2% remainder is 11 ⚠️ coverage-partial rows, no known violations (S21.5 moved to ✅ with E20, py#47; S18.1 with a direct getter pin, py#49).
-Since 2026-11-28 verified violations are open again: S1.2.4 and S13.10 in all four, found by the zig-hocon
-conformance suite (see [Top spec violations](#top-spec-violations-verified)). The table still counts them ✅, as each impl's glyph does, so no rate changes until the fixes land.
+The violations found since (S1.2.4, S13.10, S13.11 and S14b.3) are fixed in every implementation that had them, as of v1.15.0 (see
+[Top spec violations](#top-spec-violations-verified)). The table had kept them ✅, so no rate changes.
 
 Where:
 
@@ -62,14 +62,18 @@ See each item's `out-of-scope:` line in [`spec-checklist.md`](spec-checklist.md)
 
 Items where the test or implementation behavior contradicts the spec:
 
-| Item | Impls | Status | Detail |
-|---|---|---|---|
-| S1.2.4 | ts, rs, go, py | ❌ | A raw C0 control character other than LF (tab, CR, U+0001, U+001F, NUL) inside a **double-quoted** (non-triple) string is accepted, in value, key, substitution-path and `include` position; Lightbend 1.4.9 rejects every U+0000–U+001F ("JSON does not allow unescaped … in quoted strings"). Only the LF case (`subst-tokenize/st-err07`) was tested. Triple-quoted and unquoted strings keep controls verbatim, and DEL / C1 are legal in quoted strings. Found by the external zig-hocon conformance suite ([#130](https://github.com/o3co/xx.hocon/issues/130)); pinned by `quoted-control/qc01`–`qc12` |
-| S13.10 | ts, rs, go, py | ❌ | A **required** substitution whose target field was removed by an undefined optional (`a = ${?nope}` then `b = ${a}`) is dropped silently instead of raising the unresolved-substitution error: the referring field vanishes, an array element is skipped, a concat treats it as empty. Those are the S13.11–S13.14 rules, which apply to `${?}` only. Lightbend 1.4.6 / 1.4.9 raise `UnresolvedSubstitution`. The env-var fallback is not consulted (the path is in the config). Found by the zig-hocon conformance suite ([#123](https://github.com/o3co/xx.hocon/issues/123), tracking [#122](https://github.com/o3co/xx.hocon/issues/122)); pinned by `subst-removed-target/rq01`–`rq29`; `rq30`–`rq33` are EXPECTED-LB cases that also need #125's multi-level prior, so the S13.10 fix ships together with #125 / #67 (fixed alone, `h = localhost` / `h = ${?HOST}` / `h = ${?APP_HOST}` / `url = "http://"${h}` would become an error). The top-line counts above are not changed here: they are recomputed from the per-impl `spec-compliance.md` files, which the fix PRs update |
-| S13.11 | ts, rs, py | ❌ | An undefined optional that an **included** file assigns to a **root-level** key discards the including file's prior value instead of leaving it in place (`a = 1` / `include "inner"` with inner `a = ${?U}` gives `{}`; Lightbend and go give `{"a":1}`). Includes under a key, dotted keys, self-refs across the include and the no-include form are right in all four. Found by `make differential-fuzz` (seed 25, [#115](https://github.com/o3co/xx.hocon/issues/115)); pinned by `include-optional-prior/io01`–`io15`. Fix together with S13.10 above: once S13.10 is fixed alone, `a { x = 1 }` / `include` / `b = ${a}` turns from a silent `{}` into an unresolved-substitution error |
-| S14b.3 | ts, rs, py | ❌ | An earlier value in the including file does not merge with an included root-level value that is a substitution: `a { x = 1 }` / `include "inner"` (inner `a = ${b}`) / `b { y = 1 }` gives `a = {y:1}`; Lightbend and go give `{x:1, y:1}`, as all four do when both lines are in one file. Same root cause as the S13.11 row above (the include merge discards the including file's value instead of keeping it as the prior). Pinned by `include-optional-prior/io16` ([#115](https://github.com/o3co/xx.hocon/issues/115)) |
+- (Empty. The last entries were fixed in v1.15.0, released 2027-01-01.)
 
-(S13a.12, the previous last entry, was fixed in all four implementations on
+Fixed in v1.15.0:
+
+| Item | Impls | What was wrong | Issue | Fixtures |
+|---|---|---|---|---|
+| S1.2.4 | ts, rs, go, py | A raw C0 control character other than LF inside a double-quoted string was accepted | [#130](https://github.com/o3co/xx.hocon/issues/130) | `quoted-control/qc01`–`qc12` |
+| S13.10 | ts, rs, go, py | A required substitution whose target was removed by an undefined optional was dropped instead of raising an error | [#123](https://github.com/o3co/xx.hocon/issues/123) | `subst-removed-target/` |
+| S13.11 | ts, rs, py | An undefined optional that an included file assigns to a root-level key discarded the including file's prior value | [#115](https://github.com/o3co/xx.hocon/issues/115) | `include-optional-prior/` |
+| S14b.3 | ts, rs, py | An earlier value in the including file did not merge with an included root-level value that is a substitution | [#115](https://github.com/o3co/xx.hocon/issues/115) | `include-optional-prior/io16` |
+
+(S13a.12, the entry before these, was fixed in all four implementations on
 2026-08-18: ts#188 / py#37+#38 / go#192 / rs#173, pinned by the sr17–sr18
 discriminating fixtures from xx#90. See the history entry below for the
 original probe matrix and root cause.)
@@ -900,7 +904,7 @@ Cross-impl convergent intentional behavior changes worth noting (3-way):
 - **BOM mid-stream** is now whitespace (was: stripped only at start-of-input). Pinned by `S6.3 BOM mid-stream` regression test in each impl.
 - **CR (`\r`) inside `${...}`** is now inter-segment whitespace (was: `"unterminated substitution"` error alongside LF). Spec L182–184 restricts newline to U+000A specifically; CR is whitespace, not newline. LF still terminates substitution body as error.
 
-Go-specific incidental fix during the convergence: `isUnquotedForbidden` previously routed through `unicode.IsSpace()` and silently treated NEL (U+0085) as whitespace; replaced with `isHoconWhitespace()`. The NEL handling was then cross-impl convergent (no longer: rs.hocon trims a trailing NEL, see E1 and xx.hocon#168) and is tracked separately in [`extra-spec-conventions.md`](extra-spec-conventions.md) as **E1** (E-namespace because NEL non-membership in HOCON_WS is implicit-by-absence in the spec, not enumerated).
+Go-specific incidental fix during the convergence: `isUnquotedForbidden` previously routed through `unicode.IsSpace()` and silently treated NEL (U+0085) as whitespace; replaced with `isHoconWhitespace()`. The NEL handling is cross-impl convergent since v1.15.0 (rs.hocon trimmed a trailing NEL before it, see E1 and xx.hocon#168) and is tracked separately in [`extra-spec-conventions.md`](extra-spec-conventions.md) as **E1** (E-namespace because NEL non-membership in HOCON_WS is implicit-by-absence in the spec, not enumerated).
 
 ### Cleared in Phase 1 (2026-05-12)
 

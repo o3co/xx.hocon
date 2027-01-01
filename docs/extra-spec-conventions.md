@@ -37,12 +37,12 @@ Same glyphs as `spec-checklist.md`:
 
 | Impl | Status | Test | Notes |
 |---|---|---|---|
-| ts.hocon | 🤷 | (followup — to be added) | Hardcoded ASCII whitespace set; JS regex `\s` is not used. NEL has always been an ordinary char. |
-| rs.hocon | ❌ | `whitespace-predicate/` wp03–wp10 | The lexer's whitespace predicate (`is_hocon_whitespace`) is a hardcoded match arm without NEL, but the unquoted-string run is then cut with `str::trim_end()`, which strips Unicode `White_Space` and so a trailing NEL: `a = x<NEL>` gives `"x"`, `a<NEL> = 1` the key `a`, `[<NEL>]` `[""]` (xx.hocon#168; released 1.14.x too). |
+| ts.hocon | ✅ | `tests/xx-groups.test.ts` (`whitespace-predicate/` wp01–wp10) | Hardcoded whitespace set; JS regex `\s` is not used. NEL has always been an ordinary char. |
+| rs.hocon | ✅ | `tests/conformance_whitespace_predicate.rs` (wp01–wp10) | Since v1.15.0 ([rs.hocon#214](https://github.com/o3co/rs.hocon/pull/214)). Before it, the unquoted-string run was cut with `str::trim_end()`, which strips Unicode `White_Space` and so a trailing NEL: `a = x<NEL>` gave `"x"`, `a<NEL> = 1` the key `a`, `[<NEL>]` `[""]` (xx.hocon#168). |
 | go.hocon | ✅ | `internal/lexer/lexer_test.go` (`TestSpecS8_8_NELAllowedInUnquoted`) | Reached convergence on 2026-05-15 via [#78](https://github.com/o3co/go.hocon/pull/78); `isUnquotedForbidden` was previously routed through `unicode.IsSpace()` and silently treated NEL as whitespace. The S6 work replaced that with the spec-faithful `isHoconWhitespace()` predicate. |
-| py.hocon | 🤷 | (followup — to be added) | Hardcoded set in `_is_hocon_whitespace` (`src/hocon/_internal/lexer/lexer.py`); Python `str.isspace()`, which includes NEL, is not used. |
+| py.hocon | ✅ | `tests/conformance/test_conformance.py` (`whitespace-predicate/` wp01–wp10) | Hardcoded set in `_is_hocon_whitespace` (`src/hocon/_internal/lexer/lexer.py`); Python `str.isspace()`, which includes NEL, is not used. |
 
-The two remaining `🤷` (ts, py) are due to absent test coverage, not divergent behavior: both pass wp01–wp10. **Fixtures**: `testdata/hocon/whitespace-predicate/` wp01–wp10 pin NEL in every position (Lightbend-generated; xx.hocon#168), and resolution-model.md §1.3 gives the whole whitespace set.
+**Fixtures**: `testdata/hocon/whitespace-predicate/` wp01–wp10 pin NEL in every position (Lightbend-generated; xx.hocon#168), and resolution-model.md §1.3 gives the whole whitespace set.
 
 ### E2 — Numeric-key array conversion: leading-zero key forms rejected (`"00"` ≠ `"0"`)
 
@@ -210,10 +210,10 @@ The side effect: a `+` that is not inside a valid number run is always an error,
 
 | Impl | Status | Test | Notes |
 | --- | --- | --- | --- |
-| ts.hocon | ⏳ | `tests/s8-unquoted-starts.test.ts`: every `unquoted-starts` fixture us01–us67 (a mix of success and error fixtures: us15 and the `+` errors among us31–us59, alongside valid exponent forms such as us35 `1e+5` and us53 `1.e+5`) | [ts.hocon#213](https://github.com/o3co/ts.hocon/pull/213): `+` outside quotes only as an exponent sign inside a number run (S8.1 + step 4), in value and key position; a leading `-` always enters number-lex. Before it, `us15` (`a = 1e+x`) and `abc+1` / `1x+2` were accepted as strings. The 1.4.10 `-.` change ([#140](https://github.com/o3co/xx.hocon/issues/140)) is pending: us59 / us63 fail, and so does the us63 render check in `tests/deferred-resolution.test.ts`. |
-| rs.hocon | ⏳ | `tests/s8_unquoted_starts.rs`: us01–us67 walked from the fixture directory and checked against the sidecars | [rs.hocon#189](https://github.com/o3co/rs.hocon/pull/189): the same rule; `1+= 2` and `1e+5+= 2` are errors as in Lightbend. Before it, `us15` was pinned by a known-gap tripwire. The 1.4.10 `-.` change (#140) is pending: us59 / us63 fail. |
-| go.hocon | ⏳ | `s8_unquoted_starts_test.go` and the units-default harness: us01–us67 | [go.hocon#208](https://github.com/o3co/go.hocon/pull/208): `readNumber` follows Lightbend's pullNumber (greedy `[0-9.eE+-]` run, Java number grammar) and the `-` dispatch. Before it, go accepted `1e+5.5` / `1e+5.2` / `1e+5e5` / `1e+5-` and read `1.` / `1.e5` / `-1.` / `-.5` as strings (us49–us53, us60–us63). The 1.4.10 `-.` change (#140) is pending: us59 / us63 fail, and us59 must move from the hard-coded `s8SuccessFixtures` to `s8ErrorFixtures`. |
-| py.hocon | ⏳ | `tests/conformance/test_conformance.py` and `tests/conformance/test_error_fixtures.py`: us01–us67, no xfail | [py.hocon#51](https://github.com/o3co/py.hocon/pull/51): the same rule; also `-.5e+3`, ASCII-only digits, and a backtracking-safe number regex. Before it, `us15` was a strict xfail. The 1.4.10 `-.` change (#140) is pending: us59 / us63 fail. |
+| ts.hocon | ✅ | `tests/s8-unquoted-starts.test.ts`: every `unquoted-starts` fixture us01–us67 (a mix of success and error fixtures: us15 and the `+` errors among us31–us59, alongside valid exponent forms such as us35 `1e+5` and us53 `1.e+5`) | [ts.hocon#213](https://github.com/o3co/ts.hocon/pull/213): `+` outside quotes only as an exponent sign inside a number run (S8.1 + step 4), in value and key position; a leading `-` always enters number-lex. Before it, `us15` (`a = 1e+x`) and `abc+1` / `1x+2` were accepted as strings. The 1.4.10 `-.` change ([#140](https://github.com/o3co/xx.hocon/issues/140); us59, us63) is in since v1.15.0 ([ts.hocon#243](https://github.com/o3co/ts.hocon/pull/243)). |
+| rs.hocon | ✅ | `tests/s8_unquoted_starts.rs`: us01–us67 walked from the fixture directory and checked against the sidecars | [rs.hocon#189](https://github.com/o3co/rs.hocon/pull/189): the same rule; `1+= 2` and `1e+5+= 2` are errors as in Lightbend. Before it, `us15` was pinned by a known-gap tripwire. The 1.4.10 `-.` change ([#140](https://github.com/o3co/xx.hocon/issues/140); us59, us63) is in since v1.15.0 ([rs.hocon#207](https://github.com/o3co/rs.hocon/pull/207)). |
+| go.hocon | ✅ | `s8_unquoted_starts_test.go` and the units-default harness: us01–us67 | [go.hocon#208](https://github.com/o3co/go.hocon/pull/208): `readNumber` follows Lightbend's pullNumber (greedy `[0-9.eE+-]` run, Java number grammar) and the `-` dispatch. Before it, go accepted `1e+5.5` / `1e+5.2` / `1e+5e5` / `1e+5-` and read `1.` / `1.e5` / `-1.` / `-.5` as strings (us49–us53, us60–us63). The 1.4.10 `-.` change ([#140](https://github.com/o3co/xx.hocon/issues/140); us59, us63) is in since v1.15.0 ([go.hocon#230](https://github.com/o3co/go.hocon/pull/230)). |
+| py.hocon | ✅ | `tests/conformance/test_conformance.py` and `tests/conformance/test_error_fixtures.py`: us01–us67, no xfail | [py.hocon#51](https://github.com/o3co/py.hocon/pull/51): the same rule; also `-.5e+3`, ASCII-only digits, and a backtracking-safe number regex. Before it, `us15` was a strict xfail. The 1.4.10 `-.` change ([#140](https://github.com/o3co/xx.hocon/issues/140); us59, us63) is in since v1.15.0 ([py.hocon#71](https://github.com/o3co/py.hocon/pull/71)). |
 
 **Fixtures**:
 
@@ -728,18 +728,18 @@ The control probe P1 (`a = ${b}; b = {x: 1}; a = {y: 2}` → `{x:1, y:2}`) alrea
 
 **Relationship to the "Lightbend as interpretation authority" posture**: with the 1.4.6 oracle, this E-item produced the first entry in [`differential/known-divergences.json`](../differential/known-divergences.json) (`h3-dead-stack-array-winner`). The entry was deliberately narrow. The authority rule is read as *Lightbend decides what the spec means where the spec is open*. It does not extend to behaviour contradicting a rule the spec states outright: that arrays replace rather than merge is not an open question. Aligning to 1.4.6 on the dead-stack case would have meant all four libraries rejecting configurations that contain no cycle under any reading. The entry was withdrawn with the 1.4.9 oracle. Its minimal input in fact never diverged, because a resolved `[ 10 ]` drops the entries below it at parse time.
 
-**Status** — live-stack half pre-fix; its rule is [resolution-model.md](resolution-model.md), implemented in the #67 / #125 resolver window. The window analysis also found that Lightbend resolves fields in HashMap order, so its object6 / P2 answers depend on key names; the resolution order is decided there. Dead-stack half: no divergence since the 1.4.9 oracle. The matrix below is the #67 measurement at v1.9.0; no cycle or delayed-merge change has landed in any impl's resolver between v1.9.0 and v1.12.0 (verified against the four CHANGELOGs), so it is carried forward unchanged rather than re-measured.
+**Status** — fixed in all four implementations in v1.15.0, whose resolver follows [resolution-model.md](resolution-model.md) ([#67](https://github.com/o3co/xx.hocon/issues/67) / [#125](https://github.com/o3co/xx.hocon/issues/125)). Lightbend resolves fields in HashMap order, so its own object6 / P2 answers depend on key names; the order is decided by [E23](#e23). Dead-stack half: no divergence since the 1.4.9 oracle. Up to v1.14.x all four gave `b = [1, 2, {}]` for object6 and a false cycle error for P2. The object6 and P2 cells were measured on the published v1.15.0 packages; the delayed-merge cells come from the harvested-corpus tests.
 
 | Impl | object6 (live stack) | P2 (lookback cycle-break) | delayed-merge (dead stack) |
 | --- | --- | --- | --- |
-| go.hocon | ❌ `b = [1, 2, {}]` | ❌ `circular reference detected` | ✅ `sub = [10]` |
-| ts.hocon | ❌ `b = [1, 2, {}]` | ❌ `circular substitution: b` | ✅ |
-| rs.hocon | ❌ `b = [1, 2, {}]` | ❌ `circular substitution: b` | ✅ |
-| py.hocon | ❌ `b = [1, 2, {}]` | ❌ `circular substitution: b` | ✅ |
+| go.hocon | ✅ `b = [1, 2, hello]` | ✅ `a = {}`, `b = hello` | ✅ `sub = [10]` |
+| ts.hocon | ✅ `b = [1, 2, hello]` | ✅ `a = {}`, `b = hello` | ✅ `sub = [10]` |
+| rs.hocon | ✅ `b = [1, 2, hello]` | ✅ `a = {}`, `b = hello` | ✅ `sub = [10]` |
+| py.hocon | ✅ `b = [1, 2, hello]` | ✅ `a = {}`, `b = hello` | ✅ `sub = [10]` |
 
 **Fixtures**:
 
-- `testdata/harvested/mikai233-hocon-rs/object6.conf` — live-stack case. `object6-expected.json` already encodes the required answer, so the harvested conformance phase red-flags all four impls until they are fixed; no fixture change is needed for this half.
+- `testdata/harvested/mikai233-hocon-rs/object6.conf` — live-stack case. `object6-expected.json` encodes the required answer, and all four implementations give it since v1.15.0.
 - `testdata/harvested/pushcorn-hocon-parser/delayed-merge/test.conf` — dead-stack case. Since the 1.4.9 oracle, its expected output is `test-expected.json` (`sub = [10]`), which the four impls already produce. The 1.4.6 `.error` sidecar and its `test.divergence.md` are removed.
 - Differential seed corpus group H (`generate/src/main/java/CorpusGenerator.java`): `h1-live-stack-lookback-cycle-break` (P2) and `h2-live-stack-object-winner` (object6) are action items and are **not** suppressed; `h3-dead-stack-array-winner` stays as a trivial dead-stack control. All five engines agree on it, and it needs no suppression. Its winner `[ 10 ]` is already resolved, so it never builds a delayed merge. A discriminating case needs an unresolved winner (`sub = [ ${sub} ]` / `sub = [ ${x} ]` / `x = 10` errors on 1.4.6 and resolves on 1.4.9); that is a follow-up.
 
@@ -805,10 +805,10 @@ Decisions (all four implementations MUST agree):
 
 | Impl | Status | Notes |
 | --- | --- | --- |
-| go.hocon | ⏳ | `Config.RenderHOCON()` since v1.11.0; corpus runner in go#195; include-key quoting + the S9.2 CRLF lexer fix in go#196. Decision 5's C0 escaping ([#130](https://github.com/o3co/xx.hocon/issues/130)) pending. |
-| ts.hocon | ⏳ | `Config.renderHocon()` (ts#192), corpus rt01–rt10 green. Decision 5's C0 escaping (#130) pending. |
-| py.hocon | ⏳ | `Config.render_hocon()` (py#42), corpus rt01–rt10 green. Decision 5's C0 escaping (#130) pending. |
-| rs.hocon | ⏳ | `Config::render_hocon()` (rs#177), corpus rt01–rt10 green; unresolved errors keep the `is_not_resolved()` prefix convention. Decision 5's C0 escaping (#130) pending. |
+| go.hocon | ✅ | `Config.RenderHOCON()` since v1.11.0; corpus runner in go#195; include-key quoting + the S9.2 CRLF lexer fix in go#196. Decision 5's C0 escaping ([#130](https://github.com/o3co/xx.hocon/issues/130)) since v1.15.0 ([go.hocon#217](https://github.com/o3co/go.hocon/pull/217)). |
+| ts.hocon | ✅ | `Config.renderHocon()` (ts#192), corpus rt01–rt11 green. Decision 5's C0 escaping ([#130](https://github.com/o3co/xx.hocon/issues/130)) since v1.15.0 ([ts.hocon#237](https://github.com/o3co/ts.hocon/pull/237)). |
+| py.hocon | ✅ | `Config.render_hocon()` (py#42), corpus rt01–rt11 green. Decision 5's C0 escaping ([#130](https://github.com/o3co/xx.hocon/issues/130)) since v1.15.0 ([py.hocon#61](https://github.com/o3co/py.hocon/pull/61)). |
+| rs.hocon | ✅ | `Config::render_hocon()` (rs#177), corpus rt01–rt11 green; unresolved errors keep the `is_not_resolved()` prefix convention. Decision 5's C0 escaping ([#130](https://github.com/o3co/xx.hocon/issues/130)) since v1.15.0 ([rs.hocon#198](https://github.com/o3co/rs.hocon/pull/198)). |
 
 ### E19 — Overflowing float literals are a parse error (deliberate divergence from Lightbend)
 
@@ -1093,7 +1093,7 @@ Lightbend errors (`UnresolvedSubstitution`) for all 52 renamings; rule 1 gives `
 
 #### Status
 
-Not implemented in any implementation yet. The algorithm the four implementations follow, which implements this convention on top of Lightbend's mechanisms, is [`resolution-model.md`](resolution-model.md) (#139). Its reference model (`generate/reference-model/`) implements all three rules: rule 0 and rule 2 in the redesign's merge-stack and resolution steps, rule 1 in its cycle step (§6.3). The implementations follow with the #67 window resolver. The rows are added as fixtures with those steps.
+Implemented in all four implementations since v1.15.0: [go.hocon#258](https://github.com/o3co/go.hocon/pull/258), [rs.hocon#233](https://github.com/o3co/rs.hocon/pull/233), [ts.hocon#249](https://github.com/o3co/ts.hocon/pull/249) with [ts.hocon#282](https://github.com/o3co/ts.hocon/pull/282), and [py.hocon#67](https://github.com/o3co/py.hocon/pull/67). They follow [`resolution-model.md`](resolution-model.md) (#139), which implements this convention on top of Lightbend's mechanisms; rule 1 is its §6.3. The reference model (`generate/reference-model/`) implements the same text and writes the expected values of the fixtures whose answer is this convention's, not Lightbend's (`testdata/hocon/resolution-model/`).
 
 #### Out of scope
 
@@ -1117,10 +1117,10 @@ Not implemented in any implementation yet. The algorithm the four implementation
 
 | Impl | Status | Notes |
 | --- | --- | --- |
-| go.hocon | ❌ | With the #67 window resolver. Until then, go.hocon#218 (per-impl bounds, armed for the whole resolve). |
-| ts.hocon | ❌ | With the #67 window resolver. Until then, ts.hocon#241. |
-| py.hocon | ❌ | py.hocon#67 (window resolver; follows this). Until then, py.hocon#68. |
-| rs.hocon | ❌ | With the #67 window resolver. Until then, rs.hocon#199. |
+| go.hocon | ✅ | Since v1.15.0 ([go.hocon#267](https://github.com/o3co/go.hocon/pull/267)). It replaces the 1.14.x guard (go.hocon#218). |
+| ts.hocon | ✅ | Since v1.15.0 ([ts.hocon#249](https://github.com/o3co/ts.hocon/pull/249)). It replaces the 1.14.x guard (ts.hocon#241). |
+| py.hocon | ✅ | Since v1.15.0 ([py.hocon#75](https://github.com/o3co/py.hocon/pull/75)). It replaces the 1.14.x guard (py.hocon#68). |
+| rs.hocon | ✅ | Since v1.15.0 ([rs.hocon#250](https://github.com/o3co/rs.hocon/pull/250)). It replaces the 1.14.x guard (rs.hocon#199). |
 
 **Fixtures**: `testdata/hocon/resolution-model/rv139`–`rv149`. rv140, rv142, rv147 and rv149 fail with the limit; their `.error` comes from the reference model, and Lightbend gives a value or does not finish. The other cases load. `generate/reference-model/limit_probes.py` holds the shapes too large for a fixture.
 
@@ -1226,3 +1226,5 @@ Not implemented in any implementation yet. The algorithm the four implementation
 - E13: a path element inside `${…}` may start with `-`, as in a key, and `"""` opens a triple-quoted string there (S9.1), where it used to be read as `""` and another quoted string ([#204](https://github.com/o3co/xx.hocon/issues/204)). `key-hyphen-position/kh09`, `triple-quoted/tq05`, `tq06`.
 
 2027-01-01 — A triple-quoted string may be a key and an `include` path in all four implementations, as in Lightbend 1.4.10 (S9.1, [#207](https://github.com/o3co/xx.hocon/issues/207)). go read both already; rs, ts and py do from 1.15.0. `triple-quoted/tq07`, `tq08`. E18 decision 5 is unchanged, with its reason reworded: a rendered key stays in the escaped form, which the earlier releases read too.
+
+2027-01-01 — Status tables brought up to the v1.15.0 implementations: E1 (rs ❌ → ✅, ts / py 🤷 → ✅), E8 (⏳ → ✅), E16's live-stack half (❌ → ✅), E18 (⏳ → ✅), E23 (implemented) and E24 (❌ → ✅), in all four where not named. Each runner reads every fixture group and has no known gap in these. The E1, E8, E16, E18 and E23 inputs were also run on the published packages (Go module proxy, crates.io, npm, PyPI). No rule changes.

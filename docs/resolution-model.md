@@ -10,7 +10,7 @@ The reference model of this document is [`generate/reference-model/`](../generat
 - Cases whose answer is Lightbend's always take their expected value from Lightbend.
 
 Related documents:
-- [E23](extra-spec-conventions.md#e23) is the convention this document implements where it departs from Lightbend. The anchor exists once xx.hocon#138 is merged, and E23 links back here.
+- [E23](extra-spec-conventions.md#e23) is the convention this document implements where it departs from Lightbend. E23 links back here.
 - [E12](extra-spec-conventions.md#e12), E16 and E17 (in [extra-spec-conventions.md](extra-spec-conventions.md)) are the other conventions it relies on.
 
 ## 0. How to read this document
