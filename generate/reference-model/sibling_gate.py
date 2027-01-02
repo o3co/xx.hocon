@@ -279,7 +279,7 @@ def digest(text): return hashlib.sha256(text.encode()).hexdigest()[:16]
 def category(message):
     """The error category (§0): the deferred-resolution fixture vocabulary, ResolutionLimit, parse."""
     if message.startswith('parse'): return 'parse'
-    if message.startswith(model.LIMIT_ERROR): return 'ResolutionLimit'
+    if message.startswith('ResolutionLimit:'): return 'ResolutionLimit'
     if 'part of a cycle' in message: return 'CycleError'
     head = message.split(':')[0]
     return {'UnresolvedSubstitution': 'ResolveError', 'WrongType': 'TypeError', 'NotResolved': 'NotResolved'}.get(head, 'OTHER ' + message[:60])
@@ -310,7 +310,7 @@ def _resolve(text, allow_unresolved):
     except model.HardError as e: return 'ERR', category(str(e)), None
     model.PHASE[0] = 'resolve'
     R = model.Resolver(root, {}, allow_unresolved)
-    try: return 'value', R.resolve_obj(root, model.View(), None), R
+    try: return 'value', R.resolve_document(), R
     except model.HardError as e: return 'ERR', category(str(e)), R
     except (model.ReEntry, RecursionError) as e: return 'CRASH', type(e).__name__, R
 

@@ -1126,6 +1126,29 @@ Implemented in all four implementations since v1.15.0: [go.hocon#258](https://gi
 
 **Tracking issue**: [#67](https://github.com/o3co/xx.hocon/issues/67).
 
+### E25 — A value that substitutions make too large is an error (deliberate divergence from Lightbend)
+
+**Source**: [go.hocon#227](https://github.com/o3co/go.hocon/issues/227), [ts.hocon#250](https://github.com/o3co/ts.hocon/issues/250) and [#156](https://github.com/o3co/xx.hocon/issues/156).
+
+**Rule**: [resolution-model §10.4](resolution-model.md) is normative. In short:
+- Substitutions may add at most 5,000,000 weight units to a document. A scalar, a list or an object is one unit, and every 16 bytes of text are one more. A value that appears in several places counts in each.
+- What is written in the document never counts against the limit.
+- What concatenations build on the way is limited too, with more room for documents that append to one value line by line.
+- Past the limit, the resolve fails with the ResolutionLimit error, "resolved value too large". It never truncates a value and never crashes.
+
+**Why we diverge**: Lightbend 1.4.10 has no bound. A document of 40 lines that doubles a value on each line (`a1 = [${a0}, ${a0}]`, …) describes a value of about 10^12 parts, and resolving and writing it out ends only when memory or patience does.
+
+| Impl | Status | Notes |
+| --- | --- | --- |
+| go.hocon | ❌ | No limit in v1.15.0. |
+| ts.hocon | ⚠️ | v1.15.0 stops at 5,000,000 objects and lists, counted while the result is converted. Scalars, text and concatenations get past it. |
+| py.hocon | ❌ | No limit in v1.15.0. |
+| rs.hocon | ❌ | No limit in v1.15.0. |
+
+**Fixtures**: none yet. They follow once the implementations have the limit. `generate/reference-model/limit_probes.py`, rows `size_*`, holds the shapes.
+
+**Tracking issue**: [#156](https://github.com/o3co/xx.hocon/issues/156).
+
 ## How this file is maintained
 
 1. Add a new item when a cross-impl convergence (or divergence worth documenting) is observed that does not map to a row in [`spec-checklist.md`](spec-checklist.md).

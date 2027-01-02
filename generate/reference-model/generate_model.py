@@ -454,7 +454,7 @@ def check_scenario(path, rel, lightbend=False):
     model.PHASE[0] = 'resolve'
     R = model.Resolver(root, {}, au)
     R.notes |= model.NOTES
-    try: out, err = R.resolve_obj(root, model.View(), None), None
+    try: out, err = R.resolve_document(), None
     except model.HardError as e: out, err = None, str(e)
     except (model.ReEntry, RecursionError) as e: fail('%s: the model cannot evaluate this case (%r)' % (rel, e))
     if R.notes: fail('%s: %s' % (rel, '; '.join(sorted(R.notes))))

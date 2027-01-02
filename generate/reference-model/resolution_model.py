@@ -779,6 +779,25 @@ def own_weight(v):
     if isinstance(v, Scalar): return 1 + text_weight(v.v if v.kind == 'str' else v.text)
     return 1
 
+# ================================================================ §10.4 [o3co] the size of a value
+SIZE_ALLOWANCE = 5000000               # W: what substitutions may add to the document's own size D
+SIZE_ERROR = 'ResolutionLimit: resolved value too large'
+
+def document_size(v):
+    """§10.4 D: the document as document_values counts it, each value with its own weight and each key with
+    its text."""
+    n, todo = 0, [v]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, Concat): todo.extend(x.pieces); continue
+        n += own_weight(x)
+        if isinstance(x, Lst): todo.extend(x.items)
+        elif isinstance(x, Obj):
+            for k, f in x.fields.items():
+                n += text_weight(k)
+                todo.extend(f.stack)
+    return n
+
 def join_weight(pieces):
     """§10.3: what a join builds: a scalar's own weight, a list's items, 1 for an object; a
     whitespace piece that §1.3 rule 3 drops (after a list or an object) counts nothing."""
@@ -1008,6 +1027,10 @@ class Resolver:
         s.subst_cache = {}
         s.journal = []
         s.weight_limit = WEIGHT_PER_VALUE * document_values(root)   # §10.3 B
+        s.size_limit = SIZE_ALLOWANCE + document_size(root)         # §10.4 D + W
+        s.build_limit = s.size_limit + document_values(root) ** 2 // 8         # §10.4 D + W + V^2 / 8
+        s.built = 0                 # §10.4: weight built by concatenations and kept stacks
+        s.size_cache = {}           # §10.4: size per value instance (saturating)
         s.depth = 0                 # active substitution frames (§6.1 step 3)
         s.armed = False             # §10.3: a cycle broke inside the current outermost frame
         s.lookups = 0               # §10.3: lookups started while armed
@@ -1027,21 +1050,44 @@ class Resolver:
             raise HardError(LIMIT_ERROR + ': more than %d weight units built (%r)' % (s.weight_limit, at))
 
     def weigh(s, v):
-        """§10.3: the written-out weight of a resolved value, a shared part counted each time it appears;
-        cached per instance and saturated just above B, so each instance is weighed once."""
+        """§10.3: the written-out weight of a resolved value, saturated just above B."""
+        return s.written_out(v, s.wcache, s.weight_limit, lambda k: 0)
+
+    def build(s, w, at):
+        """§10.4: what concatenations and kept stacks build, summed over the resolve, armed or not."""
+        s.built += w
+        if s.built > s.build_limit:
+            raise HardError(SIZE_ERROR + ': more than %d weight units built (%r)' % (s.build_limit, at))
+
+    def check_size(s, v):
+        """§10.4: the result is at most D + W. Its size is the written-out weight of §10.3 with the text of the
+        keys."""
+        if s.written_out(v, s.size_cache, s.size_limit, text_weight) > s.size_limit:
+            raise HardError(SIZE_ERROR + ': more than %d weight units' % s.size_limit)
+
+    def written_out(s, v, cache, limit, key_weight):
+        """The written-out weight of a value, a shared part counted each time it appears; cached per instance
+        and saturated just above `limit`, so each instance is weighed once."""
         while isinstance(v, Substituted): v = v.base   # §10.3: a §5.5 result met directly weighs as its base
         k = id(v)
-        if k in s.wcache: return s.wcache[k][0]
+        if k in cache: return cache[k][0]
         w = own_weight(v)
+        if isinstance(v, Obj): w += sum(key_weight(key) for key in v.fields)
         parts = (v.items if isinstance(v, Lst) else [x for f in v.fields.values() for x in f.stack] if isinstance(v, Obj)
                  else v.pieces if isinstance(v, Unres)      # an unresolved value: 1 + the pieces it keeps
                  else v.stack if isinstance(v, Partial) else ())    # a kept merge stack: 1 + its entries
         for x in parts:
-            if w > s.weight_limit: break
-            w += s.weigh(x)
-        w = min(w, s.weight_limit + 1)
-        s.wcache[k] = (w, v)
+            if w > limit: break
+            w += s.written_out(x, cache, limit, key_weight)
+        w = min(w, limit + 1)
+        cache[k] = (w, v)
         return w
+
+    def resolve_document(s):
+        """The whole document, resolved (§3.1), held to §10.4."""
+        r = s.resolve_obj(s.root, View(), None)
+        s.check_size(r)
+        return r
 
     def substitute(s, stack, start, synth=False):         # §4.2
         """The substitute below index start-1, as a lazy reference: folded only when a lookup needs it (§10)."""
@@ -1118,7 +1164,10 @@ class Resolver:
             else:
                 merged = rs if merged is None else fallback(merged, rs)
         if merged is None: return MISSING
-        return merged[0] if len(merged) == 1 else Partial(merged)
+        if len(merged) == 1: return merged[0]
+        # §10.4: a kept stack (§8.2). A restricted walk also returns stacks that are only not resolved yet (§3.4)
+        if restrict is None or keeps_unresolved(merged): s.build(1 + len(merged), '.'.join(F.path))
+        return Partial(merged)
 
     def resolve(s, v, view, restrict):
         if isinstance(v, Scalar): return v
@@ -1152,10 +1201,13 @@ class Resolver:
             # concatenate, and an object next to a list is converted by rule 0 or is a type error, as in Lightbend.) It weighs
             # 1 + each piece it keeps, each resolved piece on its own, and nothing is charged at a join
             # (§10.3). The joins Lightbend still makes are checked, left to right (check_kept_joins).
+            s.build(1 + join_weight(out), c)               # §10.4: before the joins that are only checked
             s.check_kept_joins(out)
             r = Unres(c, out)
         else:
-            if s.armed: s.charge(join_weight(out), c)      # §10.3: before the join
+            w = join_weight(out)                           # before the join
+            if s.armed: s.charge(w, c)                     # §10.3
+            if len(out) > 1: s.build(w, c)                 # §10.4
             j = consolidate(out)
             if len(j) != 1: raise HardError('internal: concatenation did not join')
             r = j[0]
@@ -1471,7 +1523,7 @@ def run_file(fn, env=None, allow_unresolved=False, text=None):
     PHASE[0] = 'resolve'
     R = Resolver(root, env or {}, allow_unresolved)
     R.notes |= NOTES
-    try: return to_json(R.resolve_obj(root, View(), None)), R.notes
+    try: return to_json(R.resolve_document()), R.notes
     except HardError as e: return 'ERR ' + str(e), R.notes
     except ReEntry: return 'ERR internal: re-entry escaped to top level', R.notes
     except RecursionError: return 'ERR internal: recursion', R.notes
