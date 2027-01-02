@@ -1165,7 +1165,8 @@ class Resolver:
                 merged = rs if merged is None else fallback(merged, rs)
         if merged is None: return MISSING
         if len(merged) == 1: return merged[0]
-        s.build(1 + len(merged), '.'.join(F.path))                                         # §10.4
+        # §10.4: a kept stack (§8.2). A restricted walk also returns stacks that are only not resolved yet (§3.4)
+        if restrict is None or keeps_unresolved(merged): s.build(1 + len(merged), '.'.join(F.path))
         return Partial(merged)
 
     def resolve(s, v, view, restrict):
@@ -1200,8 +1201,8 @@ class Resolver:
             # concatenate, and an object next to a list is converted by rule 0 or is a type error, as in Lightbend.) It weighs
             # 1 + each piece it keeps, each resolved piece on its own, and nothing is charged at a join
             # (§10.3). The joins Lightbend still makes are checked, left to right (check_kept_joins).
+            s.build(1 + join_weight(out), c)               # §10.4: before the joins that are only checked
             s.check_kept_joins(out)
-            s.build(1 + join_weight(out), c)               # §10.4
             r = Unres(c, out)
         else:
             w = join_weight(out)                           # before the join

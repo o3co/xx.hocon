@@ -656,7 +656,7 @@ Lightbend 1.4.10 has no bound. It had not finished dense5 after 5 minutes, and i
     - a merge stack kept because one of its entries is unresolved.
 
     It weighs 1 + the written-out weight of each piece or entry it keeps, recursively, the same as its written-out form (except for a §5.5 result met directly, weighed as its base: see the lookup charge above).
-  - A kept merge stack weighs 1 + **every entry it keeps**: the unresolved top and the lower entries under it. Under `allowUnresolved` those entries are part of the value the resolver returns (§8.2).
+  - A kept merge stack weighs 1 + **every entry it keeps**: the unresolved top and the lower entries under it. Held by a field of an object, it adds its entries without the 1: the object adds every entry of every field. Under `allowUnresolved` those entries are part of the value the resolver returns (§8.2).
   - A kept concatenation weighs 1 + **each resolved piece, not joined**, + each unresolved piece. An implementation that joins adjacent resolved pieces for its own representation still weighs them one by one. A type error among adjacent resolved pieces is still raised (E12).
   - When a concatenation is kept is defined in §8.2: only when a piece is an unresolved substitution, a kept stack or a kept concatenation, the last one flattened into it. `x = {k = ${missing}}` / `y = ${x} [1, 2, 3]` is therefore a WrongType error, not a kept concatenation (dr49), and neither 18 nor 23 weight units.
   - A kept concatenation is never joined, so **nothing is charged at a join**, not even for the pieces an implementation joins or checks. It is charged only when a lookup returns it.
@@ -782,7 +782,7 @@ A short document without a cycle can describe a value no machine can hold: `a0 =
 **What is built.** Concatenations make new texts and lists, and those take memory at once. So the resolve keeps one sum, from its start to its end, and adds to it:
 1. for each concatenation that is resolved (not a §5.2 memo hit) and joins two or more pieces, before it is joined: the weight §10.3 charges for its pieces;
 2. for each concatenation kept under `allowUnresolved` (§8.2): 1 + the same weight of the pieces it keeps;
-3. for each walk of a field (§3.2) that returns a kept merge stack (§8.2): 1 + the number of its entries.
+3. for each walk of a field (§3.2) that returns a kept merge stack (§8.2): 1 + the number of its entries. A restricted walk (§3.4) also returns stacks that are only not resolved yet; those count nothing, unless one of their entries is a value kept unresolved.
 
 It is a sum and not a check of each value, because many values just under a limit are as bad as one over it: a document of 62 lines and 942 bytes, whose last 40 lines each join a 32 MB text, needed 1.4 GB in go and py v1.15.0 and 4.2 GB in rs. V² / 8 is for appending line by line: N lines of `a += x` are 3N values and build about N² / 2, which §10.2 accepts as O(N²) (`selfcat`). The room it gives grows with the document: nothing to speak of for 100 values, but 50 million units for 20,000.
 

@@ -163,6 +163,10 @@ SHAPES = [
     # stops after a few of them, though each text is under the limit and the second result is only a few texts
     ('size_many40', lambda: doubling('x' * 16, 'PP', 20) + ''.join('b%d = ${a20}x\n' % i for i in range(40)), 'size', True),
     ('size_rebuilt40', lambda: doubling('x' * 16, 'PP', 20) + 'b = x\n' + 'b = ${a20}x${b}\n' + 'b = ${b}x\n' * 40, 'size', True),
+    # a kept concatenation is counted before the joins that are only checked, and a kept stack that a restricted
+    # reader reaches first is counted too
+    ('size_kept_many40', lambda: doubling('x' * 16, 'PP', 20) + 'b = ' + '${a20}' * 40 + '${missing}\n', 'size', True, True),
+    ('size_kept_reader60', lambda: 'z = ${?a60.x.y}\n' + doubling('${missing}', 'P', 60) * 2, 'size', True, True),
     # one value appended to line by line builds N^2 / 2; V^2 / 8 makes room for it
     ('size_append4000', lambda: ''.join('a += %d\n' % i for i in range(4000)), 'loads', True),
     ('size_append_text4000', lambda: 'a = x\n' + ''.join('a = ${a}" line %d of a text"\n' % i for i in range(4000)), 'loads', False),
