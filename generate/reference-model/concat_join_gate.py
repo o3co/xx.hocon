@@ -97,7 +97,7 @@ def outcome(text, au):
     except model.HardError as e: return 'ERR ' + str(e)
     model.PHASE[0] = 'resolve'
     R = model.Resolver(root, {}, au)
-    try: r = 'value ' + json.dumps(form(R.resolve_obj(root, model.View(), None)))
+    try: r = 'value ' + json.dumps(form(R.resolve_document()))
     except model.HardError as e: r = 'ERR ' + str(e)
     except (model.ReEntry, RecursionError) as e: r = 'CRASH ' + type(e).__name__
     return hashlib.sha256(('%s|%d|%d' % (r, R.lookups, R.weight)).encode()).hexdigest()[:16]

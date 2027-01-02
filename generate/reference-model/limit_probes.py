@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Probes for the limits after a cycle break, docs/resolution-model.md §10.3 [o3co] (not fixtures).
+"""Probes for the limits after a cycle break and for the size of a value, docs/resolution-model.md §10.3
+and §10.4 [o3co] (not fixtures).
 
 Each shape is generated here, so no large file is committed. For each one the script prints the
 document's value count V, the weight budget B = 10,000 x V, the lookups and the weight counted while
@@ -7,7 +8,10 @@ armed, the CPU time, and the outcome, and it checks the outcome the shape must h
 
 - `loads`: the resolve succeeds (a large or tangled config that a limit must not reject);
 - `limit`: the resolve fails with "resolution limit exceeded after a cycle break" (a runaway that
-  Lightbend 1.4.10 runs for minutes or until it is out of memory).
+  Lightbend 1.4.10 runs for minutes or until it is out of memory);
+- `size`: the resolve fails with "resolved value too large" (§10.4). Each doubling shape comes as the last
+  length that loads and the first that fails, and as one of 60 doublings, which ends only
+  if the check comes before the value is built.
 
 A shape may also pin the weight counted while armed, where the weight is what is being checked; the
 outcome and the weight must then both match (a
@@ -72,6 +76,19 @@ def big_app(n):                    # one real cycle and n optional substitutions
     return 'app { p = ${?app.q}, q = ${?app.p} }\napp {\n' + ''.join('x%d = ${?U%d}\n' % (i, i) for i in range(n)) + '}\n'
 
 
+def doubling(first, body, n):      # a_i = body(a_(i-1)), n times: no cycle
+    return 'a0 = %s\n' % first + ''.join('a%d = %s\n' % (i, body.replace('P', '${a%d}' % (i - 1))) for i in range(1, n + 1))
+
+
+def at_limit(extra):               # adds exactly W + extra to the document's own size
+    w = model.SIZE_ALLOWANCE
+    text = lambda weight: '"%s"' % ('x' * (16 * (weight - 1)))
+    # b joins 100 copies of a text of weight 1 + w/100 and counts 100 in the document, so it adds w - 99
+    return 't = %s\nb = %s\ne = %s\nc = ${e}\n' % (text(1 + w // 100), '${t}' * 100, text(100 + extra))
+
+
+K100K, WIDE = 'k' * 100000, '[%s]' % ', '.join(['1'] * 2000)
+TWICE = 's0 = [${missing}]\n'
 CYCLE = 'p = ${?q}\nq = ${?p}\n'
 X64, Y64 = 'x' * 64, 'y' * 64
 SHAPES = [
@@ -138,6 +155,41 @@ SHAPES = [
     # dr56 pins the outcome this changes.
     ('kept_shadow_skip', lambda: 'p = ${?q}\nq = ${?p}${a}\nb = ${z}\nb = {x=1}\na.x = 2\na = ${b}\na = ${b}\n',
      'loads', True, True, 24),
+    # §10.4: what substitutions add to the document may weigh W. The pair pins the limit to the unit,
+    # and that the document's own size (about 50,300 here) is added to W
+    ('size_at_limit', lambda: at_limit(0), 'loads', True),
+    ('size_past_limit', lambda: at_limit(1), 'size', True),
+    # a text of 2^20 weight units joined by 40 fields, and 40 times by one field: what is built is summed, so it
+    # stops after a few of them, though each text is under the limit and the second result is only a few texts
+    ('size_many40', lambda: doubling('x' * 16, 'PP', 20) + ''.join('b%d = ${a20}x\n' % i for i in range(40)), 'size', True),
+    ('size_rebuilt40', lambda: doubling('x' * 16, 'PP', 20) + 'b = x\n' + 'b = ${a20}x${b}\n' + 'b = ${b}x\n' * 40, 'size', True),
+    # one value appended to line by line builds N^2 / 2; V^2 / 8 makes room for it
+    ('size_append4000', lambda: ''.join('a += %d\n' % i for i in range(4000)), 'loads', True),
+    ('size_append_text4000', lambda: 'a = x\n' + ''.join('a = ${a}" line %d of a text"\n' % i for i in range(4000)), 'loads', False),
+    ('size_list19', lambda: doubling('[1]', '[P, P]', 19), 'loads', False),
+    ('size_list20', lambda: doubling('[1]', '[P, P]', 20), 'size', True),
+    ('size_list60', lambda: doubling('[1]', '[P, P]', 60), 'size', True),
+    ('size_obj19', lambda: doubling('{ v = 1 }', '{ x = P, y = P }', 19), 'loads', False),
+    ('size_obj20', lambda: doubling('{ v = 1 }', '{ x = P, y = P }', 20), 'size', True),
+    ('size_obj60', lambda: doubling('{ v = 1 }', '{ x = P, y = P }', 60), 'size', True),
+    ('size_text21', lambda: doubling('x' * 16, 'PP', 21), 'loads', False),
+    ('size_text22', lambda: doubling('x' * 16, 'PP', 22), 'size', True),
+    ('size_text60', lambda: doubling('x' * 16, 'PP', 60), 'size', True),
+    ('size_cat21', lambda: doubling('[1]', 'P P', 21), 'loads', False),
+    ('size_cat22', lambda: doubling('[1]', 'P P', 22), 'size', True),
+    ('size_cat60', lambda: doubling('[1]', 'P P', 60), 'size', True),
+    ('size_wide10', lambda: doubling(WIDE, '[P, P]', 10), 'loads', False),
+    ('size_wide11', lambda: doubling(WIDE, '[P, P]', 11), 'size', True),
+    ('size_wide60', lambda: doubling(WIDE, '[P, P]', 60), 'size', True),
+    ('size_key8', lambda: doubling('{ ' + K100K + ' = 1 }', '[P, P]', 8), 'loads', False),
+    ('size_key9', lambda: doubling('{ ' + K100K + ' = 1 }', '[P, P]', 9), 'size', True),
+    ('size_key60', lambda: doubling('{ ' + K100K + ' = 1 }', '[P, P]', 60), 'size', True),
+    ('size_kept_concat20', lambda: doubling('x${missing}', 'PP', 20), 'loads', False, True),
+    ('size_kept_concat21', lambda: doubling('x${missing}', 'PP', 21), 'size', True, True),
+    ('size_kept_concat60', lambda: doubling('x${missing}', 'PP', 60), 'size', True, True),
+    ('size_kept_stack20', lambda: TWICE + ''.join('s%d = ${s%d}\n' % (i, i - 1) * 2 for i in range(1, 20 + 1)), 'loads', False, True),
+    ('size_kept_stack21', lambda: TWICE + ''.join('s%d = ${s%d}\n' % (i, i - 1) * 2 for i in range(1, 21 + 1)), 'size', True, True),
+    ('size_kept_stack60', lambda: TWICE + ''.join('s%d = ${s%d}\n' % (i, i - 1) * 2 for i in range(1, 60 + 1)), 'size', True, True),
 ]
 
 
@@ -152,11 +204,12 @@ def run(text, allow_unresolved=False):
         r = model.Resolver(root, {}, allow_unresolved)
         t = time.process_time()
         try:
-            out = r.resolve_obj(root, model.View(), None)
+            out = r.resolve_document()
             if not allow_unresolved: model.to_json(out)     # an unresolved partial stack has no JSON form
             outcome = 'loads'
         except model.HardError as e:
-            outcome = 'limit' if str(e).startswith(model.LIMIT_ERROR) else 'ERR ' + str(e)[:80]
+            outcome = ('limit' if str(e).startswith(model.LIMIT_ERROR) else 'size' if str(e).startswith(model.SIZE_ERROR)
+                       else 'ERR ' + str(e)[:80])
         except (model.ReEntry, RecursionError) as e:          # a crash is a wrong outcome, not the end of the run
             outcome = 'CRASH ' + type(e).__name__
         return values, r.weight_limit, r.lookups, r.weight, time.process_time() - t, outcome

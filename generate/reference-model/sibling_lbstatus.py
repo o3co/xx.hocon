@@ -165,7 +165,7 @@ def _model_key(text, au, m):
     m.PHASE[0] = 'resolve'
     R = m.Resolver(root, {}, au)
     try:
-        out = R.resolve_obj(root, m.View(), None)
+        out = R.resolve_document()
         if au: return ('resolved:' + digest(m.to_json(out)) if out.is_resolved() else 'unresolved'), ''
         return 'value:' + digest(m.to_json(out)), ''
     except m.HardError as e: return 'error:' + gate.category(str(e)), str(e)

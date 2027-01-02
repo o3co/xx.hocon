@@ -229,7 +229,7 @@ Message: ../testdata/hocon/concat-errors/ce01-array-plus-object.conf: 1: Cannot 
 
 **`Category`** is one of the error categories of [resolution-model.md §0](resolution-model.md#0-how-to-read-this-document),
 spelled as the deferred-resolution scenarios spell `errorCategory`: `CycleError`, `ResolveError`, `TypeError`
-(Lightbend's WrongType), `NotResolved`, `ResolutionLimit` (§10.3) or `ParseError`. Every `.error` sidecar has
+(Lightbend's WrongType), `NotResolved`, `ResolutionLimit` (§10.3, §10.4) or `ParseError`. Every `.error` sidecar has
 one, in the corpus and in the harvested corpus. The generators take it from Lightbend's exception through
 `generate/src/main/java/ErrorCategory.java`, the one Lightbend-to-category mapping in xx.hocon:
 
