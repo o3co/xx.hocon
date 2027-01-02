@@ -185,3 +185,7 @@ reads the environment. Cases that need an environment variable set (own-path env
 | `rv167-restricted-leaf-look-back-view-reader-last` | lightbend (json) | rv166 with the reader written last: an order guard |
 | `rv168-restricted-result-empty-key-absent` | lightbend (json) | §4.3: an EMPTY-mapped key other than the restriction's is absent from a restricted result; keeping it gave a cycle error (sibling A_03890, #160) |
 | `rv169-peek-not-found-kept-per-view` | lightbend (`.error`) | §3.4 / §11 J1: a not-found from Lightbend's peek is kept for the path in its view; without that memo `e` was `[2]` (sibling i3-look-back_00293, C2 review) |
+| `rv170-size-doubled-list` | o3co-limit (`.error`) | §10.4: 40 lines that each double a list; the size of the result (go.hocon#227, #156) |
+| `rv171-size-built-at-the-limit` | lightbend (json) | §10.4: concatenations build exactly D + W + ⌊V² / 8⌋ = 5,014,030 units, loads |
+| `rv172-size-built-one-past-the-limit` | o3co-limit (`.error`) | §10.4: rv171 with one unit more built, from the same D and V |
+| `rv173-size-result-one-past-the-limit` | o3co-limit (`.error`) | §10.4: the result weighs D + W + 1 = 5,000,074 units, and nothing is built on the way |

@@ -564,6 +564,9 @@ public class GenerateExpected {
         "resolution-model/rv145-limit-region-ends-with-outermost-frame.conf",
         "resolution-model/rv146-limit-budget-62-values-edge-cases.conf",
         "resolution-model/rv148-limit-budget-escaped-surrogates-loads.conf",
+        // rv171: §10.4, the size of a value; Lightbend has no limit and this one loads (rv170, rv172, rv173
+        // fail with the limit: model-generated)
+        "resolution-model/rv171-size-built-at-the-limit.conf",
         // rv150-rv153: a reference §5.5 creates is one marker however often it is created
         // (resolution-model §6.1 / §10.1 / J8, round 3; rv150, rv152, rv153 recursed without bound in
         // the model, py and ts; rv151 is the reader-last order guard). rv154 / rv155 (J8's cost) are
