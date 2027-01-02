@@ -1140,12 +1140,12 @@ Implemented in all four implementations since v1.15.0: [go.hocon#258](https://gi
 
 | Impl | Status | Notes |
 | --- | --- | --- |
-| go.hocon | ❌ | No limit in v1.15.0. |
-| ts.hocon | ⚠️ | v1.15.0 stops at 5,000,000 objects and lists, counted while the result is converted. Scalars, text and concatenations get past it. |
-| py.hocon | ❌ | No limit in v1.15.0. |
-| rs.hocon | ❌ | No limit in v1.15.0. |
+| go.hocon | ✅ | [go.hocon#276](https://github.com/o3co/go.hocon/pull/276), after v1.15.0, which has no limit. |
+| ts.hocon | ✅ | [ts.hocon#313](https://github.com/o3co/ts.hocon/pull/313), after v1.15.0, which stops at 5,000,000 objects and lists, counted while the result is converted; scalars, text and concatenations get past that. |
+| py.hocon | ✅ | [py.hocon#128](https://github.com/o3co/py.hocon/pull/128), after v1.15.0, which has no limit. |
+| rs.hocon | ✅ | [rs.hocon#266](https://github.com/o3co/rs.hocon/pull/266), after v1.15.0, which has no limit. |
 
-**Fixtures**: none yet. They follow once the implementations have the limit. `generate/reference-model/limit_probes.py`, rows `size_*`, holds the shapes.
+**Fixtures**: `testdata/hocon/resolution-model/rv170`–`rv173`. rv171 builds exactly the limit and loads; the other three fail with the limit, and their `.error` comes from the reference model. `generate/reference-model/limit_probes.py`, rows `size_*`, holds the shapes too large for a fixture.
 
 **Tracking issue**: [#156](https://github.com/o3co/xx.hocon/issues/156).
 
